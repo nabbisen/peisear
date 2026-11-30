@@ -64,7 +64,7 @@ does not.)
 container image in Option B are all built against SQLite only — the
 same way `cargo install peisear` above is, by default. PostgreSQL is
 a real, proven backend (`RFC 018` P4; `peisear-storage`'s own suite
-and all 34 `peisear-web` integration binaries run against a real
+and all 35 `peisear-web` integration binaries run against a real
 server in CI, unfiltered), reached today by building from source with
 the feature named instead of the default:
 
@@ -74,14 +74,16 @@ DATABASE_URL=postgres://user:password@host:5432/dbname JWT_SECRET=$(openssl rand
 #   → http://localhost:3000
 ```
 
-**`--no-default-features` is not optional here.** `peisear`'s own
-`postgres` feature adds the PostgreSQL driver; it does not remove the
-SQLite one, since Cargo features are additive. Leaving
-`--no-default-features` off installs a binary carrying both drivers —
-nothing is wrong with that build, but it defeats the one thing naming
-the feature is for, and `§10.48`'s own closing fix (`SUP-001`) is what
-makes the command above produce a binary that links PostgreSQL's
-driver alone.
+**`--no-default-features` is not optional here — leave it off and the
+build fails.** `peisear`'s own `postgres` feature adds the PostgreSQL
+driver; it does not remove the SQLite one, since Cargo features are
+additive. A build carrying both is **refused rather than produced**:
+`peisear-storage` stops the compile with *"`sqlite` and `postgres` are
+alternatives, not additions"* and names the correct command in the
+error itself. So the cost of getting this wrong is a failed install
+that tells you what to type, never a binary that is quietly the wrong
+shape. `§10.48`'s own closing fix (`SUP-001`) is what makes the
+command above produce a binary that links PostgreSQL's driver alone.
 
 **No wizard on this path.** The first-run wizard ([First
 run](first-run.md)) only ever writes a SQLite `.env`; a PostgreSQL
