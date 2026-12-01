@@ -62,6 +62,12 @@ cargo run --release -p peisear
 #   → http://localhost:3000
 ```
 
+The first build compiles the full dependency graph (Leptos plus axum
+plus sqlx is roughly 300 crates); expect ~10 minutes on a cold cache.
+Subsequent runs are fast, not instant — a `--release` rebuild after
+you've edited something still has to recompile whatever you changed
+and relink the binary, seconds rather than minutes but not nothing.
+
 (If you installed `rustc`/`cargo` via the distro package above, use
 `cargo-1.91` in place of `cargo` here, the same substitution its own
 build command makes.)

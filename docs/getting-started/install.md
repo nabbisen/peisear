@@ -25,6 +25,15 @@ tar xzf peisear-*-x86_64-unknown-linux-gnu.tar.gz
 #   → http://localhost:3000
 ```
 
+Run this way, in a terminal, with nothing configured yet, `./peisear`
+asks two quick questions first — where the database should live and
+what address to bind — and writes a `.env` for you; press enter twice
+to keep the defaults shown in brackets. See
+[First run](first-run.md#the-first-run-questions) for exactly what
+that looks like. (This doesn't happen in Option B below: a
+container's stdin isn't a terminal, and the image sets `BIND_ADDR`
+itself.)
+
 (On Windows, extract the `.zip` and run `peisear.exe` from a terminal
 in the same folder.)
 
@@ -49,6 +58,9 @@ peisear
 #   → http://localhost:3000
 ```
 
+Run with nothing configured yet, this asks the same two first-run
+questions Option A's own `./peisear` does, above.
+
 This compiles from source via `crates.io` and installs into
 `~/.cargo/bin/`. If you don't have a Rust toolchain yet, Option A or B
 above gets you running without installing one — Option C is for
@@ -57,47 +69,6 @@ go get them. (If you want to read or change the code rather than just
 run it, see [Build from source](build-from-source.md) instead — that
 path clones the repository and builds from a checkout, which this one
 does not.)
-
-## Running against PostgreSQL instead
-
-**Only Option C reaches it.** The five archives in Option A and the
-container image in Option B are all built against SQLite only — the
-same way `cargo install peisear` above is, by default. PostgreSQL is
-a real, proven backend (`RFC 018` P4; `peisear-storage`'s own suite
-and all 35 `peisear-web` integration binaries run against a real
-server in CI, unfiltered), reached today by building from source with
-the feature named instead of the default:
-
-```bash
-cargo install peisear --no-default-features --features postgres
-DATABASE_URL=postgres://user:password@host:5432/dbname JWT_SECRET=$(openssl rand -base64 48) peisear
-#   → http://localhost:3000
-```
-
-**`--no-default-features` is not optional here — leave it off and the
-build fails.** `peisear`'s own `postgres` feature adds the PostgreSQL
-driver; it does not remove the SQLite one, since Cargo features are
-additive. A build carrying both is **refused rather than produced**:
-`peisear-storage` stops the compile with *"`sqlite` and `postgres` are
-alternatives, not additions"* and names the correct command in the
-error itself. So the cost of getting this wrong is a failed install
-that tells you what to type, never a binary that is quietly the wrong
-shape. `§10.48`'s own closing fix (`SUP-001`) is what makes the
-command above produce a binary that links PostgreSQL's driver alone.
-
-**No wizard on this path.** The first-run wizard ([First
-run](first-run.md)) only ever writes a SQLite `.env`; a PostgreSQL
-`DATABASE_URL` has no filesystem path to persist a generated signing
-key beside; either way, this backend expects both `DATABASE_URL` and
-`JWT_SECRET` set explicitly before the first start, not discovered
-interactively. [Configuration](configuration.md) covers `DATABASE_URL`'s
-own PostgreSQL form; [Scaling](../operations/scaling.md) covers why you
-would reach for this at all.
-
-**Proven against `postgres:17`.** That is the one version this
-project's own CI and this claim are both measured against — a range
-of one, stated as what was actually run rather than a guess at what
-the PostgreSQL ecosystem supports more broadly.
 
 ## What you'll see
 
@@ -118,6 +89,52 @@ project, dragging cards between columns, planning a sprint, your own
 `/today` dashboard — is in [First run](first-run.md), with its own
 screenshots of what each of those actually looks like once there's
 something in it.
+
+## Running against PostgreSQL instead
+
+Whichever option you picked above commits this installation's data
+to SQLite: PostgreSQL here is a second backend to start fresh with,
+not something you can convert to afterward.
+
+**Only Option C reaches it.** The five archives in Option A and the
+container image in Option B are all built against SQLite only — the
+same way `cargo install peisear` above is, by default. PostgreSQL is
+a real, proven backend — `peisear-storage`'s own suite and all 35
+`peisear-web` integration binaries run against a real server in CI,
+unfiltered; see [Scaling](../operations/scaling.md) for when you'd
+reach for it — reached today by building from source with the feature
+named instead of the default:
+
+```bash
+cargo install peisear --no-default-features --features postgres
+DATABASE_URL=postgres://user:password@host:5432/dbname JWT_SECRET=$(openssl rand -base64 48) peisear
+#   → http://localhost:3000
+```
+
+**`--no-default-features` is not optional here — leave it off and the
+build fails.** `peisear`'s own `postgres` feature adds the PostgreSQL
+driver; it does not remove the SQLite one, since Cargo features are
+additive. A build carrying both is **refused rather than produced**:
+`peisear-storage` stops the compile with *"`sqlite` and `postgres` are
+alternatives, not additions"* and names the correct command in the
+error itself. So the cost of getting this wrong is a failed install
+that tells you what to type, never a binary that is quietly the wrong
+shape. The command above produces a binary that links PostgreSQL's
+driver alone.
+
+**No wizard on this path.** The first-run wizard ([First
+run](first-run.md)) only ever writes a SQLite `.env`; a PostgreSQL
+`DATABASE_URL` has no filesystem path to persist a generated signing
+key beside; either way, this backend expects both `DATABASE_URL` and
+`JWT_SECRET` set explicitly before the first start, not discovered
+interactively. [Configuration](configuration.md) covers `DATABASE_URL`'s
+own PostgreSQL form; [Scaling](../operations/scaling.md) covers why you
+would reach for this at all.
+
+**Proven against `postgres:17`.** That is the one version this
+project's own CI and this claim are both measured against — a range
+of one, stated as what was actually run rather than a guess at what
+the PostgreSQL ecosystem supports more broadly.
 
 ## Next
 

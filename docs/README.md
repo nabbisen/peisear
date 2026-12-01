@@ -13,8 +13,8 @@ You're new here and want to run peisear.
   contributors, or to read/change the code rather than just run it
 - [Configuration](getting-started/configuration.md) — environment
   variables and `.env`
-- [First run](getting-started/first-run.md) — build, launch, register,
-  create your first issue
+- [First run](getting-started/first-run.md) — the first-run questions,
+  register, create your first issue
 
 ## Architecture
 

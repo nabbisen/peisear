@@ -1,31 +1,13 @@
 # First Run
 
-With [Rust installed](build-from-source.md), a working peisear
-instance is one command away. **No `.env` to create first** — if one
+You have a peisear instance running at `http://localhost:3000` —
+whichever way you started it. **No `.env` to create first**: if one
 doesn't already exist, peisear asks two quick questions on its first
-start and writes it for you.
+start and writes it for you. Here's what to do once it's up.
 
-## Launch
-
-Run Cargo from the workspace root:
-
-```bash
-cargo run --release -p peisear
-```
-
-Or, because there's only one runnable binary in the workspace, the
-shorthand works too:
-
-```bash
-cargo run --release
-```
-
-The first build compiles the full dependency graph (Leptos plus
-axum plus sqlx is roughly 300 crates); expect ~10 minutes on a
-cold cache. Subsequent runs are fast, not instant — a `--release`
-rebuild after you've edited something still has to recompile whatever
-you changed and relink the binary, seconds rather than minutes but not
-nothing.
+Building from a checkout instead of running an archive or the
+container? See [Build from source](build-from-source.md) for that
+path.
 
 ## The first-run questions
 
