@@ -1,9 +1,12 @@
 # First Run
 
 You have a peisear instance running at `http://localhost:3000` —
-whichever way you started it. **No `.env` to create first**: if one
-doesn't already exist, peisear asks two quick questions on its first
-start and writes it for you. Here's what to do once it's up.
+whichever way you started it. **No `.env` to create first**: in a
+terminal with nothing configured yet, peisear asks two quick
+questions on its first start and writes one for you — see
+[The first-run questions](#the-first-run-questions) below for what
+that looks like, and for what happens the other ways. Here's what to
+do once it's up.
 
 Building from a checkout instead of running an archive or the
 container? See [Build from source](build-from-source.md) for that

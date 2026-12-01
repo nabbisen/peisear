@@ -76,8 +76,8 @@ Whichever of Options A–C you took on the default, SQLite path, the
 server starts with no configuration required — `JWT_SECRET` is
 generated on first run and persisted beside the database (see
 [Configuration](configuration.md) if you want to set one yourself, or
-need to point at a different database). On the PostgreSQL path above,
-you set `DATABASE_URL` and `JWT_SECRET` yourself before this point,
+need to point at a different database). On the PostgreSQL path below,
+you set `DATABASE_URL` and `JWT_SECRET` yourself before you get here,
 so this is where that explicit start lands you too. Either way,
 register an account, and you land on an empty project list:
 
