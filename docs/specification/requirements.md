@@ -4415,6 +4415,63 @@ to satisfy a lint, and denying it would make the build red on purpose.
 The exemption is recorded in the job's own comment, where the lint is
 configured, rather than in a review the repository does not contain.
 
+**NFR-REL-012 — A running instance states its version**
+A running peisear instance MUST state the release it is, and a delivered
+peisear binary MUST state the release it is without being started as a
+server.
+*Source*: `RFC 026` §3, accepted by the owner 2026-12-01; reached by the
+owner's question of 2026-11-30 — whether the new-user and installation
+guides are kind and easy enough — rather than by a gate.
+*Status*: **Specified** (`RFC 026`, 2026-12-01) — **none of it exists
+yet**. Measured on a real binary 2026-11-30: `--version`, `--help`, `-V`
+and `-h` each **bind a port and serve**, printing nothing and never
+exiting (exit 124 under a 6-second timeout, still serving, in all four
+cases). The workspace carries **0** argument-parsing sites and **0** uses
+of `CARGO_PKG_VERSION`; the startup log names the database and the
+address and not the version; `/health` returns `ok`.
+*Acceptance*: the startup log line names the version; `--version` and
+`--help` each print and exit `0` **without binding a port**; and an
+unrecognised leading-`-` argument is **refused by name with a non-zero
+exit rather than ignored**.
+*Priority*: P1.
+
+*What it governs that its siblings do not.* `NFR-REL-001` requires
+semantic versioning and one version across the workspace;
+`NFR-REL-009` and `NFR-REL-010` require the artefacts to **exist**;
+`NFR-REL-011` requires the documented install paths to **work**.
+**None of them requires an artefact to say which release it is** — the
+same shape of gap `NFR-REL-011` itself was written to close one level
+up, where the artefacts existed and nothing required their instructions
+to work. `§10.67` is the entry for what that gap has already cost.
+
+*Why the acceptance names the log line first, and the flags second.*
+The harm is `docs/operations/upgrade-runbook.md`'s own instruction —
+*"CHANGELOG entries for each version you skip should be read"* — which
+needs the version of the instance that is **running**, against
+forward-only migrations and a rollback that loses writes. A flag reports
+a binary somebody still has and remembered to ask; the log line records
+every start of every instance without anyone remembering anything, and
+the version otherwise survives only in the archive filename, discarded
+at `tar xzf`. `RFC 026` §4.1.
+
+*Why the third clause is not a nicety.* Today's defect is not only that
+`--version` prints nothing: it is that the binary **silently starts a
+server instead**, which is the worst available behaviour because it
+looks like success. A fix that printed a version and still ignored
+`--mistyped` would leave that behaviour in place, so the refusal is part
+of the requirement rather than a courtesy on top of it. It is the shape
+this product already uses where it refuses well — `peisear-storage`'s
+`compile_error!` naming the correct feature combination, and `Config`
+naming `JWT_SECRET` when a PostgreSQL URL has no filesystem path to
+persist a generated key beside.
+
+*Why not `/health`, recorded so it is not added later as an
+improvement.* That route is anonymous — `image.yml`'s own walk curls it
+with no cookie — and a version on an unauthenticated endpoint tells a
+stranger which advisories to try against an instance they have only just
+found. The operator who needs the version has the log line and the
+binary. `RFC 026` §4.3.
+
 ### 5.9 Compatibility and portability — `NFR-CMP`
 
 **NFR-CMP-001 — Rust edition and MSRV**
@@ -10702,6 +10759,40 @@ are not re-derived here (audited at `0.46.0`); `FR-AUTH-002` is
 satisfied as written. `Claims.email` is still named but not re-argued
 (`sui-id`'s own R4 raised the identical shape upstream).
 
+### 10.67 A documented operator instruction no shipped artefact can satisfy — and it was registered nowhere — open, `RFC 026` §3, 0.73.0; opened 2026-12-01 by the architect, found reading the getting-started path as a newcomer on the owner's question
+
+**`docs/operations/upgrade-runbook.md` instructs the operator that
+*"CHANGELOG entries for each version you skip should be read"*, and
+nothing in the shipped product tells them which version they are on.**
+
+Measured on a real binary 2026-11-30: `--version`, `--help`, `-V` and
+`-h` each **start a web server and bind a port** — exit 124 under a
+6-second timeout in all four cases, still serving — with no version, no
+help, no error, and no warning that the argument was ignored. Static
+confirmation of why: **0** hits across `crates/` for `env::args`,
+`args_os`, `clap`, `argh`, `structopt`, `lexopt` and `getopts`, and
+**0** uses of `CARGO_PKG_VERSION`. The startup log names the database
+and the address. `/health` returns `ok`. The version survives only in
+the archive filename, discarded at `tar xzf`.
+
+**This is `§10.41`'s class** — a documented path the shipped artefact
+cannot satisfy — in the operations guide rather than the install guide,
+and the instruction it breaks sits against forward-only migrations and a
+rollback that loses writes, so following it is not optional care.
+
+**Why it was invisible, which is this entry's own subject.** It has been
+true since the first release with a predecessor to skip from, and it
+appears in this document only **inside closed `§10.49`**, as an
+aggravating circumstance of a different defect (*there is no way out*) —
+never as an entry of its own. The file's one other mention of the
+subject is historical `0.58.1` narrative. A gap named only as a detail
+of something already closed is a gap nothing will ever reopen:
+`§10.36`'s own concern, applied to this register rather than to a check.
+
+**Closes with `NFR-REL-012`** in 0.73.0 — the startup log line first,
+`--version`/`--help` second, and an unrecognised argument refused rather
+than ignored.
+
 ### 10.20 The project-detail toolbar does not fit a phone — **closed**, `LAYOUT-002`, 0.32.0
 
 **Promoted from this document's own older compact register**
@@ -10807,12 +10898,30 @@ it is in progress, not deferred.
 | Security | 7 | 7 | — | — | — | — |
 | Performance | 4 | 4 | — | — | — | — |
 | Maintainability | 10 | 9 | 1 | — | — | — |
-| Release | 11 | 9 | 1 | — | — | 1 undefined |
+| Release | 12 | 9 | 1 | 1 | — | 1 undefined |
 | Compatibility | 7 | 7 | — | — | — | — |
-| **Non-functional total** | **71** | **62** | **3** | **0** | **2** | **4** |
+| **Non-functional total** | **72** | **62** | **3** | **1** | **2** | **4** |
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.73.0, one row and the total: Release, on
+`NFR-REL-012` being added** (the owner's acceptance of `RFC 026`,
+2026-12-01). Re-summed from each entry's own **governing** `*Status*`
+line rather than incremented by the delta, per `DEC-028`: the eleven
+pre-existing `NFR-REL` entries read **nine** Implemented (`001`, `002`,
+`003`, `006`, `009`, `010`, `011`, plus `007` and `008`, whose
+*"Met at 0.43.0"* maps to that column by this document's own convention
+since 0.43.0), **one** Partial (`004`) and **one** Not defined (`005`,
+the cell's own *"1 undefined"*) — exactly what the row already stated,
+so the only movement is the new entry's own `Specified`. The row is
+`12 | 9 | 1 | 1 | — | 1 undefined`, summing to 12, and the
+non-functional total re-sums across its nine rows to
+`62+3+1+2+4 = 72`, the column totals being
+`8+7+9+2+7+4+9+9+7 = 62` Implemented and
+`8+7+12+5+7+4+10+12+7 = 72` in total. **This re-derivation found no
+stale cell**, which is worth stating in a document where two of its
+predecessors did.
 
 **Re-derived at 0.59.0, one row and the total: Compatibility, on
 `NFR-CMP-007` being added** (the owner's decision of 2026-10-31,

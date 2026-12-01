@@ -1,6 +1,13 @@
 # RFC 026: The instance that cannot say what it is — and the newcomer's first ten minutes around it
 
-**Status**: **Proposed** 2026-12-01 by the architect.
+**Status**: **Accepted** 2026-12-01 by the owner, on the document as proposed
+the same day, **with no amendment before acceptance** — unlike the two
+before it, `RFC 024` (amended once) and `RFC 025` (twice), each on the
+owner's philosophy review. *Stated as a comparison with those two, which is
+what was checked, not as a streak over the whole series.* *Accepting it confirms `§6` (no second container tag, no second
+archive set, no runtime backend selection) and authorizes `§5`'s fifth item,
+the one piece of new scope it carries.*
+*Proposed 2026-12-01 by the architect.*
 *This is release-cycle entry criterion 1 for `0.73.0`, whose row in
 `ROADMAP.md`'s *What ships next* was authorized 2026-11-30 and
 **re-authorized the same day** after a philosophy review reversed the

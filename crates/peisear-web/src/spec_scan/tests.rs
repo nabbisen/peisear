@@ -393,7 +393,7 @@ fn every_superseded_status_line_is_marked_on_the_real_tree() {
 }
 
 #[test]
-fn requirement_entries_is_173_on_the_real_tree() {
+fn requirement_entries_is_174_on_the_real_tree() {
     // SPEC-002 §1: 99 FR + 71 NFR, matching Appendix A's own totals --
     // the population this whole round's checks depend on.
     //
@@ -415,16 +415,23 @@ fn requirement_entries_is_173_on_the_real_tree() {
     // a guard whose name states a population must say which one.
     // It went red first again, before Appendix A's rule b, which is the
     // third consecutive time that order has held.
+    //
+    // 0.73.0: 173 -> 174, NFR-REL-012 (a running instance states its
+    // version, Specified) added on the owner's acceptance of RFC 026,
+    // 2026-12-01 -- the second RFC-sourced addition in two releases, and
+    // the first new NFR number since NFR-A11Y-012. Renamed with the
+    // count, same rule as every change above: a guard whose name states
+    // a population must say which one.
     let input = real_input();
     let entries = requirement_entries(&input.requirements);
-    assert_eq!(entries.len(), 173, "expected 102 FR + 71 NFR entries");
+    assert_eq!(entries.len(), 174, "expected 102 FR + 72 NFR entries");
     assert_eq!(
         entries.iter().filter(|e| e.id.starts_with("FR-")).count(),
         102
     );
     assert_eq!(
         entries.iter().filter(|e| e.id.starts_with("NFR-")).count(),
-        71
+        72
     );
 }
 
