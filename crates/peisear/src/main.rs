@@ -23,8 +23,48 @@ use std::process::ExitCode;
 /// since the same printing defect applies equally to a pool-connect
 /// or bind failure and there is no reason to fix it for one error type
 /// and not the others in a function this size.
+/// `VER-001` (`RFC 026` `§4.4`, already settled): what `peisear` is,
+/// the two arguments it accepts, the URL it serves by default, and
+/// one line pointing at `configuration.md` -- not a restatement of
+/// its variables, per `RFC 019`'s rule that a thing is stated once,
+/// where it is governed.
+const HELP_TEXT: &str = "\
+peisear -- a project and issue tracker.
+
+  --version, -V    print the version and exit
+  --help, -h       print this help and exit
+
+By default, serves at http://127.0.0.1:3000.
+
+Configuration: docs/getting-started/configuration.md
+";
+
 #[tokio::main]
 async fn main() -> ExitCode {
+    // `VER-001` (`RFC 026` §4.2): before the env filter, the
+    // subscriber, `dotenvy::dotenv()`, or `Config::from_env` --
+    // `--version` must not be able to fail for a reason unrelated to
+    // what it was asked, which a bad `RUST_LOG` would do if this ran
+    // after `resolve_env_filter` below.
+    match peisear::cli_action(std::env::args().skip(1)) {
+        peisear::CliAction::PrintVersion => {
+            println!("peisear {}", env!("CARGO_PKG_VERSION"));
+            return ExitCode::SUCCESS;
+        }
+        peisear::CliAction::PrintHelp => {
+            print!("{HELP_TEXT}");
+            return ExitCode::SUCCESS;
+        }
+        peisear::CliAction::Reject(arg) => {
+            eprintln!(
+                "Error: unrecognised argument {arg:?} -- peisear accepts --version/-V and \
+                 --help/-h"
+            );
+            return ExitCode::FAILURE;
+        }
+        peisear::CliAction::Serve => {}
+    }
+
     // `CFG-001`, `RFC 022` §3: this runs before the subscriber below
     // exists, so a refusal here cannot go through `tracing` -- it
     // uses the exact "Error: {e}" shape `run()`'s own failures print
@@ -174,7 +214,15 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     // `SEC-001` §1: redacted at the source, not inline here, so a future
     // second startup line that also wants to name the database cannot
     // reintroduce the leak by logging `database_url` directly.
+    //
+    // `VER-001` (`RFC 026` §4.1): `version` is the first field,
+    // deliberately -- the thing an operator greps a log for when
+    // `upgrade-runbook.md` sends them looking should not sit behind
+    // the two fields already here. `env!`, not `option_env!`: Cargo
+    // always sets `CARGO_PKG_VERSION`, and a silent `unknown` would be
+    // the exact failure this unit exists to end.
     tracing::info!(
+        version = %env!("CARGO_PKG_VERSION"),
         database = %config.loggable_database_url(),
         addr = %config.bind_addr,
         "starting peisear"

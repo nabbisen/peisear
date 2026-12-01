@@ -61,3 +61,105 @@ pub use peisear_auth as auth;
 pub use peisear_core as core;
 pub use peisear_storage as storage;
 pub use peisear_web as web;
+
+/// `VER-001` (`RFC 026` `§3`, `§4.2`): what `main` does with its own
+/// arguments, pulled out as a pure function per `NFR-MNT-001` so it is
+/// unit-testable without a process to spawn or a port to bind.
+///
+/// `--version`/`-V` and `--help`/`-h` are recognised; a bare
+/// invocation (no arguments) serves, unchanged; anything else that is
+/// not a leading `-` argument also serves, unchanged — this unit does
+/// not start rejecting undocumented positional arguments. **Anything
+/// else beginning with `-` is refused by name** rather than silently
+/// starting a server, which is `RFC 026` `§4.2`'s own point: today's
+/// defect is not that `--version` prints nothing, it is that it looks
+/// like success.
+///
+/// **If several arguments are given, the first recognised one wins.**
+/// A decision, not an accident: `peisear --version --bogus` prints the
+/// version and exits before `--bogus` is ever considered, the same way
+/// `peisear --bogus --version` is refused on `--bogus` without
+/// reaching the flag after it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CliAction {
+    Serve,
+    PrintVersion,
+    PrintHelp,
+    Reject(String),
+}
+
+/// Takes the arguments **after** the program name — the caller passes
+/// `std::env::args().skip(1)`, so this function never has to know
+/// about `argv[0]`.
+pub fn cli_action<I, S>(args: I) -> CliAction
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    for arg in args {
+        let arg = arg.as_ref();
+        match arg {
+            "--version" | "-V" => return CliAction::PrintVersion,
+            "--help" | "-h" => return CliAction::PrintHelp,
+            _ if arg.starts_with('-') => return CliAction::Reject(arg.to_string()),
+            _ => {}
+        }
+    }
+    CliAction::Serve
+}
+
+#[cfg(test)]
+mod cli_action_tests {
+    use super::{CliAction, cli_action};
+
+    #[test]
+    fn no_arguments_serves() {
+        assert_eq!(cli_action(Vec::<&str>::new()), CliAction::Serve);
+    }
+
+    #[test]
+    fn version_long_and_short_print_version() {
+        assert_eq!(cli_action(["--version"]), CliAction::PrintVersion);
+        assert_eq!(cli_action(["-V"]), CliAction::PrintVersion);
+    }
+
+    #[test]
+    fn help_long_and_short_print_help() {
+        assert_eq!(cli_action(["--help"]), CliAction::PrintHelp);
+        assert_eq!(cli_action(["-h"]), CliAction::PrintHelp);
+    }
+
+    /// Unchanged behaviour: a positional argument nobody documents
+    /// today still serves, same as before this unit. This is not the
+    /// round that starts rejecting it (`RFC 026` `§4.2`'s own "a bare
+    /// `peisear` with no arguments is unchanged" extends to any
+    /// argument that is not a leading `-`).
+    #[test]
+    fn a_positional_argument_still_serves() {
+        assert_eq!(cli_action(["some-positional-thing"]), CliAction::Serve);
+    }
+
+    #[test]
+    fn an_unrecognised_leading_dash_argument_is_rejected_by_name() {
+        assert_eq!(
+            cli_action(["--bogus"]),
+            CliAction::Reject("--bogus".to_string())
+        );
+        assert_eq!(cli_action(["-x"]), CliAction::Reject("-x".to_string()));
+    }
+
+    /// The precedence rule, both directions: the *first* recognised
+    /// argument wins, whether that is a flag followed by another flag
+    /// or a flag followed by garbage that is never reached.
+    #[test]
+    fn the_first_recognised_argument_wins() {
+        assert_eq!(
+            cli_action(["--version", "--bogus"]),
+            CliAction::PrintVersion
+        );
+        assert_eq!(
+            cli_action(["--bogus", "--version"]),
+            CliAction::Reject("--bogus".to_string())
+        );
+    }
+}

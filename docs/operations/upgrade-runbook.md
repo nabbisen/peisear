@@ -186,6 +186,10 @@ prepared to explain to the rest of the team that the new
 indicators are not a critique. See V2.1 brief §0.2 for the
 non-evaluation framing if this comes up.
 
+To find out which version you're skipping *from*, run
+`peisear --version` against the binary you're about to replace, or
+check the `version` field on its own startup log line.
+
 ## Per-version notes
 
 For migrations that warrant explicit operator attention, this
