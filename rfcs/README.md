@@ -54,8 +54,12 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today** — `RFC 025` was proposed 2026-11-27 and accepted the same
-day, and is listed above.
+| ID | Title | Target |
+|----|-------|--------|
+| 026 | [The instance that cannot say what it is](./proposed/026-the-instance-that-cannot-say-what-it-is.md) — **proposed 2026-12-01**, release-cycle entry criterion 1 for `0.73.0`. **An installed peisear cannot tell you which release it is, and `upgrade-runbook.md:181` instructs the operator to read the CHANGELOG of every version they skip.** Measured on a real binary: `--version`, `--help`, `-V` and `-h` each **start a web server and bind a port** — exit 124 under a 6-second timeout, still serving, printing nothing — with **0** argument-parsing sites and **0** uses of `CARGO_PKG_VERSION` in the workspace. **The remedy is ordered on the harm rather than the convention**: the **startup log line** carries the version first, because a flag reports a binary somebody still has while the runbook needs the instance that is *running*; the two flags follow, printing and exiting `0` before a port is bound, and **an unrecognised leading-`-` argument is refused by name** rather than silently starting a server, which is today's real defect. Proposes `NFR-REL-012` and opens `§10.67`. **Four documentation defects in the same newcomer path ride with it**, including `first-run.md`'s `## Launch` section — duplicated content addressed to an audience nothing routes there, since all three install options land on that page and two of them have no `cargo` and a server already running. **`§6` decides the owner's database question rather than leaving it open**: no second container tag, no second archive set, no runtime selection — **the architect's own recommendation of a tag, withdrawn after verifying it against the philosophy**, because `RFC 021`'s four conditions already hold, because `NFR-REL-011` would make a published image a **fifth** walked path owing a PostgreSQL service forever, and because the realistic PostgreSQL operator already has data and there is no converter | 0.73.0 |
+
+**`RFC 025`** was proposed 2026-11-27 and accepted the same day, and is
+listed above.
 
 **`RFC 024`** was proposed, amended and accepted on 2026-11-26 and is listed
 above; before it, `RFC 020` was the last document to pass through here,
