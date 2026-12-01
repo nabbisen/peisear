@@ -449,20 +449,36 @@ jobs:
           # `§4` item 3: derived from Cargo.toml, never hard-coded --
           # the same idiom `release.yml`'s own tag-match step uses.
           expected=$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')
+          # Found in review: a foreground `$(timeout ... --version)`
+          # only returns once the process has already exited, so a
+          # `curl` run afterward always finds nothing listening --
+          # even against the pre-fix binary, which genuinely does
+          # bind the port while it runs. Backgrounded and polled
+          # *while it is still alive* instead, so this can actually
+          # fail against that binary rather than always passing.
+          rm -f out.txt
+          timeout 6 "$GITHUB_WORKSPACE/target/debug/peisear" --version > out.txt 2>&1 &
+          pid=$!
+          bound=0
+          for _ in $(seq 1 20); do
+            curl -s --max-time 1 http://127.0.0.1:3000/health > /dev/null 2>&1 && { bound=1; break; }
+            sleep 0.25
+          done
           set +e
-          out=$(timeout 6 "$GITHUB_WORKSPACE/target/debug/peisear" --version)
+          wait "$pid"
           code=$?
           set -e
+          out=$(cat out.txt)
+          if [ "$bound" != "0" ]; then
+            echo "::error::--version bound a port while it ran -- it must not bind one at all"
+            exit 1
+          fi
           if [ "$code" != "0" ]; then
             echo "::error::--version exited $code, expected 0"
             exit 1
           fi
           if [ "$out" != "peisear $expected" ]; then
             echo "::error::--version printed '$out', expected 'peisear $expected'"
-            exit 1
-          fi
-          if curl -s --max-time 2 http://127.0.0.1:3000/health > /dev/null 2>&1; then
-            echo "::error::--version left something listening on 3000 -- it must not bind a port at all"
             exit 1
           fi
       - name: Case 2 -- -V is the same as --version
@@ -474,10 +490,26 @@ jobs:
       - name: Case 3 -- --help prints and binds no port
         run: |
           set -euo pipefail
+          # Backgrounded and polled while alive -- see Case 1's own
+          # comment on why a foreground `$(timeout ...)` cannot catch
+          # this.
+          rm -f out.txt
+          timeout 6 "$GITHUB_WORKSPACE/target/debug/peisear" --help > out.txt 2>&1 &
+          pid=$!
+          bound=0
+          for _ in $(seq 1 20); do
+            curl -s --max-time 1 http://127.0.0.1:3000/health > /dev/null 2>&1 && { bound=1; break; }
+            sleep 0.25
+          done
           set +e
-          out=$(timeout 6 "$GITHUB_WORKSPACE/target/debug/peisear" --help)
+          wait "$pid"
           code=$?
           set -e
+          out=$(cat out.txt)
+          if [ "$bound" != "0" ]; then
+            echo "::error::--help bound a port while it ran"
+            exit 1
+          fi
           if [ "$code" != "0" ]; then
             echo "::error::--help exited $code, expected 0"
             exit 1
@@ -485,10 +517,6 @@ jobs:
           echo "$out" | grep -q '^peisear -- ' || { echo "::error::--help's first line does not read as expected: $out"; exit 1; }
           echo "$out" | grep -q -- '--version' || { echo "::error::--help does not mention --version"; exit 1; }
           echo "$out" | grep -q 'configuration.md' || { echo "::error::--help does not point at configuration.md"; exit 1; }
-          if curl -s --max-time 2 http://127.0.0.1:3000/health > /dev/null 2>&1; then
-            echo "::error::--help left something listening on 3000"
-            exit 1
-          fi
       - name: Case 4 -- -h is the same as --help
         run: |
           set -euo pipefail
@@ -497,19 +525,31 @@ jobs:
       - name: Case 5 -- an unrecognised argument is refused by name, not ignored
         run: |
           set -euo pipefail
+          # Backgrounded and polled while alive -- see Case 1's own
+          # comment on why a foreground `$(timeout ...)` cannot catch
+          # this.
+          rm -f err.txt
+          timeout 6 "$GITHUB_WORKSPACE/target/debug/peisear" --bogus > /dev/null 2> err.txt &
+          pid=$!
+          bound=0
+          for _ in $(seq 1 20); do
+            curl -s --max-time 1 http://127.0.0.1:3000/health > /dev/null 2>&1 && { bound=1; break; }
+            sleep 0.25
+          done
           set +e
-          err=$(timeout 6 "$GITHUB_WORKSPACE/target/debug/peisear" --bogus 2>&1 1>/dev/null)
+          wait "$pid"
           code=$?
           set -e
+          err=$(cat err.txt)
+          if [ "$bound" != "0" ]; then
+            echo "::error::--bogus bound a port while it ran -- a rejected argument must not start a server either"
+            exit 1
+          fi
           if [ "$code" = "0" ]; then
             echo "::error::--bogus exited 0 -- an unrecognised leading-'-' argument must be refused, not ignored"
             exit 1
           fi
           echo "$err" | grep -q -- '--bogus' || { echo "::error::the refusal does not name the argument it rejected: $err"; exit 1; }
-          if curl -s --max-time 2 http://127.0.0.1:3000/health > /dev/null 2>&1; then
-            echo "::error::--bogus left something listening on 3000 -- a rejected argument must not start a server either"
-            exit 1
-          fi
 
   # `FIV-007` / `§10.44`: the one command that builds every crate from
   # its own package rather than from the workspace. `cargo build`,

@@ -12,17 +12,6 @@ use std::io::IsTerminal;
 use std::path::Path;
 use std::process::ExitCode;
 
-/// `FIV-001` round 2, `§10`: `main` returning `Result<(), Box<dyn
-/// Error>>` prints the error's **`Debug`** on exit (Rust's default
-/// `Termination` impl) -- `ConfigError::KeyMalformed`'s carefully
-/// written remedy, and every other error this function can produce,
-/// would otherwise reach the terminal as `Error: KeyMalformed { path:
-/// "data/jwt_secret", expected: 32, found: 3 }` rather than the
-/// message itself. `main` now matches on `run`'s result and prints
-/// `Display` instead, for any failure here -- not only `Config`'s,
-/// since the same printing defect applies equally to a pool-connect
-/// or bind failure and there is no reason to fix it for one error type
-/// and not the others in a function this size.
 /// `VER-001` (`RFC 026` `§4.4`, already settled): what `peisear` is,
 /// the two arguments it accepts, the URL it serves by default, and
 /// one line pointing at `configuration.md` -- not a restatement of
@@ -36,9 +25,20 @@ peisear -- a project and issue tracker.
 
 By default, serves at http://127.0.0.1:3000.
 
-Configuration: docs/getting-started/configuration.md
+Configuration: https://github.com/nabbisen/peisear/blob/main/docs/getting-started/configuration.md
 ";
 
+/// `FIV-001` round 2, `§10`: `main` returning `Result<(), Box<dyn
+/// Error>>` prints the error's **`Debug`** on exit (Rust's default
+/// `Termination` impl) -- `ConfigError::KeyMalformed`'s carefully
+/// written remedy, and every other error this function can produce,
+/// would otherwise reach the terminal as `Error: KeyMalformed { path:
+/// "data/jwt_secret", expected: 32, found: 3 }` rather than the
+/// message itself. `main` now matches on `run`'s result and prints
+/// `Display` instead, for any failure here -- not only `Config`'s,
+/// since the same printing defect applies equally to a pool-connect
+/// or bind failure and there is no reason to fix it for one error type
+/// and not the others in a function this size.
 #[tokio::main]
 async fn main() -> ExitCode {
     // `VER-001` (`RFC 026` §4.2): before the env filter, the
@@ -46,7 +46,20 @@ async fn main() -> ExitCode {
     // `--version` must not be able to fail for a reason unrelated to
     // what it was asked, which a bad `RUST_LOG` would do if this ran
     // after `resolve_env_filter` below.
-    match peisear::cli_action(std::env::args().skip(1)) {
+    //
+    // `args_os()`, not `args()`: the latter panics while iterating on
+    // any argument that is not valid Unicode, which made this
+    // function's own worst-case presentation -- a Rust panic --
+    // reachable from the command line. `to_string_lossy` turns a
+    // non-Unicode byte sequence into a `String` `cli_action` can still
+    // compare against `--version`/`--help`/etc (never matching them,
+    // since none of those are lossy-substitutable), so a malformed
+    // flag is still refused by name and a malformed positional still
+    // serves, exactly as documented -- neither panics.
+    let args = std::env::args_os()
+        .skip(1)
+        .map(|a| a.to_string_lossy().into_owned());
+    match peisear::cli_action(args) {
         peisear::CliAction::PrintVersion => {
             println!("peisear {}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;

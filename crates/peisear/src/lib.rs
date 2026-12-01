@@ -148,6 +148,31 @@ mod cli_action_tests {
         assert_eq!(cli_action(["-x"]), CliAction::Reject("-x".to_string()));
     }
 
+    /// Found in review (`VER-001` §5): `std::env::args()` panics while
+    /// iterating on an argument that is not valid Unicode, which made
+    /// this unit's own worst-case presentation -- a Rust panic -- the
+    /// one a mistyped argument could reach. `main` now calls
+    /// `args_os()` and converts each argument with `to_string_lossy()`
+    /// before handing it to `cli_action`, so `cli_action` itself never
+    /// sees raw bytes -- these two tests use the same lossy-converted
+    /// shape `main` would produce (a replacement character, `U+FFFD`,
+    /// standing in for the byte that is not valid UTF-8) to prove the
+    /// two documented outcomes still hold once the input is lossy
+    /// rather than panicking: a leading `-` is still refused by name,
+    /// and a non-leading-`-` positional still serves.
+    #[test]
+    fn a_lossily_converted_non_unicode_leading_dash_argument_is_rejected_by_name() {
+        assert_eq!(
+            cli_action(["-\u{FFFD}"]),
+            CliAction::Reject("-\u{FFFD}".to_string())
+        );
+    }
+
+    #[test]
+    fn a_lossily_converted_non_unicode_positional_argument_still_serves() {
+        assert_eq!(cli_action(["\u{FFFD}"]), CliAction::Serve);
+    }
+
     /// The precedence rule, both directions: the *first* recognised
     /// argument wins, whether that is a flag followed by another flag
     /// or a flag followed by garbage that is never reached.
