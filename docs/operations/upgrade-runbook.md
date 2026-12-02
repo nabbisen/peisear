@@ -192,38 +192,9 @@ check the `version` field on its own startup log line.
 
 ## Per-version notes
 
-For migrations that warrant explicit operator attention, this
-section will accumulate notes. Empty so far means the
-migrations to date have been "safe additions" that don't require
-hand-holding.
-
-### 0.10.0 → 0.10.1 (this release)
-
-Documentation-only release: five new operations docs added to
-`docs/operations/`. No schema or behaviour changes; the migration
-sequence is unchanged from 0.10.0. Upgrading is a binary swap
-with no migration risk.
-
-### 0.9.0 → 0.10.0
-
-Adds `user_metrics_snapshots`. The background tick now does a
-second pass (`capture_all_users`); see
-[background-jobs.md](background-jobs.md). The
-`<Sustainability>` panel on `/me` is hidden until both signals
-have data, so users will not see anything new for the first
-~24-48 hours. Plan to mention this once in team comms; otherwise
-nothing operational to do.
-
-### 0.8.0 → 0.9.0
-
-Adds `metrics_snapshots`. Trend chips on project pages will show
-`Trend::Unavailable` until 7-14 days of snapshot data has
-accumulated. This is correct behaviour; no action needed.
-
-### 0.7.0 → 0.8.0
-
-Adds `issue_events`. Long-stale and personal-pace metrics for
-*new* mutations from this point onward become event-based; legacy
-issues continue to use the 0.7.0 `updated_at` approximation. See
-the 0.8.0 CHANGELOG *Design* section for the full rationale on
-why we don't backfill.
+The per-release record is
+[`CHANGELOG.md`](https://github.com/nabbisen/peisear/blob/main/CHANGELOG.md)
+and, for older series,
+[`changelog/`](https://github.com/nabbisen/peisear/tree/main/changelog) (one
+file per ten minor versions). Read the entry for each version you're
+skipping, as above.
