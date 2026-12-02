@@ -55,8 +55,21 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today** — `RFC 026` was proposed 2026-12-01 and accepted the same
-day, and is listed above.
+**`RFC 027`** — [The upgrade an operator can actually follow](./proposed/027-the-upgrade-an-operator-can-actually-follow.md),
+**proposed 2026-12-03** by the architect, **open**. Entry criterion 1 for
+`0.74.0`, whose row was authorized the same day. Two defects in what this
+project tells an operator: the `version` field the runbook names cannot be
+matched, because the subscriber colours its output whether or not anything is
+watching (measured on the released `0.73.0` binary — `grep -c
+'version=0.73.0'` returns **0** on a redirected log), and the runbook's
+*Per-version notes* section states that it is empty while holding four
+entries and labels `0.10.1` *"(this release)"*, 62 minor versions on. It
+resolves all three of its own questions rather than carrying them: the colour
+rule, acceptance-only widening of `NFR-REL-012`, and retiring the section in
+favour of the machine-enforced CHANGELOG.
+
+**`RFC 026`** was proposed 2026-12-01 and accepted the same day, and is
+listed above.
 
 **`RFC 025`** was proposed 2026-11-27 and accepted the same day, and is
 listed above.
