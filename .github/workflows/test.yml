@@ -568,17 +568,12 @@ jobs:
           trap 'cat peisear.log; kill "$pid" 2>/dev/null || true' EXIT
           for _ in $(seq 1 30); do curl -sf http://127.0.0.1:3000/health > /dev/null 2>&1 && break; sleep 1; done
           curl -sf http://127.0.0.1:3000/health > /dev/null
-          # The subscriber writes ANSI escapes even when stdout is not a
-          # terminal, so `version=<v>` is **not** a contiguous string in
-          # a redirected log -- measured 2026-12-02, and the reason this
-          # strips them rather than grepping the raw file. The
-          # greppability defect that makes the stripping necessary is
-          # recorded in `ROADMAP.md`'s *Unscheduled work*; this case is
-          # about the field being there, in front, which is what
-          # `RFC 026` §4.1 decided.
-          plain=$(sed -r 's/\x1B\[[0-9;]*[a-zA-Z]//g' peisear.log)
-          printf '%s\n' "$plain" | grep -q "starting peisear version=$expected" || {
-            echo "::error::the startup log line does not name the version as its first field; got: $(printf '%s\n' "$plain" | grep -m1 'starting peisear' || echo '<no startup line at all>')"
+          # The subscriber now keys colour on `stdout.is_terminal()`
+          # (`LOG-001`), so stdout redirected to this file carries no
+          # ANSI escapes and `version=<v>` is a contiguous string --
+          # asserted on the raw file, not stripped.
+          grep -F "starting peisear version=$expected" peisear.log || {
+            echo "::error::the startup log line does not name the version as its first field; got: $(grep -m1 'starting peisear' peisear.log || echo '<no startup line at all>')"
             exit 1
           }
       - name: Case 7 -- an argument that is not valid Unicode is refused, not a panic

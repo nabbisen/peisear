@@ -91,7 +91,10 @@ async fn main() -> ExitCode {
         }
     };
 
-    tracing_subscriber::fmt().with_env_filter(env_filter).init();
+    tracing_subscriber::fmt()
+        .with_env_filter(env_filter)
+        .with_ansi(std::io::stdout().is_terminal())
+        .init();
 
     match run().await {
         Ok(()) => ExitCode::SUCCESS,
