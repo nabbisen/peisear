@@ -1,12 +1,19 @@
 # RFC 027: The upgrade an operator can actually follow
 
-**Status**: **Proposed** 2026-12-03 by the architect. Not accepted.
+**Status**: **Accepted** 2026-12-03 by the owner, on the document as proposed
+the same day, **with no amendment before acceptance** — as `RFC 026` was, and
+unlike `RFC 024` (amended once) and `RFC 025` (twice), each on the owner's
+philosophy review. *Stated as a comparison with those three, which is what was
+checked, not as a claim about the whole series.*
+*Proposed 2026-12-03 by the architect.*
 *This is release-cycle entry criterion 1 for `0.74.0`, whose row in
 `ROADMAP.md`'s *What ships next* was **authorized by the owner 2026-12-03**,
-the same day it was proposed — the row, not this document and not the cut.*
-*Accepting it decides three things this document has already resolved rather
-than handed up: the colour rule in `§4.1`, the register's widening in `§3`,
-and the retirement in `§5.2`.*
+the same day it was proposed — the row, this document, and the cut being three
+decisions, of which the cut is still outstanding.*
+*Its acceptance decides three things this document resolved rather than handed
+up: the colour rule in `§4.1`, the register's acceptance-only widening in
+`§3`, and the retirement in `§5.2` — including `§5.3`, that no note is
+backfilled and no standing upgrade rule is invented.*
 
 ---
 
