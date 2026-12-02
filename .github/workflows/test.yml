@@ -550,6 +550,70 @@ jobs:
             exit 1
           fi
           echo "$err" | grep -q -- '--bogus' || { echo "::error::the refusal does not name the argument it rejected: $err"; exit 1; }
+      - name: Case 6 -- the startup log line names the version, as its first field
+        run: |
+          set -euo pipefail
+          # `NFR-REL-012`'s *first* clause, and nothing checked it until
+          # this case: the register's acceptance names the startup log
+          # line, and every assertion in this job was about the two
+          # flags. Found at `0.73.0`'s own `DEC-028` sweep, by asking
+          # what guards each clause rather than by assuming the job's
+          # name covered the entry.
+          expected=$(grep -m1 '^version' "$GITHUB_WORKSPACE/Cargo.toml" | sed -E 's/.*"([^"]+)".*/\1/')
+          mkdir -p "$RUNNER_TEMP/cli-case-6"
+          cd "$RUNNER_TEMP/cli-case-6"
+          env -u DATABASE_URL -u JWT_SECRET -u BIND_ADDR -u COOKIE_SECURE \
+            "$GITHUB_WORKSPACE/target/debug/peisear" < /dev/null > peisear.log 2>&1 &
+          pid=$!
+          trap 'cat peisear.log; kill "$pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:3000/health > /dev/null 2>&1 && break; sleep 1; done
+          curl -sf http://127.0.0.1:3000/health > /dev/null
+          # The subscriber writes ANSI escapes even when stdout is not a
+          # terminal, so `version=<v>` is **not** a contiguous string in
+          # a redirected log -- measured 2026-12-02, and the reason this
+          # strips them rather than grepping the raw file. The
+          # greppability defect that makes the stripping necessary is
+          # recorded in `ROADMAP.md`'s *Unscheduled work*; this case is
+          # about the field being there, in front, which is what
+          # `RFC 026` §4.1 decided.
+          plain=$(sed -r 's/\x1B\[[0-9;]*[a-zA-Z]//g' peisear.log)
+          printf '%s\n' "$plain" | grep -q "starting peisear version=$expected" || {
+            echo "::error::the startup log line does not name the version as its first field; got: $(printf '%s\n' "$plain" | grep -m1 'starting peisear' || echo '<no startup line at all>')"
+            exit 1
+          }
+      - name: Case 7 -- an argument that is not valid Unicode is refused, not a panic
+        run: |
+          set -euo pipefail
+          # `std::env::args()` panics mid-iteration on an argument that
+          # is not valid Unicode, so `main` reads `args_os()` and
+          # converts lossily instead. Nothing automated covered that
+          # call site -- the unit tests take the already-converted
+          # shape and say so -- which meant reverting one line would
+          # have been caught by nothing.
+          rm -f err7.txt
+          timeout 6 "$GITHUB_WORKSPACE/target/debug/peisear" $'-\xff' > /dev/null 2> err7.txt &
+          pid=$!
+          bound=0
+          for _ in $(seq 1 20); do
+            curl -s --max-time 1 http://127.0.0.1:3000/health > /dev/null 2>&1 && { bound=1; break; }
+            sleep 0.25
+          done
+          set +e
+          wait "$pid"
+          code=$?
+          set -e
+          if grep -q 'panicked' err7.txt; then
+            echo "::error::a non-Unicode argument panicked instead of being refused: $(cat err7.txt)"
+            exit 1
+          fi
+          if [ "$code" = "0" ]; then
+            echo "::error::a non-Unicode leading-'-' argument exited 0 -- it must be refused by name"
+            exit 1
+          fi
+          if [ "$bound" != "0" ]; then
+            echo "::error::a non-Unicode argument bound a port"
+            exit 1
+          fi
 
   # `FIV-007` / `§10.44`: the one command that builds every crate from
   # its own package rather than from the workspace. `cargo build`,
