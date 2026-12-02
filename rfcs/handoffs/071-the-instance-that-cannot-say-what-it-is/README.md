@@ -6,7 +6,7 @@
 [`VER-001`](./VER-001-the-version-it-is-running.md) — the version, in the log
 line and in two flags — and [`DOC-001`](./DOC-001-the-first-ten-minutes.md) —
 five documentation repairs in the newcomer path.
-**Release**: `0.73.0`, **not cut and not approved**.
+**Release**: `0.73.0` — **both units accepted 2026-12-02**, one review round each; the candidate is `REL-0.73.0-release-candidate.md` in this directory, and **the cut is the owner's and not yet approved**.
 
 ---
 
@@ -104,9 +104,14 @@ assumed:
 - **At the cut, per `DEC-028`**: `NFR-REL-012` `Specified` → `Implemented`
   with its acceptance citation naming the tests that actually exist; `§10.67`
   closed; Appendix C's `0.73.0` row. **Still owed.**
-- `external-design.md`: **nothing owed** — neither unit changes a screen, a
-  route or a rendered state. Stated explicitly because the last two series
-  each owed it and a reader may expect it by habit.
+- `external-design.md`: **this said "nothing owed" and was wrong — corrected
+  2026-12-02.** Neither unit changes a screen, a route or a rendered state,
+  which is true and is not the whole question: the document carries a
+  **`Covers release`** field and an Appendix C row that are updated **at every
+  cut, amendment or not** — `0.63.0` through `0.70.0` each read *"nothing in
+  this document is amended"* under their own version number. Both are updated
+  for `0.73.0` at the cut. Found by the dev team re-verifying the release
+  candidate, against the architect who wrote the claim twice.
 - The release recommendation at exit criterion 7, and the owner's approval of
   the cut. **Not yet.**
 
@@ -114,8 +119,8 @@ assumed:
 
 | ID | Handoff | What it is | Status |
 |---|---|---|---|
-| `VER-001` | [the version it is running](./VER-001-the-version-it-is-running.md) | The startup log line carries `CARGO_PKG_VERSION`; `--version` and `--help` print and exit `0` **before any port is bound**; an unrecognised leading-`-` argument is **refused by name** instead of silently starting a server. The decision lives in a pure function in `crates/peisear/src/lib.rs`, per `NFR-MNT-001`, with `main.rs` as the shell that performs it. Closes `NFR-REL-012`'s acceptance and `§10.67` | **Open — not started** |
-| `DOC-001` | [the first ten minutes](./DOC-001-the-first-ten-minutes.md) | Five repairs: `first-run.md` loses an opening and a `## Launch` section addressed to an audience nothing routes there (one sentence **moves** rather than being deleted); `install.md`'s Option A gains the two first-run questions **with the qualification that makes it true**; four bare internal references become prose or links; the PostgreSQL section moves below *What you'll see*; and one new sentence says the Option A/B/C choice commits that installation's data to SQLite | **Open — not started** |
+| `VER-001` | [the version it is running](./VER-001-the-version-it-is-running.md) | The startup log line carries `CARGO_PKG_VERSION`; `--version` and `--help` print and exit `0` **before any port is bound**; an unrecognised leading-`-` argument is **refused by name** instead of silently starting a server. The decision lives in a pure function in `crates/peisear/src/lib.rs`, per `NFR-MNT-001`, with `main.rs` as the shell that performs it. Closes `NFR-REL-012`'s acceptance and `§10.67` | **Accepted** — `59769a1`, review fixups `c81abad`, accepted 2026-12-02 |
+| `DOC-001` | [the first ten minutes](./DOC-001-the-first-ten-minutes.md) | Five repairs: `first-run.md` loses an opening and a `## Launch` section addressed to an audience nothing routes there (one sentence **moves** rather than being deleted); `install.md`'s Option A gains the two first-run questions **with the qualification that makes it true**; four bare internal references become prose or links; the PostgreSQL section moves below *What you'll see*; and one new sentence says the Option A/B/C choice commits that installation's data to SQLite | **Accepted** — `57f5db0`, review fixups `35f60a4`, accepted 2026-12-02 |
 
 **Order**: either, or both at once — they share no file. One commit per unit,
 per exit criterion 1.

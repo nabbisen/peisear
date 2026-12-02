@@ -2,48 +2,35 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.72.0` (**this document is amended in two consecutive
-releases for the first time since `0.58.0`, and on both occasions because a
-user could see the difference.** Series `070` gave a signed-in user a way to
-change their own password — the half `0.71.0`'s all-or-nothing sign-out could
-not answer. **One screen changes, and no new status row does.** `SCR-22` gains
-a **fifth section**, placed second, immediately after Profile: identity beside
-identity. `§5.10` governs destructive confirmations and does not reach this
-screen, so that position is a design choice and is written down as one rather
-than left to look inevitable. The screen **states its sign-out scope before
-the control is used** — every other device out, this one kept — and the
-response re-issues this session's own credential, which is the counterpart to
-`§4.2`'s `/logout` row. `§8` gains the route and the form. **Deliberately
-absent**: no new `§9` row, because every rejection is an ordinary validation
-error already expressible there, and **no second use of `§5.3`'s session
-notice**, so that flash kind keeps the single meaning `0.71.0` gave it. **And
-one departure from `§9`'s sign-in neutrality is stated rather than left
-implicit**: the rejections name which field was wrong, because
-`FR-AUTH-002`'s neutral framing exists to defeat account enumeration at
-sign-in and an authenticated screen has no account to enumerate — the
-architect's own instruction to the contrary was withdrawn at review. The
-release before it, `0.71.0`, was **the first amendment to this document
-since `0.62.0`, and the run of eight releases that amended nothing ends on a
-release that changes what a user can see.** Series `069` made signing out
-actually end a session: `FR-AUTH-003` is P0 and read `Implemented`, and a
-credential replayed after logout kept working on every route for the rest of
-its seven-day life. **Four sections change.** `§9` gains two rows for a
-credential that **verifies and is refused anyway** — a state this table could
-not express because it did not exist. `§5.3` gains a fourth flash kind, the
-**session notice**, which is neither a success nor a correctable error and so
-could not be filed under an existing row. `SCR-02` gains a fourth state, and
-it is the first this screen reaches **without the reader having done anything
-on it** — the consequence of an action taken on another device. `§3.1`'s
-layout diagram and `§4.2`'s `/logout` row record one line of new copy and an
-action whose reach is now stated. **And the sweep found two statements about
-this product that were already wrong**: `§5.3`'s `Role` column and `§3.1`'s
-flash-region obligation both named `role="status"` for a carrier that **no
-renderer has ever given it**, through every release that shipped both of the
-two renderers in question. Corrected to what ships, on the merits rather than
-by default, with the reason written down and the absent check recorded as
-unscheduled work rather than invented at a cut. Before this release,
-`0.63.0` through `0.70.0` amended nothing here, each checked at its own cut
-rather than assumed)
+**Covers release**: `0.73.0` (**nothing in this document is amended**, and
+the check was a reading rather than an assumption — including a reading of
+what this document's own `§0.4` puts in scope. Series `071` made a running
+instance and a delivered binary able to say which release they are: the
+startup log line carries the version as its **first** field, `--version` and
+`--help` print and exit `0` before any port is bound, and an unrecognised
+leading-`-` argument is refused by name instead of silently starting a
+server. **None of that is a surface this document describes.** `§0.4` puts
+the screen inventory and transitions, URL design, form contracts, the JSON
+API contract, HTTP status semantics, the message catalogue and per-screen
+accessibility in scope, and terminal output in none of them. Measured rather
+than asserted: the file carries **0** occurrences of *stdout* and **0** of
+*command line*, **0** of *CLI* as a word, and its **8** occurrences of
+*terminal* are all inside Appendix C rows for `0.53.0`, `0.58.0` and
+`0.58.1` — rows that exist to record earlier releases' startup output as
+changing nothing here. **No screen, route, state or externally observable
+copy changed**, and the five documentation repairs riding with the release
+touch `docs/getting-started/` rather than any interface this document
+governs. `RFC 026` `§7` names the one thing that **would** reach it — a
+version line in the authenticated interface — and deliberately does not
+propose it, because it owes i18n work and a row here. The release before it,
+`0.72.0`, amended `SCR-22`, `§8` and the screen-to-requirement table for the
+password change; `0.71.0` amended `§9`, `§5.3`, `SCR-02`, `§3.1` and `§4.2`
+and corrected two pre-existing claims; `0.63.0` through `0.70.0` amended
+nothing, each checked at its own cut rather than assumed. **This field is
+updated at every cut, amendment or not, and the neighbouring *Amended* field
+is not** — that one still reads 2026-11-28 (0.72.0) because nothing was
+amended, and it is the field that went stale through three cuts as `§10.36`
+instance 8)
 **Supersedes**: [`history/peisear-0.19.1-external-design-en.md`](https://github.com/nabbisen/peisear/blob/main/docs/specification/history/peisear-0.19.1-external-design-en.md)
 (on GitHub; excluded from this book, see `docs/README.md`),
 retained unedited as the record of that release
@@ -2577,7 +2564,8 @@ entries about what is executed by nothing.
 | Version | Change |
 |---|---|
 | GUI v0.1 | Original GUI external specification, based on `0.16.0` |
-| **0.72.0 (this baseline)** | **The password a user can change — and the second consecutive amendment to this document, after a run of eight that amended nothing.** `SCR-22` gains a fifth section (change password), placed **second, immediately after Profile**; the position is a design choice and is recorded as one, because `§5.10` governs destructive confirmations and does not reach this screen. The section's own paragraph states the sign-out scope **before the control is used** — every other device out, this one kept — and the re-issue of this session's credential, which is the counterpart to `§4.2`'s `/logout` row from `0.71.0`. `§8` gains the route (`POST /settings/password`) and the form; the screen-to-requirement table gains `FR-AUTH-006`. **What is deliberately absent, and why, since an absence is the thing a later reader cannot reconstruct**: no new `§9` row, because all three rejections are ordinary validation errors that table already expresses; and no second use of `§5.3`'s **session notice**, so that flash kind keeps the single meaning `0.71.0` gave it (`RFC 025` `§5`). **One departure from `§9`'s sign-in neutrality is stated rather than implied**: the rejections name which field was wrong, because `FR-AUTH-002`'s neutrality defeats account enumeration at *sign-in* and an authenticated screen has no account to enumerate — the architect's own instruction requiring neutrality here was **withdrawn at review**, on the dev team's proposed copy being right | 
+| **0.73.0 (this baseline)** | **Nothing in this document is amended, and the release's one new surface is one it does not describe.** Series `071` closed `§10.67`: an installed peisear could not say which release it was, while `upgrade-runbook.md` instructs the operator to read the CHANGELOG of every version they skip. Measured on a real binary 2026-11-30 — `--version`, `--help`, `-V` and `-h` each **bound a port and served**, exit 124 under a 6-second timeout, printing nothing. The remedy is the startup log line first, the two flags second, and an unrecognised leading-`-` argument refused by name. **Re-read at this cut**: `§0.4` puts screens, URLs, forms, the JSON API, HTTP semantics, messages and accessibility in scope and terminal output in none of them, so `--help`'s four printed lines are governed by `RFC 026` `§4.4` and by no row here; `§9`'s table is about rejections a user meets on a screen, and a refused command-line argument is not one. **No screen, route, state or copy changed.** `RFC 026` `§7` names the surface that would change this — a version line in the authenticated interface — and does not propose it, so the first row this document owes on the subject is still owed by a later release. **And this row exists because the first draft of `0.73.0`'s own release candidate said *nothing owed* here and was wrong**: that claim rested on a truncated search, and the field above is updated at every cut whether or not anything is amended, which `0.63.0` through `0.70.0` each demonstrate. Found by the dev team's independent re-verification of the candidate, not by the architect who wrote it |
+| 0.72.0 | **The password a user can change — and the second consecutive amendment to this document, after a run of eight that amended nothing.** `SCR-22` gains a fifth section (change password), placed **second, immediately after Profile**; the position is a design choice and is recorded as one, because `§5.10` governs destructive confirmations and does not reach this screen. The section's own paragraph states the sign-out scope **before the control is used** — every other device out, this one kept — and the re-issue of this session's credential, which is the counterpart to `§4.2`'s `/logout` row from `0.71.0`. `§8` gains the route (`POST /settings/password`) and the form; the screen-to-requirement table gains `FR-AUTH-006`. **What is deliberately absent, and why, since an absence is the thing a later reader cannot reconstruct**: no new `§9` row, because all three rejections are ordinary validation errors that table already expresses; and no second use of `§5.3`'s **session notice**, so that flash kind keeps the single meaning `0.71.0` gave it (`RFC 025` `§5`). **One departure from `§9`'s sign-in neutrality is stated rather than implied**: the rejections name which field was wrong, because `FR-AUTH-002`'s neutrality defeats account enumeration at *sign-in* and an authenticated screen has no account to enumerate — the architect's own instruction requiring neutrality here was **withdrawn at review**, on the dev team's proposed copy being right | 
 | 0.71.0 | **The session that cannot be ended — and the first amendment to this document since `0.62.0`.** Series `069`, **one round** (`SES-001`), governed by `RFC 024`: **the first series in seven to meet the release cycle's entry criterion 1**. `FR-AUTH-003` is P0 and read `Implemented` — *a user MUST be able to end their session, after which protected routes are inaccessible with the prior credentials* — and `logout` removed the client's own cookie and touched no storage. **Measured against `cfa45d9`, the `0.70.0` release commit**: the same credential replayed after a `303` logout returned **200** on `/projects`, `/today` and `/api/search`, and would have for the rest of its seven-day life, with no way for the user or the operator to shorten it. **Four sections change here, and each one is a state or a surface this document could not previously express.** `§9` gains **Credential revoked, HTML** (`303 → /login?flash=`) and **Credential revoked, API** (`401`): until this release a signed-out credential was indistinguishable, to that table, from one that was never valid — because it *was* still valid. `§5.3` gains a fourth kind, the **session notice**: not a success (nothing the reader asked for succeeded) and not a recoverable error (nothing to correct, no input to preserve), reaching the reader as a flash on `/login` because a bare redirect there cannot be told apart from an expiry or from never having signed in. `SCR-02` gains a fourth state and a fourth entry path, **the first it reaches without the reader having done anything on this screen**, with no field pre-filled — not even the email address, which this screen cannot assume belongs to whoever is holding the browser now. `§3.1`'s diagram and `§4.2`'s `/logout` row record the one line of new copy (*"Signing out ends your sessions on every device."*, stated beside the control rather than discovered on another device) and an action whose reach is now written down. **Two pre-existing claims were found wrong by this cut's own sweep and corrected to what ships**: `§5.3`'s `Role` column and `§3.1`'s flash-region obligation both named `role="status"`, and **no `?flash=` renderer has ever carried it** — the authenticated shell's is `role="alert"` with `alert alert-info`, the public shell's carries no role at all, and the product's **eight** `role="status"` sites, counted at this cut, are five JavaScript announcement regions for in-place changes (`NFR-A11Y-008`) and three static value or notice regions — **none of them a `?flash=` carrier**. Corrected on the merits, not by default: a flash arrives **with** its document, and a live region exists to announce an insertion into a page already on screen. **Nothing checks either row**, which is how both stayed wrong through every release that shipped both renderers; the absent check is recorded as unscheduled work rather than written at a cut. **What this release does not change here**: the revocation is account-wide by construction, so this document states no per-device or per-session scope, and there is still **no password change or reset on any screen** — a reader who believes their password is compromised can now genuinely end every session, which is a partial remedy and is not the missing one. |
 | 0.70.0 | **Nothing in this document is amended, and one rendered appearance changed inside a treatment it never specified.** Series `068` built `contrast-gate.mjs`, which measures what the browser paints rather than what a stylesheet declares, and it found the **selected** segment of `SCR-08`'s Board/List switcher at **3.87:1** against WCAG 1.4.3's 4.5. The repair **removed** `.btn-active` rather than adding a colour. **Re-read at this cut**: `SCR-08`'s own rows state what the screen renders and in what order; **no section states how a selected segment is filled**, and the selected state still reads as a filled segment beside transparent siblings — the same treatment two other controls in that component already use. The release's own subject is a check and a rule (`requirements.md`'s `NFR-A11Y-005`: source is total and approximate, rendered is exact and fixture-bounded), neither of which is an external-design statement. No screen, route, state or externally observable copy changed |
 | 0.69.0 | **Nothing in this document is amended, and what it already said is why.** Series `067` wired `disclosure-marker-gate.mjs` into CI — a check, never run by anything but a person typing its name, over the thirteen `<summary>` controls' own marker and 44×44 target. **Both properties are already specified here**: `§5.1` fixes the mechanism as native `<details>`/`<summary>` with no scripting, and the target-size rule names *“disclosure toggles”* among the surfaces it applies to — both re-read at this cut. The release adds the **confirmation**, not the property, and a confirmation belongs to the gate inventory rather than to an external-design statement. The other two rounds corrected `requirements.md`'s own reading rule (`§0.6`, `§10.64`) and added an anonymous post-publish pullability check to `image.yml`. No screen, route, state or externally observable copy changed |

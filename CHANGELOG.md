@@ -9,6 +9,81 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.73.0] — 2026-12-02
+
+**The instance that cannot say what it is.** peisear's own upgrade guide tells
+you to read the CHANGELOG entry for every version you skip — and nothing
+peisear shipped would tell you which version you were on. `--version` and
+`--help` printed nothing: they **started a web server**, served, and never
+exited. The version survived only in the name of the archive you downloaded,
+which `tar xzf` throws away.
+
+It says so now, in the two places that matter: every start writes the version
+on its first log line, and the binary answers `--version` and `--help` without
+starting anything.
+
+### Added
+
+- **`peisear --version` and `peisear --help` print and exit.** `-V` and `-h`
+  too. Neither starts a server or binds a port, so you can ask a binary what
+  it is *before* you run it — which is what the upgrade guide needs you to be
+  able to do.
+- **Every start names the version in its log.** The first line now reads
+  `starting peisear version=0.73.0 database=… addr=…`, so a running instance
+  records which release it is without anyone having to remember to ask. This
+  is the half that matters for upgrades: a flag tells you about a binary you
+  still have and thought to ask about, and the log tells you about the
+  instance that is actually running.
+
+### Changed
+
+- **A mistyped argument is refused instead of ignored.** `peisear --vrsion`
+  used to start a server as though nothing were wrong, which is the worst of
+  the available behaviours because it looks like success. It now prints what
+  it did not recognise, names the two arguments it does understand, and exits
+  with a failure status.
+
+### Documentation
+
+- **The first-run guide no longer opens by telling you to build from source.**
+  All three install paths send you there, and two of them have no Rust
+  toolchain, no workspace directory, and a server already running. It now
+  starts where you actually are. The ~10-minute first-build warning moved to
+  the build-from-source page, which is where the people who will wait those
+  ten minutes are.
+- **The install guide mentions the two questions peisear asks on first run**,
+  which the README had promised and the deeper guide left out — and says where
+  they do *not* appear: in the container, whose input is not a terminal.
+- **The install guide says your choice of install path commits that
+  installation's data to SQLite.** It already told you which option reaches
+  PostgreSQL; it did not tell you the choice is one-way, because PostgreSQL
+  here is a second backend to start fresh with rather than something you can
+  convert to afterwards.
+- **Internal identifiers are gone from the two pages people read first.**
+  `RFC 018`, `§10.48`, `SUP-001` and `RFC 017 §4` meant nothing to a new
+  reader; they are plain sentences now, or links to the page that explains the
+  thing.
+- **The upgrade runbook says how to find out which version you are upgrading
+  from** — ask the binary, or read the log line.
+
+### What this release does not fix
+
+- **The version is not visible in the interface.** You can ask the binary or
+  read the log; a signed-in user cannot see it on a screen. That is a separate
+  piece of work with translation and design consequences.
+- **The log line's version is awkward to match exactly.** peisear colours its
+  log output even when it is being written to a file or a journal, so an exact
+  `grep version=0.73.0` does not match, although the line reads correctly to a
+  person. A one-line change would fix it; it is a decision about how the
+  product presents itself and has not been made yet.
+- **The upgrade runbook's per-version notes still stop at `0.10.1`.** The
+  guide asks you to read what changed in each version you skip, and that
+  section of it has not been maintained since; this CHANGELOG and its archives
+  are the complete record.
+- **There is still no way to move existing data from SQLite to PostgreSQL** —
+  no converter, and no `peisear migrate`. Unchanged from before, and repeated
+  here because this is the release that tells you the choice is one-way.
+
 ## [0.72.0] — 2026-11-28
 
 **The password a user can change.** `0.71.0` made *Log out* genuinely end
