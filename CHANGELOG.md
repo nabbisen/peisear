@@ -9,6 +9,60 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.74.0] — 2026-12-03
+
+**The upgrade an operator can actually follow.** `0.73.0` taught peisear to
+say which release it is. Its own upgrade guide then gives you two
+instructions, and this release is what happened when both were tried.
+
+The first says to read the `version` field on the startup log line. The field
+was there and you could not search for it: peisear coloured its log output
+whether or not anybody was watching, so in a file or a journal the text
+`version=0.74.0` was never one piece of text — invisible escape codes sat
+between the word and the number. It reads correctly to a person and matched
+nothing. The second points at a *Per-version notes* section that announced it
+was empty, had four entries, and called `0.10.1` *"this release"* —
+sixty-four minor versions after that stopped being true.
+
+### Fixed
+
+- **The version in the log can now be found by searching for it.** peisear
+  colours its log when a person is watching a terminal and writes plain text
+  when anything else is reading — a file, a journal, a log collector, a script.
+  `grep "version=0.74.0"` now does what the upgrade guide says it does.
+  Nothing about the line itself changed: the version is still the first thing
+  on it.
+
+### Documentation
+
+- **The upgrade guide's *Per-version notes* section is gone, and points at the
+  release notes instead.** It claimed to be empty while holding four entries,
+  and the newest of them described `0.10.1` as the current release. The guide
+  already told you twice to read the release notes for every version you skip;
+  this was a third copy of that instruction, and the one nobody had maintained.
+  **Nothing is lost**: everything those four entries said is in this file and
+  its archives, in more detail — including the one upgrade in the whole
+  history that genuinely needed an operator's attention, `0.38.0`, which
+  dropped a column and changed the order issue lists are shown in, and whose
+  own notes run to ninety-four lines.
+
+### What this release does not fix
+
+- **Nothing checks that the log is still coloured for a person.** The check
+  that matters is covered: if peisear ever goes back to colouring output that
+  nothing is watching, the test that greps for the version fails. The other
+  direction — losing colour in a terminal — would be caught by nobody, and is
+  left that way on purpose, because it costs a convenience rather than an
+  instruction you follow.
+- **The version is still not visible in the interface.** You can ask the
+  binary or read the log; a signed-in user cannot see it on a screen.
+  Unchanged from `0.73.0` and still a separate piece of work.
+- **The documentation site has not published since 18 November**, and is
+  stuck in a hosting state its own interface refuses to clear. What you are
+  reading in the repository is current; the site is nine releases behind.
+- **There is still no way to move existing data from SQLite to PostgreSQL** —
+  no converter, and no `peisear migrate`.
+
 ## [0.73.0] — 2026-12-02
 
 **The instance that cannot say what it is.** peisear's own upgrade guide tells

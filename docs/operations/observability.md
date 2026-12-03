@@ -6,12 +6,22 @@ peisear is small and the answer is "less than you might expect".
 ## Logging
 
 peisear uses the [`tracing`](https://docs.rs/tracing) ecosystem,
-formatted via `tracing-subscriber` with the `fmt` layer. By
-default the format is human-readable text on stdout/stderr, with
-ANSI colour when stderr is a TTY. For production, the
-recommended setup is to let your supervisor (`systemd`,
-container runtime, etc.) capture stdout / stderr as the log
-stream.
+formatted via `tracing-subscriber` with the `fmt` layer. The
+log goes to **stdout**, with **ANSI colour when stdout is a
+terminal and plain text when it is not** — a file, a pipe, a
+journal, a log collector. That is what makes an exact search
+work on a captured log, such as `grep "version=0.74.0"` for
+the release an instance is running, which
+[the upgrade runbook](upgrade-runbook.md) asks you to do.
+Startup failures and the first-run notice are separate, and go
+to **stderr**. For production, the recommended setup is to let
+your supervisor (`systemd`, container runtime, etc.) capture
+stdout / stderr as the log stream.
+
+*Before `0.74.0` the colour was unconditional, so a captured
+log carried escape sequences and `version=<v>` was not a
+contiguous string in it; this page described the behaviour as
+conditional on `stderr` before either half of that was true.*
 
 ### Levels
 

@@ -33,6 +33,25 @@ migrations warranting an operator's attention, says it is empty, has four
 entries, and labels the newest one `(this release)` — about `0.10.1`,
 **62 minor versions** ago.
 
+> **Correction, 2026-12-03, at the `0.74.0` cut.** **The figure is 64, not
+> 62, and every "62 minor versions" in this RFC and in series `072`'s own
+> documents reads 64 at this release.** `62` was measured against a workspace
+> at `0.72.0` and carried unchanged when the series' target became `0.74.0` —
+> it was true when written and decayed, which is the failure this series'
+> own README warns about in the words *"re-derive anything this document
+> numbers"*. **Re-derived here rather than recomputed in the head**: the
+> CHANGELOG and its `changelog/` archives record **67** released versions
+> above `0.10.1`, spanning the minor numbers **11 through 74** with **no
+> gaps** — **64** distinct minor versions, `0.74.0` included. *Nothing in
+> `§5.2`'s decision moves*: the retirement rests on the section's two false
+> self-descriptions, on `0018` being the one omission that warranted a note,
+> and on the runbook already giving the same instruction twice elsewhere —
+> none of which is a function of how stale the label is. This is the second
+> figure of this architect's that this series has had to withdraw; the first,
+> the `16 of 23` migration aggregate, is corrected in `§1.4`. **Both were
+> decorative aggregates no decision rested on, which is the only reason
+> neither cost anything.**
+
 **Neither is a new feature. Both are this project saying something untrue to
 the one reader who has to act on it**, which is the second sentence of the
 owner's stated philosophy — *APIs and UI/UX for users not to be confused or
