@@ -51,6 +51,32 @@ a real MariaDB 11.8.10 so that this unit would not have to discover them.
    `AUTO_INCREMENT` is the likely vehicle), and **if they do, say so and build
    it; if they do not, say why, measured.** Do not leave this implicit.
 
+5. **`migrations-mariadb/` is append-only from its first shipped file, not
+   from some later trigger.** `docs/development/migrations.md`'s *Expiry*
+   section grants `migrations-postgres/` an exception that lapses the moment
+   a release offers *"any released version a reader could actually install
+   and run against a real database."* **That condition was met for
+   PostgreSQL at `0.59.0` by `SUP-003`'s documented `cargo install
+   --no-default-features --features postgres` path** — a reading `DOC-008`
+   raised and the architect resolved on 2026-12-04, with the record checked:
+   of every commit touching `migrations-postgres/` after the `0.59.0` tag,
+   exactly one modified rather than added a file (`c636c55`, `0024`'s
+   `INTEGER`→`BIGINT` fix), and it preceded the `0.71.0` tag, so no shipped
+   checksum has ever changed. The discipline held in substance for fifteen
+   releases without being written down.
+
+   **So do not reproduce the exception for MariaDB.** If this unit ships a
+   documented install path for the `mariadb` feature, the condition is met on
+   arrival; if it does not, the exception would exist only for the window in
+   which nobody could run the thing anyway. Either way the rule to build
+   against is the one `migrations/` already carries: **a shipped file is never
+   edited; a correction is a new, additive migration.** A file added and
+   corrected before its own release tag is not an edit to a shipped file —
+   that is what `c636c55` was — and saying which of the two a change is, with
+   the tag named, is this unit's to state.
+
+   `migrations.md`'s own *Expiry* text is the architect's to amend at the cut
+   under exit criterion 5, and is **not** this unit's to edit.
 ## §3 — the schema: `TEXT` cannot be a key
 
 **This is the largest single difference, and `RFC 028` `§2.7` verified it on a

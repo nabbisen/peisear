@@ -17,7 +17,15 @@ can rot again at the next status change.
 
 ## §2 — where it goes, and the rule
 
-**Add it to `crates/peisear-web/src/docs_scan/` as its sixth rule.** That
+> **Correction, 2026-12-04 (architect).** This section said *"as its sixth
+> rule."* That was wrong: the module already implements rules `1, 1b, 2, 3,
+> 4, 5, 6, 7, 8, 9`, three of which (`6`, `8`, `9`) its own summary
+> comment omits, so the next open slot was **rule 10**. `SUP-005` reported
+> the discrepancy instead of renumbering three unrelated entries, which was
+> the right call; the rule shipped as rule 10. The stale number was the
+> architect's, from reading the module's summary comment rather than its code.
+
+**Add it to `crates/peisear-web/src/docs_scan/` as its next rule.** That
 module is already the right home and its own doc comment says why:
 
 > `REQ-003` bounds this module: no rule here tries to judge prose, because none
