@@ -84,12 +84,11 @@ justified at their own call sites. **As of 0.56.0, the conformance
 suite `RFC 018` P4 asked for exists and is green**: this crate's own
 storage suite and `peisear-web`'s 37 lock tests run against a real
 PostgreSQL server in CI, on every push, with no test helper left
-hardcoding a `sqlite://` pool. **Still off by default and not a
-supported configuration**: selecting `postgres` is additive, mutually
-exclusive with `sqlite`, and an operator who does not choose it sees
-no change; 298 of `peisear-web`'s 335 integration tests still never
-run against PostgreSQL, among them the only tests proving two **P0**
-privacy controls, and no release documents an install path.
+hardcoding a `sqlite://` pool. **Off by default**: selecting
+`postgres` is additive, mutually exclusive with `sqlite`, and an
+operator who does not choose it sees no change; see
+[ROADMAP.md](https://github.com/nabbisen/peisear/blob/main/ROADMAP.md#postgresql-backend)
+for what shipped, what didn't, and what it actually required.
 `StorageError` is already abstract enough
 (`Database`, `Migration`, `InvalidData`,
 `NotFound`, `Bootstrap`, `Conflict`, `Validation`) to hold either
@@ -187,7 +186,7 @@ into the next, and the leaks are one-directional and explicit.
 | Per-period capacity limits | New table + queries in storage; new pages in web |
 | Project-health score | Computed query in storage; component in web |
 | AI assistant per user | New `peisear-ai` crate alongside the existing five, depending on core + async HTTP client; web wires it in |
-| **PostgreSQL backend** | `postgres` feature flag on `peisear-storage` (`DIA-002`, 0.54.0, the type seam) has real code behind it as of 0.55.0 — connection, migration set, triggers and every production query (`RFC 018` P3 plus the queries, `PG-001`–`PG-004`). `P4`'s conformance suite (0.56.0) proves this crate's own storage and lock tests against both backends in CI; a supported, documented install path remains unscheduled (`ROADMAP.md`'s P5) |
+| **PostgreSQL backend** | `postgres` feature flag on `peisear-storage` (`DIA-002`, 0.54.0, the type seam) has real code behind it as of 0.55.0 — connection, migration set, triggers and every production query (`RFC 018` P3 plus the queries, `PG-001`–`PG-004`). `P4`'s conformance suite (0.56.0) proves this crate's own storage and lock tests against both backends in CI; see [ROADMAP.md](https://github.com/nabbisen/peisear/blob/main/ROADMAP.md#postgresql-backend) for what shipped since, and what it required |
 | **OIDC / IDaaS** | New module inside `peisear-auth` behind a feature flag; web adds a callback handler |
 | **CI/CD + IaC** | `infra/` directory: Dockerfile, compose.yaml, GitHub Actions, Terraform |
 
