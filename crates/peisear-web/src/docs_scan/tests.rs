@@ -876,3 +876,193 @@ fn a_planted_bare_review_citation_is_caught() {
     )];
     assert_eq!(review_file_citation_count(&files), 2);
 }
+
+// ---------- rule 10: SUP-005 ----------
+
+#[test]
+fn persistent_state_backend_title_reads_the_register_s_own_naming_convention() {
+    assert_eq!(
+        persistent_state_backend_title(
+            "**NFR-CMP-007 — Persistent state on the PostgreSQL backend**"
+        ),
+        Some("PostgreSQL".to_string())
+    );
+    assert_eq!(
+        persistent_state_backend_title("**NFR-CMP-006 — Licence**"),
+        None
+    );
+    assert_eq!(
+        persistent_state_backend_title("Persistent state on the PostgreSQL backend"),
+        None,
+        "prose mentioning the phrase without the entry marker must not match"
+    );
+}
+
+#[test]
+fn backend_support_statuses_reads_the_governing_last_status_line_not_the_first() {
+    let body = "\
+**NFR-CMP-007 — Persistent state on the PostgreSQL backend**
+
+*Status*: Not implemented. First attempt, reverted.
+
+*Added (0.59.0)* — made real.
+
+*Status*: Implemented. *Priority*: P1.
+
+**NFR-CMP-006 — Licence**
+
+*Status*: Implemented.
+";
+    let out = backend_support_statuses(body);
+    assert_eq!(
+        out,
+        vec![("PostgreSQL".to_string(), Some("Implemented".to_string()))],
+        "the entry's own last *Status* line must win, and the next entry's \
+         Licence line must not be credited to PostgreSQL's span: {out:?}"
+    );
+}
+
+/// Acceptance criterion 5: the rule must track the register, not hard-code
+/// today's answer. If the governing status ever reads anything other than
+/// the bare word `Implemented` -- `Partial`, `Not defined`, `Deferred`,
+/// anything -- [`governing_status_word`] returns that other word, and
+/// [`backend_support_denials`] below goes quiet for that backend even
+/// though a denying sentence is present.
+#[test]
+fn backend_support_denials_goes_quiet_when_the_register_is_not_implemented() {
+    let requirements_md = "\
+**NFR-CMP-007 — Persistent state on the PostgreSQL backend**
+
+*Status*: Partial. *Priority*: P1.
+";
+    let docs = vec![(
+        "README.md".to_string(),
+        "A PostgreSQL backend exists, not yet a supported configuration.".to_string(),
+    )];
+    let v = backend_support_denials(requirements_md, &docs);
+    assert!(
+        v.is_empty(),
+        "a non-Implemented governing status must silence the rule for that backend: {v:?}"
+    );
+}
+
+/// The dated exception (`SUP-005 §3`), stated narrowly: a bare `N.N.N`
+/// version token anywhere in the same window is enough to read a denial
+/// as a dated record rather than a live claim. This is the exact shape
+/// of `requirements.md`'s own two correct sentences ("PostgreSQL is not
+/// a supported configuration at 0.56.0") -- not every possible way of
+/// dating a claim, only this one.
+#[test]
+fn backend_support_denials_exempts_a_sentence_naming_a_release() {
+    let requirements_md = "\
+**NFR-CMP-007 — Persistent state on the PostgreSQL backend**
+
+*Status*: Implemented.
+";
+    let docs = vec![(
+        "requirements.md".to_string(),
+        "PostgreSQL is not a supported configuration at 0.56.0, until this entry.".to_string(),
+    )];
+    let v = backend_support_denials(requirements_md, &docs);
+    assert!(
+        v.is_empty(),
+        "a sentence naming a release must be exempt: {v:?}"
+    );
+}
+
+/// `SUP-005`'s own plant: the tree as it stands. `README.md:149` denies
+/// PostgreSQL's support with no version named, while the register reads
+/// `Implemented` -- this is the literal shape of the real red state,
+/// not a paraphrase of it, confirmed live below by
+/// `no_in_scope_document_denies_a_backend_the_register_says_is_implemented`.
+#[test]
+fn backend_support_denials_catches_the_undated_denial_shape() {
+    let requirements_md = "\
+**NFR-CMP-007 — Persistent state on the PostgreSQL backend**
+
+*Status*: Implemented.
+";
+    let docs = vec![(
+        "README.md".to_string(),
+        "A PostgreSQL backend now has real code behind it, selectable at build time \
+         (`--features postgres`) and proven against a real server in CI — not yet a \
+         supported configuration, and not reachable from any published archive."
+            .to_string(),
+    )];
+    let v = backend_support_denials(requirements_md, &docs);
+    assert_eq!(v.len(), 1, "got {v:?}");
+    assert!(
+        v[0].contains("rule 10:") && v[0].contains("PostgreSQL"),
+        "got {v:?}"
+    );
+}
+
+/// Acceptance criterion 5 and `SUP-005 §6`'s own instruction: the rule
+/// must iterate over whatever backends the register names, not a
+/// hard-coded PostgreSQL branch -- demonstrated here with a backend the
+/// register has never heard of, the same shape a future MariaDB entry
+/// will take once `DEC-028`'s cut adds it.
+#[test]
+fn backend_support_denials_is_generic_over_any_backend_the_register_names() {
+    let requirements_md = "\
+**NFR-CMP-099 — Persistent state on the FooDB backend**
+
+*Status*: Implemented.
+";
+    let docs = vec![(
+        "docs/example.md".to_string(),
+        "FooDB exists, but is not a supported configuration today.".to_string(),
+    )];
+    let v = backend_support_denials(requirements_md, &docs);
+    assert_eq!(v.len(), 1, "got {v:?}");
+    assert!(v[0].contains("FooDB"), "got {v:?}");
+}
+
+#[test]
+fn negative_support_phrase_occurrences_matches_all_three_forms_without_double_counting() {
+    let text = "not yet a supported configuration. is not a supported configuration. \
+                not a supported configuration.";
+    let found = negative_support_phrase_occurrences(text);
+    assert_eq!(found.len(), 3, "got {found:?}");
+    assert_eq!(found[0].0, "not yet a supported configuration");
+    assert_eq!(found[1].0, "is not a supported configuration");
+    assert_eq!(found[2].0, "not a supported configuration");
+}
+
+#[test]
+fn contains_version_token_requires_three_digit_groups() {
+    assert!(contains_version_token(
+        "shipped at 0.56.0 and never revisited"
+    ));
+    assert!(!contains_version_token(
+        "shipped in release 56 and never revisited"
+    ));
+    assert!(!contains_version_token(
+        "version 0.56 is close but only two groups"
+    ));
+}
+
+#[test]
+fn in_sup_005_scope_admits_readme_and_docs_but_excludes_history_and_non_markdown() {
+    assert!(in_sup_005_scope("README.md"));
+    assert!(in_sup_005_scope("docs/operations/scaling.md"));
+    assert!(!in_sup_005_scope("docs/specification/history/0.50.0.md"));
+    assert!(!in_sup_005_scope("docs/architecture/diagram.png"));
+    assert!(!in_sup_005_scope("changelog/0.70-0.79.md"));
+    assert!(!in_sup_005_scope("rfcs/accepted/028-a-third-database.md"));
+}
+
+/// Live, not `#[ignore]`d. `SUP-005 §4`'s own plant: at the time this
+/// test was written, `README.md:149` denies PostgreSQL's support with
+/// no version named, while `NFR-CMP-007`'s governing status reads
+/// `Implemented` -- this must fail here first, quoted in the round's
+/// own report, before `DOC-008`'s edit turns it green.
+#[test]
+fn no_in_scope_document_denies_a_backend_the_register_says_is_implemented() {
+    let requirements_md =
+        fs::read_to_string(repo_root().join("docs/specification/requirements.md"))
+            .expect("read requirements.md");
+    let docs = sup_005_scope_files();
+    let v = backend_support_denials(&requirements_md, &docs);
+    assert!(v.is_empty(), "rule 10 violations:\n{}", v.join("\n"));
+}

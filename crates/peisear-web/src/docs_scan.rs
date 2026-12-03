@@ -44,6 +44,20 @@
 //!    is deliberately plain -- see [`env_example_entries`]'s own doc
 //!    comment for why a key with no fixed default (`JWT_SECRET`) is
 //!    not the same case as one this rule simply does not recognise.
+//! 10. No document denies a backend's support while `requirements.md`'s
+//!     governing status for that backend's `NFR-AREA-NNN — Persistent
+//!     state on the <Backend> backend` entry reads `Implemented`
+//!     (`SUP-005`), unless the denial names a past release. Iterates
+//!     over whatever backends the register names, rather than a
+//!     hard-coded list, so a future entry is covered automatically.
+//!
+//! **This list is missing rules 6, 8 and 9** (`README.md`'s absolute
+//! image URLs; `RFC 022` §3's silent-default rule; the Quick Start/
+//! `install.md` agreement) -- found while adding rule 10 above, not
+//! caused by it. Each exists in full further down this file and in
+//! `tests.rs`, with its own section comment; this summary simply never
+//! grew to match. Left as found and reported rather than silently
+//! repaired alongside an unrelated unit's own commit.
 //!
 //! **Rules 1 and 3 were not always this wide.** `DOCS-005` landed both as
 //! half-rules, deliberately: `README.md`'s crate count and the manifest's
@@ -1455,6 +1469,353 @@ fn review_file_citation_count(files: &[(String, String)]) -> usize {
         .iter()
         .map(|(_, text)| review_file_citations(text).len())
         .sum()
+}
+
+// ---------- rule 10: no document denies a backend's support while the
+// register says it is implemented (`SUP-005`) ----------
+//
+// `DOC-008`'s own defect: `README.md` denied PostgreSQL's support for
+// 15 minor versions after `NFR-CMP-007`'s governing status read
+// `Implemented`, and nothing read either side of that disagreement.
+// `REQ-003`'s bound holds here exactly as it does for the other nine:
+// this compares a status *token*, read from `requirements.md` at
+// runtime, against a *phrase family*, found by substring match -- it
+// never parses the sentence around either side, and it does not try
+// to tell a true claim from a false one in general, only an undated
+// denial from a dated one.
+//
+// Iterating by the register's own entry-title shape (`**NFR-AREA-NNN
+// — Persistent state on the <Backend> backend**`), not a hard-coded
+// backend list, is what lets a future entry -- MariaDB's, still owed
+// at this series' own cut, per `DEC-028` -- get covered the moment it
+// exists, with no second branch to remember to add.
+
+/// The three ways this project's own prose has denied a backend's
+/// support, longest first so a scan can match without re-finding a
+/// shorter phrase inside a longer one it already matched (`"is not a
+/// supported configuration"` contains `"not a supported
+/// configuration"` three characters in).
+const NEGATIVE_SUPPORT_PHRASES: &[&str] = &[
+    "not yet a supported configuration",
+    "is not a supported configuration",
+    "not a supported configuration",
+];
+
+/// True if `line` (already trimmed) opens a `**FR-...**`/`**NFR-...**`
+/// entry -- used here only as a *boundary*, the same way
+/// `spec_scan::entry_marker` is, so [`backend_support_statuses`] below
+/// knows where one entry's body ends and stops reading `*Status*:`
+/// lines that belong to the next one. Deliberately not a re-export of
+/// `spec_scan`'s own (private) `entry_marker`: that function also
+/// extracts and validates the area/number split, which this rule never
+/// needs, so re-implementing the boundary check alone keeps this rule's
+/// parsing independent of `spec_scan`'s, per this module's own
+/// standalone-rule convention (rule 5 does the same).
+/// A local copy of `spec_scan`'s own boundary check (that function is
+/// private to its own module, and this rule's parsing is deliberately
+/// independent of `spec_scan`'s -- see [`is_requirement_entry_marker`]'s
+/// own doc comment).
+fn is_markdown_heading(trimmed_line: &str) -> bool {
+    let hashes = trimmed_line.chars().take_while(|c| *c == '#').count();
+    (1..=4).contains(&hashes) && trimmed_line.as_bytes().get(hashes) == Some(&b' ')
+}
+
+fn is_requirement_entry_marker(line: &str) -> bool {
+    let Some(inner) = line.strip_prefix("**") else {
+        return false;
+    };
+    let after_kind = inner
+        .strip_prefix("FR-")
+        .or_else(|| inner.strip_prefix("NFR-"));
+    let Some(rest) = after_kind else {
+        return false;
+    };
+    rest.contains("— ") && line.trim_end().ends_with("**")
+}
+
+/// If `line` is a `**NFR-AREA-NNN — Persistent state on the <Backend>
+/// backend**` marker, the backend's own name as the register spells
+/// it (`"PostgreSQL"` today). The register's established naming
+/// convention for "this backend has a register entry" -- not this
+/// rule's invention.
+fn persistent_state_backend_title(line: &str) -> Option<String> {
+    if !is_requirement_entry_marker(line) {
+        return None;
+    }
+    let marker = "Persistent state on the ";
+    let idx = line.find(marker)?;
+    let after = &line[idx + marker.len()..];
+    let suffix = " backend**";
+    let end = after.find(suffix)?;
+    Some(after[..end].to_string())
+}
+
+/// The leading word of the **last** `*Status*:` occurrence in `body`,
+/// or `None` if it has none -- the same *governing*-status rule
+/// `spec_scan::governing_status_token` reads (`DEC-028`: the last
+/// occurrence, not the first), deliberately narrowed to one word.
+/// This rule only ever needs to tell `Implemented` from everything
+/// else -- `Partial`, `Not defined`, `Deferred`, anything -- so reading
+/// one word is enough, and it is what makes acceptance criterion 5 true:
+/// if the register's status for a backend ever reads anything other
+/// than the bare word `Implemented`, this returns that other word (or
+/// part of it) and the comparison below goes quiet for that backend,
+/// with no hard-coded "Implemented" string to fall out of sync.
+fn governing_status_word(body: &str) -> Option<String> {
+    let marker = "*Status*:";
+    let idx = body.rfind(marker)?;
+    let after = body[idx + marker.len()..].trim_start();
+    let after = after.strip_prefix("**").unwrap_or(after);
+    let word: String = after
+        .chars()
+        .take_while(|c| c.is_ascii_alphabetic())
+        .collect();
+    if word.is_empty() { None } else { Some(word) }
+}
+
+/// Every backend the register knows about, from `requirements.md`'s
+/// own `**NFR-AREA-NNN — Persistent state on the <Backend> backend**`
+/// entries, paired with that entry's governing status word. An entry
+/// ends at the next requirement marker or the next Markdown heading
+/// (`#` through `####`), the same boundary `spec_scan::requirement_entries`
+/// uses and for the same recorded reason: a span that only stops at the
+/// next marker credits one entry with every `*Status*:`-labelled line
+/// all the way to the next section heading.
+fn backend_support_statuses(requirements_md: &str) -> Vec<(String, Option<String>)> {
+    let lines: Vec<&str> = requirements_md.lines().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        if let Some(backend) = persistent_state_backend_title(lines[i].trim()) {
+            let mut body = String::new();
+            let mut j = i + 1;
+            while j < lines.len() {
+                let t = lines[j].trim_start();
+                if is_requirement_entry_marker(t) || is_markdown_heading(t) {
+                    break;
+                }
+                body.push_str(lines[j]);
+                body.push('\n');
+                j += 1;
+            }
+            out.push((backend, governing_status_word(&body)));
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Every occurrence of the negative-support phrase family in `text`,
+/// as `(phrase, byte_start, byte_end)`, left to right, longest phrase
+/// first at each position so the three overlapping forms never produce
+/// two hits for one real occurrence. `to_ascii_lowercase` preserves
+/// both byte length and UTF-8 boundaries (it only rewrites ASCII
+/// bytes), so offsets found in the lowercased copy index `text` itself
+/// correctly.
+fn negative_support_phrase_occurrences(text: &str) -> Vec<(&'static str, usize, usize)> {
+    let lower = text.to_ascii_lowercase();
+    let mut phrases: Vec<&'static str> = NEGATIVE_SUPPORT_PHRASES.to_vec();
+    phrases.sort_by_key(|p| std::cmp::Reverse(p.len()));
+    let mut out = Vec::new();
+    let mut i = 0;
+    'outer: while i < lower.len() {
+        for phrase in &phrases {
+            if lower[i..].starts_with(phrase) {
+                out.push((*phrase, i, i + phrase.len()));
+                i += phrase.len();
+                continue 'outer;
+            }
+        }
+        let step = text[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
+        i += step;
+    }
+    out
+}
+
+/// True if `window` contains a bare `N.N.N` version token -- three
+/// digit groups separated by single dots, nothing else required
+/// around them. `SUP-005 §3`'s own bound, implemented as narrowly as
+/// asked: a version token, not a date, not the word "release", is what
+/// turns a denial into a dated record rather than a live claim.
+fn contains_version_token(window: &str) -> bool {
+    let bytes = window.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i].is_ascii_digit() {
+            let mut j = i;
+            let mut groups = 0;
+            loop {
+                while j < bytes.len() && bytes[j].is_ascii_digit() {
+                    j += 1;
+                }
+                groups += 1;
+                if j < bytes.len()
+                    && bytes[j] == b'.'
+                    && j + 1 < bytes.len()
+                    && bytes[j + 1].is_ascii_digit()
+                {
+                    j += 1;
+                } else {
+                    break;
+                }
+            }
+            if groups >= 3 {
+                return true;
+            }
+            i = j.max(i + 1);
+        } else {
+            i += 1;
+        }
+    }
+    false
+}
+
+/// Every line's leading Markdown blockquote marker (`>` or `> `)
+/// stripped, then every run of whitespace -- including the newlines
+/// between lines -- collapsed to one space. `README.md`'s own red
+/// sentence is this rule's own reason both passes exist: it sits
+/// inside a `>` admonition block, hard-wrapped as `**not yet a
+/// supported` / `> configuration**` across two lines, so a literal
+/// substring search on the raw file text misses it twice over -- once
+/// for the wrap, and again because the second line's own content does
+/// not start at its first character but after `> `. Caught here by
+/// running, by its own account, against `README.md` before trusting
+/// this rule: the live test passed on its first two attempts, which
+/// were wrong, because the search ran on first un-normalized and then
+/// blockquote-unaware text. Byte length changes under this transform,
+/// so the phrase search and the window it produces both run on the
+/// normalized copy throughout -- never mixed with offsets into the
+/// original.
+fn normalize_whitespace(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut last_was_space = true;
+    for line in text.lines() {
+        let line = line
+            .strip_prefix("> ")
+            .or_else(|| line.strip_prefix('>'))
+            .unwrap_or(line);
+        for c in line.chars() {
+            if c.is_whitespace() {
+                if !last_was_space {
+                    out.push(' ');
+                }
+                last_was_space = true;
+            } else {
+                out.push(c);
+                last_was_space = false;
+            }
+        }
+        if !last_was_space {
+            out.push(' ');
+            last_was_space = true;
+        }
+    }
+    out
+}
+
+/// `SUP-005`'s own check: for each backend the register knows about
+/// and whose governing status reads `Implemented`, no document in
+/// `docs` may deny its support without a version token in the same
+/// 600-character window (300 either side of the phrase -- wide enough
+/// to span `README.md`'s own red sentence, where the backend's name
+/// sits roughly 140 characters before the phrase, and
+/// `requirements.md`'s two dated sentences, where the version sits a
+/// few characters after it). Runs on [`normalize_whitespace`]'s output,
+/// not the raw document text -- see that function's own doc comment
+/// for why. `String::from_utf8_lossy` on the byte window rather than
+/// `&str` slicing, so a cut that lands inside a multi-byte character
+/// (an em dash, say) never panics -- it only ever widens what the
+/// window shows, never what it hides.
+fn backend_support_denials(requirements_md: &str, docs: &[(String, String)]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (backend, status) in backend_support_statuses(requirements_md) {
+        if status.as_deref() != Some("Implemented") {
+            continue;
+        }
+        for (path, raw_text) in docs {
+            let text = normalize_whitespace(raw_text);
+            let bytes = text.as_bytes();
+            for (phrase, start, end) in negative_support_phrase_occurrences(&text) {
+                let window_start = start.saturating_sub(300);
+                let window_end = (end + 300).min(bytes.len());
+                let window = String::from_utf8_lossy(&bytes[window_start..window_end]);
+                if !window
+                    .to_ascii_lowercase()
+                    .contains(&backend.to_ascii_lowercase())
+                {
+                    continue;
+                }
+                if contains_version_token(&window) {
+                    continue;
+                }
+                out.push(format!(
+                    "rule 10: {path} denies {backend}'s support (\"{phrase}\") with no version \
+                     named, while the register's governing status for it reads Implemented"
+                ));
+            }
+        }
+    }
+    out
+}
+
+/// True if `rel` (repo-root-relative, forward slashes) is in `SUP-005`'s
+/// scope: `README.md` itself, or any Markdown file under `docs/` other
+/// than the frozen `docs/specification/history/` snapshots. `changelog/`
+/// is never under `docs/`, so it needs no explicit exclusion here --
+/// the handoff names it anyway for the same reason this rule's dated
+/// exception exists: a released note describes its own release.
+fn in_sup_005_scope(rel: &str) -> bool {
+    if !rel.ends_with(".md") {
+        return false;
+    }
+    if rel == "README.md" {
+        return true;
+    }
+    if rel.starts_with("docs/specification/history/") {
+        return false;
+    }
+    rel.starts_with("docs/")
+}
+
+/// Every file [`in_sup_005_scope`] admits, as `(repo-root-relative
+/// path, text)` -- `README.md` plus a walk of `docs/`, the same shape
+/// [`docs_and_rfcs_files`] uses for rule 5's own population, scoped to
+/// this rule's own smaller tree.
+fn sup_005_scope_files() -> Vec<(String, String)> {
+    let root = repo_root();
+    let mut out = Vec::new();
+    if let Ok(text) = fs::read_to_string(root.join("README.md")) {
+        out.push(("README.md".to_string(), text));
+    }
+    walk_sup_005_markdown(&root, &root.join("docs"), &mut out);
+    out.sort();
+    out
+}
+
+fn walk_sup_005_markdown(root: &Path, dir: &Path, out: &mut Vec<(String, String)>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let p = e.path();
+        let rel = p
+            .strip_prefix(root)
+            .expect("under root")
+            .to_string_lossy()
+            .replace('\\', "/");
+        if p.is_dir() {
+            if rel == "docs/specification/history" {
+                continue;
+            }
+            walk_sup_005_markdown(root, &p, out);
+        } else if in_sup_005_scope(&rel)
+            && let Ok(text) = fs::read_to_string(&p)
+        {
+            out.push((rel, text));
+        }
+    }
 }
 
 #[cfg(test)]
