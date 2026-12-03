@@ -56,8 +56,9 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today** — `RFC 027` was proposed 2026-12-03 and accepted the same day,
-and is listed above.
+| ID | Title | Target |
+|----|-------|--------|
+| 028 | [A third database, and the truth about the second](./proposed/028-a-third-database-and-the-truth-about-the-second.md) — **proposed 2026-12-03**, on the owner's direction to support an RDBMS such as PostgreSQL or MariaDB and his architectural idea of a module abstracting storage operations behind a per-database interface. **The idea is already this project's design** (`dialect.rs`, a 6-item per-backend surface), so the RFC proposes **a third implementation of it — MariaDB, `mariadb:11`** — rather than a redesign, **excludes MySQL on measured grounds**, and corrects `README.md`'s 15-release-old claim that PostgreSQL is *"not yet a supported configuration"*. **Everything load-bearing was verified against a real MariaDB 11.8.10 and `sqlx` 0.8's MySQL driver before the RFC was written** — the five `PE001`–`PE005` codes travel out of band and `sqlx` surfaces them, `BEFORE UPDATE OF <column>` is honoured, and `TEXT` cannot be a key column, which changes 12 primary keys and 30 foreign-key references. **Two figures in the previous scoping of this release were the architect's and are withdrawn in `§1.1`.** | `0.75.0` |
 
 **`RFC 026`** was proposed 2026-12-01 and accepted the same day, and is
 listed above.
