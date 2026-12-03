@@ -1,6 +1,10 @@
 # RFC 028: A third database, and the truth about the second
 
-**Status**: proposed 2026-12-03.
+**Status**: **accepted 2026-12-03** by the owner, without amendment — proposed
+the same day. **The acceptance confirms `§3`**: MariaDB only, stated as
+`mariadb:11`, with MySQL excluded on the measured grounds there, which is a
+narrowing of the original direction's words *"PostgreSQL or MariaDB"* and was
+put on the record in `§8` before acceptance rather than assumed.
 **Author**: the architect.
 **Owner's direction, 2026-12-03, in two parts.** First: *"peisear supports
 only sqlite as database? We had better support RDBMS such as PostgreSQL or
