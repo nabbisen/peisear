@@ -97,7 +97,24 @@ containing the commit that added the file. **Bound**: many early migration
 files share one commit date, so that attribution can distort which release
 introduced an early one; the audit therefore judged **content**.
 
-On content, **one of the sixteen warrants a note by the section's own test and
+> **Correction, 2026-12-03, after acceptance — `16` is withdrawn.** `OPS-001`
+> could not reproduce the count and said so instead of dropping it, and the
+> reason holds: commit `e59f796` (*"the other changes in 0.9.0..0.16.0"*)
+> **adds five migrations at once** — `0008`–`0012` — so
+> `git describe --contains`, the method this audit used, files all five under
+> `0.16.0`; and the retired section's own note places `0008`
+> (`user_metrics_snapshots`) at **`0.10.0`**, which is *before* the boundary
+> this paragraph counts from. **The defensible figure is at least 11 and at
+> most 15**: `0013`–`0022` and `0024` are each attributed by a commit outside
+> that batch and so reliably postdate `0.10.1`, while `0009`–`0012` cannot be
+> placed by this method at all. **No decision in this document changes** —
+> `§5.2` rests on `§1.5` and on the single migration `0018`, both of which
+> `OPS-001` verified independently: the `0.38.0` section at **94** lines with
+> `0018` named at line **124**. *Recorded here rather than edited away,
+> because an accepted document's evidence is corrected in the open and its
+> decisions are the owner's.*
+
+On content, **one of them warrants a note by the section's own test and
 has none**: `0018_remove_issue_position` (0.38.0), a plain `DROP COLUMN`,
 irreversible, whose own comment records that issue lists consequently *"order
 by `created_at DESC` (newest first) and nothing else"* — a change a team sees.
@@ -277,8 +294,9 @@ with a build failure attached.
   in this document rests on one. The harm is that an instruction the project
   itself gives cannot be followed.
 - **It does not claim the per-version section is missing many notes.** The
-  audit found **one** in sixteen migrations, and `§1.4` states its own bound
-  on migration-to-release attribution.
+  audit found **one**, and `§1.4` states its own bound on
+  migration-to-release attribution — including the 2026-12-03 correction
+  withdrawing that paragraph's aggregate altogether.
 - **It does not touch `--version`, `--help`, the refusal path, or
   `cli_action`.** Those shipped at `0.73.0` and are measured working.
 - **It does not propose the authenticated-interface version line.**

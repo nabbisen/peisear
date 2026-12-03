@@ -8,7 +8,8 @@ can match — and [`OPS-001`](./OPS-001-the-notes-that-are-not-there.md) — the
 runbook's retired per-version section.
 **Release**: `0.74.0` — row **authorized 2026-12-03**, the same day it was
 proposed; `RFC 027` **accepted 2026-12-03**, also the same day and without
-amendment. **The cut is the owner's and has not been asked for.**
+amendment; **both units accepted 2026-12-03**, one review round each. **The
+cut is the owner's and has not been asked for.**
 
 ---
 
@@ -114,8 +115,8 @@ assumed:
 
 | ID | Handoff | What it is | Status |
 |---|---|---|---|
-| `LOG-001` | [the field a tool can match](./LOG-001-the-field-a-tool-can-match.md) | `with_ansi(std::io::stdout().is_terminal())` on the subscriber in `main.rs`, so the log is coloured for a person and plain for everything else. Case 6 in `test-cli-flags` **loses its ANSI-stripping `sed`** and asserts the raw string instead — the guard getting simpler is the evidence. Nothing else about the line changes: `version` stays first, `DEFAULT_FILTER` is untouched, stderr stays empty | **Not started** |
-| `OPS-001` | [the notes that are not there](./OPS-001-the-notes-that-are-not-there.md) | Retires `upgrade-runbook.md`'s *Per-version notes* section — a false preamble, a false release label, four entries whose releases are all in the CHANGELOG archives, and one 35-release-old omission the archives already record better. Replaced by a short pointer, **not** a reworded preamble. The runbook already gives the same instruction twice elsewhere, which is the measurement the retirement rests on | **Not started** |
+| `LOG-001` | [the field a tool can match](./LOG-001-the-field-a-tool-can-match.md) | `with_ansi(std::io::stdout().is_terminal())` on the subscriber in `main.rs`, so the log is coloured for a person and plain for everything else. Case 6 in `test-cli-flags` **loses its ANSI-stripping `sed`** and asserts the raw string instead — the guard getting simpler is the evidence. Nothing else about the line changes: `version` stays first, `DEFAULT_FILTER` is untouched, stderr stays empty | **Accepted** — `3eb0b03`, accepted 2026-12-03, one round, no changes requested |
+| `OPS-001` | [the notes that are not there](./OPS-001-the-notes-that-are-not-there.md) | Retires `upgrade-runbook.md`'s *Per-version notes* section — a false preamble, a false release label, four entries whose releases are all in the CHANGELOG archives, and one 35-release-old omission the archives already record better. Replaced by a short pointer, **not** a reworded preamble. The runbook already gives the same instruction twice elsewhere, which is the measurement the retirement rests on | **Accepted** — `8b7a024`, accepted 2026-12-03, one round, no changes requested; **it also found the architect's `16 of 23` wrong, now withdrawn** |
 
 **Order**: either, or both at once — they share no file. One commit per unit,
 per exit criterion 1.
