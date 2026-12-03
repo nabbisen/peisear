@@ -1066,3 +1066,131 @@ fn no_in_scope_document_denies_a_backend_the_register_says_is_implemented() {
     let v = backend_support_denials(&requirements_md, &docs);
     assert!(v.is_empty(), "rule 10 violations:\n{}", v.join("\n"));
 }
+
+// ---------- rule 10, round 2: the review's own finding 1 ----------
+//
+// `SUP-005`'s review found the shipped rule's exemption window (a flat
+// ±300 bytes either side of the phrase) exempted a live denial on the
+// strength of a version token belonging to an *unrelated* claim a few
+// hundred bytes away in the same paragraph -- the real,
+// pre-`DOC-008` `crate-boundaries.md` paragraph, planted verbatim
+// below, not paraphrased. Narrowed to the denial's own sentence, with
+// a table-row exception for `requirements.md`'s own Appendix-C rows,
+// which carry their version in the row's first cell, not in the
+// denial's own sentence.
+
+/// The worst case the review named: a denial sentence with no version
+/// token of its own, immediately preceded by an unrelated sentence that
+/// has one. The shipped (±300-byte) rule exempted this; it must not any
+/// more.
+#[test]
+fn backend_support_denials_catches_a_denial_next_to_an_unrelated_sentence_naming_a_version() {
+    let requirements_md = "\
+**NFR-CMP-007 — Persistent state on the PostgreSQL backend**
+
+*Status*: Implemented.
+";
+    let docs = vec![(
+        "docs/architecture/crate-boundaries.md".to_string(),
+        "**As of 0.56.0, the conformance suite `RFC 018` P4 asked for exists and is \
+         green**: this crate's own storage suite and `peisear-web`'s 37 lock tests run \
+         against a real PostgreSQL server in CI, on every push, with no test helper left \
+         hardcoding a `sqlite://` pool. **Still off by default and not a supported \
+         configuration**: selecting `postgres` is additive, mutually exclusive with \
+         `sqlite`, and an operator who does not choose it sees no change; 298 of \
+         `peisear-web`'s 335 integration tests still never run against PostgreSQL, among \
+         them the only tests proving two **P0** privacy controls, and no release \
+         documents an install path."
+            .to_string(),
+    )];
+    let v = backend_support_denials(requirements_md, &docs);
+    assert_eq!(
+        v.len(),
+        1,
+        "the denial's own sentence names no version -- a prior sentence's unrelated \
+         0.56.0 must not exempt it: {v:?}"
+    );
+    assert!(v[0].contains("PostgreSQL"), "got {v:?}");
+}
+
+/// The table-row half of the review's own fix: a dated Appendix-C-style
+/// row whose version sits in the row's first cell, hundreds of bytes
+/// from the denial phrase in the same (very long) row -- too far for
+/// even the shipped ±300-byte window, which is exactly why this shape
+/// needs its own rule rather than a wider window.
+#[test]
+fn backend_support_denials_exempts_a_table_row_whose_version_sits_far_from_the_phrase() {
+    let requirements_md = "\
+**NFR-CMP-099 — Persistent state on the FooDB backend**
+
+*Status*: Implemented.
+";
+    let padding = "filler text ".repeat(40); // ~480 bytes, wider than the old ±300 window
+    let row = format!(
+        "| **0.56.0** | FooDB | {padding}Running peisear on FooDB is still not a \
+         supported configuration {padding}|"
+    );
+    let docs = vec![("docs/specification/requirements.md".to_string(), row)];
+    let v = backend_support_denials(requirements_md, &docs);
+    assert!(
+        v.is_empty(),
+        "a dated Appendix-C row must stay exempt however far its version sits from the \
+         phrase, as long as both are in the same row: {v:?}"
+    );
+}
+
+/// The same row shape, but the phrase's own row carries no version at
+/// all -- no cell to exempt it, so this must still be caught.
+#[test]
+fn backend_support_denials_catches_a_table_row_with_no_version_in_it() {
+    let requirements_md = "\
+**NFR-CMP-099 — Persistent state on the FooDB backend**
+
+*Status*: Implemented.
+";
+    let row = "| **unreleased** | FooDB | Running peisear on FooDB is still not a \
+               supported configuration |"
+        .to_string();
+    let docs = vec![("docs/specification/requirements.md".to_string(), row)];
+    let v = backend_support_denials(requirements_md, &docs);
+    assert_eq!(v.len(), 1, "got {v:?}");
+}
+
+/// `SUP-005` review §3's recommendation: `docs_scan::governing_status_word`
+/// and `spec_scan::governing_status_token` implement `DEC-028`'s own
+/// "last `*Status*:` wins" rule twice, independently, on purpose (per
+/// each one's own doc comment). The risk named is silent divergence --
+/// this is the cheap, permanent mitigation offered: for every real
+/// register entry this rule reads, `docs_scan`'s one-word answer must be
+/// a prefix of whatever `spec_scan`'s own (possibly multi-word) token
+/// reads for the same entry, matched by id rather than assumed to be in
+/// the same order.
+#[test]
+fn governing_status_word_agrees_with_spec_scan_s_own_governing_status_token() {
+    let requirements_md =
+        fs::read_to_string(repo_root().join("docs/specification/requirements.md"))
+            .expect("read requirements.md");
+    let ours = backend_register_entries(&requirements_md);
+    assert!(
+        !ours.is_empty(),
+        "the register names no backend to check against"
+    );
+    let theirs = crate::spec_scan::requirement_entries(&requirements_md);
+    for (id, backend, our_word) in &ours {
+        let their_token = theirs
+            .iter()
+            .find(|e| &e.id == id)
+            .unwrap_or_else(|| panic!("spec_scan::requirement_entries has no entry for {id}"))
+            .status_token
+            .clone();
+        match (our_word, &their_token) {
+            (None, None) => {}
+            (Some(ours), Some(theirs)) if theirs.starts_with(ours.as_str()) => {}
+            _ => panic!(
+                "rule 10's own governing_status_word disagrees with \
+                 spec_scan::governing_status_token for {id} ({backend}): ours = {our_word:?}, \
+                 spec_scan's = {their_token:?}"
+            ),
+        }
+    }
+}

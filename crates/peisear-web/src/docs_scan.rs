@@ -3,7 +3,7 @@
 //! `REQ-003` bounds this module: no rule here tries to judge prose, because
 //! none that were tried reached the bar. What *is* mechanisable is "does the
 //! number in this document match the number in that file," and that is the
-//! whole design -- five rules, each comparing one document against a source
+//! whole design -- ten rules, each comparing one document against a source
 //! of truth read at runtime:
 //!
 //! 1. The crate set a document names, against `crates/*/` -- all three
@@ -1533,6 +1533,41 @@ fn is_requirement_entry_marker(line: &str) -> bool {
     rest.contains("— ") && line.trim_end().ends_with("**")
 }
 
+/// The `KIND-AREA-NNN` id out of a `**KIND-AREA-NNN — Title**` marker
+/// line -- a local, independent copy of `spec_scan::entry_marker`'s own
+/// id extraction, kept apart for the same reason
+/// [`is_requirement_entry_marker`] is its own copy. Built only for
+/// [`governing_status_word_agrees_with_spec_scan_s_own_governing_status_token`]'s
+/// own cross-check (`SUP-005` review §3's recommendation): matching this
+/// rule's per-backend entry to `spec_scan::requirement_entries`' own
+/// `ReqEntry` for the same id, so the two modules' independently
+/// implemented "last `*Status*:` wins" readers can be checked against
+/// each other on the real register rather than trusted to agree.
+fn requirement_entry_id(line: &str) -> Option<String> {
+    if !is_requirement_entry_marker(line) {
+        return None;
+    }
+    let inner = line.strip_prefix("**")?;
+    let (kind, rest) = if let Some(r) = inner.strip_prefix("FR-") {
+        ("FR", r)
+    } else {
+        (
+            "NFR",
+            inner
+                .strip_prefix("NFR-")
+                .expect("checked by the marker test above"),
+        )
+    };
+    let space = rest.find(' ')?;
+    let area_and_num = &rest[..space];
+    let dash = area_and_num.rfind('-')?;
+    let (area, num) = (&area_and_num[..dash], &area_and_num[dash + 1..]);
+    if area.is_empty() || num.is_empty() || !num.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    Some(format!("{kind}-{area}-{num}"))
+}
+
 /// If `line` is a `**NFR-AREA-NNN — Persistent state on the <Backend>
 /// backend**` marker, the backend's own name as the register spells
 /// it (`"PostgreSQL"` today). The register's established naming
@@ -1575,18 +1610,22 @@ fn governing_status_word(body: &str) -> Option<String> {
 
 /// Every backend the register knows about, from `requirements.md`'s
 /// own `**NFR-AREA-NNN — Persistent state on the <Backend> backend**`
-/// entries, paired with that entry's governing status word. An entry
-/// ends at the next requirement marker or the next Markdown heading
-/// (`#` through `####`), the same boundary `spec_scan::requirement_entries`
-/// uses and for the same recorded reason: a span that only stops at the
-/// next marker credits one entry with every `*Status*:`-labelled line
-/// all the way to the next section heading.
-fn backend_support_statuses(requirements_md: &str) -> Vec<(String, Option<String>)> {
+/// entries, each paired with its own id and governing status word. An
+/// entry ends at the next requirement marker or the next Markdown
+/// heading (`#` through `####`), the same boundary
+/// `spec_scan::requirement_entries` uses and for the same recorded
+/// reason: a span that only stops at the next marker credits one entry
+/// with every `*Status*:`-labelled line all the way to the next section
+/// heading.
+fn backend_register_entries(requirements_md: &str) -> Vec<(String, String, Option<String>)> {
     let lines: Vec<&str> = requirements_md.lines().collect();
     let mut out = Vec::new();
     let mut i = 0;
     while i < lines.len() {
-        if let Some(backend) = persistent_state_backend_title(lines[i].trim()) {
+        let trimmed = lines[i].trim();
+        if let Some(backend) = persistent_state_backend_title(trimmed) {
+            let id = requirement_entry_id(trimmed)
+                .expect("a persistent-state marker is a requirement-entry marker, with an id");
             let mut body = String::new();
             let mut j = i + 1;
             while j < lines.len() {
@@ -1598,13 +1637,22 @@ fn backend_support_statuses(requirements_md: &str) -> Vec<(String, Option<String
                 body.push('\n');
                 j += 1;
             }
-            out.push((backend, governing_status_word(&body)));
+            out.push((id, backend, governing_status_word(&body)));
             i = j;
         } else {
             i += 1;
         }
     }
     out
+}
+
+/// [`backend_register_entries`], with the id dropped -- the shape
+/// [`backend_support_denials`] and its own tests actually need.
+fn backend_support_statuses(requirements_md: &str) -> Vec<(String, Option<String>)> {
+    backend_register_entries(requirements_md)
+        .into_iter()
+        .map(|(_, backend, status)| (backend, status))
+        .collect()
 }
 
 /// Every occurrence of the negative-support phrase family in `text`,
@@ -1688,10 +1736,21 @@ fn contains_version_token(window: &str) -> bool {
 /// so the phrase search and the window it produces both run on the
 /// normalized copy throughout -- never mixed with offsets into the
 /// original.
-fn normalize_whitespace(text: &str) -> String {
+///
+/// A second return value rides along: `line_of[byte_offset]` is the
+/// index into `text.lines()` that produced the byte at `byte_offset`
+/// in the first return value. One entry per *byte* of the output (not
+/// per `char`), so it stays
+/// aligned with the byte offsets [`negative_support_phrase_occurrences`]
+/// finds and slices with. Built for [`exemption_window`]'s own use: it
+/// needs to know, for a phrase match in the flattened text, which
+/// *original* line(s) it came from, something flattening alone throws
+/// away.
+fn normalize_whitespace_tracked(text: &str) -> (String, Vec<usize>) {
     let mut out = String::with_capacity(text.len());
+    let mut line_of = Vec::with_capacity(text.len());
     let mut last_was_space = true;
-    for line in text.lines() {
+    for (line_idx, line) in text.lines().enumerate() {
         let line = line
             .strip_prefix("> ")
             .or_else(|| line.strip_prefix('>'))
@@ -1700,34 +1759,140 @@ fn normalize_whitespace(text: &str) -> String {
             if c.is_whitespace() {
                 if !last_was_space {
                     out.push(' ');
+                    line_of.push(line_idx);
                 }
                 last_was_space = true;
             } else {
                 out.push(c);
+                for _ in 0..c.len_utf8() {
+                    line_of.push(line_idx);
+                }
                 last_was_space = false;
             }
         }
         if !last_was_space {
             out.push(' ');
+            line_of.push(line_idx);
             last_was_space = true;
         }
     }
-    out
+    (out, line_of)
+}
+
+/// The window `backend_support_denials` tests for a version token in,
+/// for one phrase occurrence at normalized-text byte range
+/// `[start, end)`. **Narrowed from a flat ±300-byte window**
+/// (`SUP-005`'s own review, finding 1): that window exempted
+/// `crate-boundaries.md`'s pre-`DOC-008` denial on the strength of a
+/// version token belonging to an *unrelated* claim a few hundred bytes
+/// away in the same paragraph -- the right answer on the one real
+/// instance it was checked against, for the wrong reason, and the
+/// wrong answer on the other real instance (missed entirely, found by
+/// `DOC-008` reading the file by hand instead).
+///
+/// **Two cases, not one.** If the occurrence sits entirely inside a
+/// single source line that is itself a Markdown table row (`line_of`
+/// resolves both ends to the same original line, and that line, blockquote
+/// marker stripped, starts with `|`), the whole row is the window --
+/// `requirements.md`'s own Appendix-C rows carry their version in the
+/// row's *first cell*, not in the denial's own sentence, so a
+/// same-sentence-only rule would wrongly flag a correctly dated
+/// historical record. Otherwise the window is the denial's own
+/// sentence: the span back to the nearest preceding `.`/`!`/`?` (or the
+/// start of the text) and forward to the next one (or the end) in the
+/// normalized text. Measured against both real denials this release
+/// fixed, and against `requirements.md`'s dated sentences and Appendix-C
+/// rows, before being trusted (`SUP-005` review §1's own table).
+fn exemption_window<'a>(
+    normalized: &'a str,
+    line_of: &[usize],
+    raw_lines: &[&str],
+    start: usize,
+    end: usize,
+) -> std::borrow::Cow<'a, str> {
+    if end > start
+        && let (Some(&first), Some(&last)) = (line_of.get(start), line_of.get(end - 1))
+        && first == last
+        && let Some(&raw) = raw_lines.get(first)
+    {
+        let stripped = raw
+            .strip_prefix("> ")
+            .or_else(|| raw.strip_prefix('>'))
+            .unwrap_or(raw);
+        if stripped.trim_start().starts_with('|') {
+            return std::borrow::Cow::Owned(stripped.to_string());
+        }
+    }
+    let sentence_start = rfind_sentence_terminator(normalized, start).map_or(0, |i| i + 1);
+    let sentence_end =
+        find_sentence_terminator(normalized, end).map_or(normalized.len(), |i| i + 1);
+    std::borrow::Cow::Borrowed(&normalized[sentence_start..sentence_end])
+}
+
+/// True if the `.`/`!`/`?` at byte offset `idx` in `text` ends a
+/// sentence. **A `.` with a digit immediately after it never does** --
+/// `requirements.md`'s own dated sentences name their version as
+/// `0.56.0`, two periods, each followed by a digit, and a sentence
+/// boundary search that could not tell those from a real full stop
+/// would cut the window off in the middle of the very token
+/// [`exemption_window`] exists to find. `!` and `?` never appear inside
+/// a version number in this project's prose, so they are always
+/// terminators.
+fn ends_sentence(text: &str, idx: usize) -> bool {
+    let bytes = text.as_bytes();
+    if bytes[idx] != b'.' {
+        return true;
+    }
+    !bytes.get(idx + 1).is_some_and(u8::is_ascii_digit)
+}
+
+/// The byte offset of the nearest sentence-ending `.`/`!`/`?` at or
+/// before `before_end`, scanning backward -- `None` if the text up to
+/// there has none.
+fn rfind_sentence_terminator(text: &str, before_end: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let mut i = before_end;
+    while i > 0 {
+        i -= 1;
+        let b = bytes[i];
+        if matches!(b, b'.' | b'!' | b'?') && ends_sentence(text, i) {
+            return Some(i);
+        }
+    }
+    None
+}
+
+/// The byte offset of the nearest sentence-ending `.`/`!`/`?` at or
+/// after `from`, scanning forward -- `None` if the text from there has
+/// none.
+fn find_sentence_terminator(text: &str, from: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let mut i = from;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if matches!(b, b'.' | b'!' | b'?') && ends_sentence(text, i) {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
 }
 
 /// `SUP-005`'s own check: for each backend the register knows about
 /// and whose governing status reads `Implemented`, no document in
-/// `docs` may deny its support without a version token in the same
-/// 600-character window (300 either side of the phrase -- wide enough
-/// to span `README.md`'s own red sentence, where the backend's name
-/// sits roughly 140 characters before the phrase, and
-/// `requirements.md`'s two dated sentences, where the version sits a
-/// few characters after it). Runs on [`normalize_whitespace`]'s output,
-/// not the raw document text -- see that function's own doc comment
-/// for why. `String::from_utf8_lossy` on the byte window rather than
-/// `&str` slicing, so a cut that lands inside a multi-byte character
-/// (an em dash, say) never panics -- it only ever widens what the
-/// window shows, never what it hides.
+/// `docs` may deny its support without a version token in
+/// [`exemption_window`]'s own sentence-or-table-row window. Whether the
+/// denial *names this backend at all* is still asked over a flat
+/// ±300-byte window (wide enough to span `README.md`'s own red
+/// sentence, where the backend's name sits roughly 140 characters
+/// before the phrase) -- that question is "which backend is this
+/// denial about," not "is it dated," and `SUP-005`'s review (finding 1)
+/// only asked the dated-ness window to narrow, not this one. Runs on
+/// [`normalize_whitespace_tracked`]'s output, not the raw document
+/// text -- see that function's own doc comment for why. `String::from_utf8_lossy`
+/// on the byte window rather than `&str` slicing, so a cut that lands
+/// inside a multi-byte character (an em dash, say) never panics -- it
+/// only ever widens what the window shows, never what it hides.
 fn backend_support_denials(requirements_md: &str, docs: &[(String, String)]) -> Vec<String> {
     let mut out = Vec::new();
     for (backend, status) in backend_support_statuses(requirements_md) {
@@ -1735,19 +1900,22 @@ fn backend_support_denials(requirements_md: &str, docs: &[(String, String)]) -> 
             continue;
         }
         for (path, raw_text) in docs {
-            let text = normalize_whitespace(raw_text);
+            let raw_lines: Vec<&str> = raw_text.lines().collect();
+            let (text, line_of) = normalize_whitespace_tracked(raw_text);
             let bytes = text.as_bytes();
             for (phrase, start, end) in negative_support_phrase_occurrences(&text) {
-                let window_start = start.saturating_sub(300);
-                let window_end = (end + 300).min(bytes.len());
-                let window = String::from_utf8_lossy(&bytes[window_start..window_end]);
-                if !window
+                let name_window_start = start.saturating_sub(300);
+                let name_window_end = (end + 300).min(bytes.len());
+                let name_window =
+                    String::from_utf8_lossy(&bytes[name_window_start..name_window_end]);
+                if !name_window
                     .to_ascii_lowercase()
                     .contains(&backend.to_ascii_lowercase())
                 {
                     continue;
                 }
-                if contains_version_token(&window) {
+                let dated_window = exemption_window(&text, &line_of, &raw_lines, start, end);
+                if contains_version_token(&dated_window) {
                     continue;
                 }
                 out.push(format!(
