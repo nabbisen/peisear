@@ -1156,40 +1156,40 @@ fn backend_support_denials_catches_a_table_row_with_no_version_in_it() {
     assert_eq!(v.len(), 1, "got {v:?}");
 }
 
-/// `SUP-005` review §3's recommendation: `docs_scan::governing_status_word`
+/// `SUP-005` review §3's recommendation, widened per round 2's own
+/// review (`§3`'s "optional refinement"): `docs_scan::governing_status_word`
 /// and `spec_scan::governing_status_token` implement `DEC-028`'s own
 /// "last `*Status*:` wins" rule twice, independently, on purpose (per
-/// each one's own doc comment). The risk named is silent divergence --
-/// this is the cheap, permanent mitigation offered: for every real
-/// register entry this rule reads, `docs_scan`'s one-word answer must be
-/// a prefix of whatever `spec_scan`'s own (possibly multi-word) token
-/// reads for the same entry, matched by id rather than assumed to be in
-/// the same order.
+/// each one's own doc comment). The risk named is silent divergence.
+/// Round 2's own version of this test matched only the one backend
+/// entry `requirements.md` names today (`NFR-CMP-007`) -- accurate, but
+/// an `n = 1` guard reading as "every entry." `spec_scan::requirement_entries`
+/// already walks all 174, so there is no reason this test should see
+/// fewer: for **every** entry, `docs_scan`'s one-word answer must be a
+/// prefix of whatever `spec_scan`'s own (possibly multi-word) token
+/// reads for that same entry's own `body`, at no extra code -- both
+/// readers run on the one span `spec_scan::requirement_entries` already
+/// found.
 #[test]
 fn governing_status_word_agrees_with_spec_scan_s_own_governing_status_token() {
     let requirements_md =
         fs::read_to_string(repo_root().join("docs/specification/requirements.md"))
             .expect("read requirements.md");
-    let ours = backend_register_entries(&requirements_md);
+    let entries = crate::spec_scan::requirement_entries(&requirements_md);
     assert!(
-        !ours.is_empty(),
-        "the register names no backend to check against"
+        !entries.is_empty(),
+        "requirements.md names no requirement entry to check against"
     );
-    let theirs = crate::spec_scan::requirement_entries(&requirements_md);
-    for (id, backend, our_word) in &ours {
-        let their_token = theirs
-            .iter()
-            .find(|e| &e.id == id)
-            .unwrap_or_else(|| panic!("spec_scan::requirement_entries has no entry for {id}"))
-            .status_token
-            .clone();
-        match (our_word, &their_token) {
+    for entry in &entries {
+        let our_word = governing_status_word(&entry.body);
+        match (&our_word, &entry.status_token) {
             (None, None) => {}
             (Some(ours), Some(theirs)) if theirs.starts_with(ours.as_str()) => {}
             _ => panic!(
                 "rule 10's own governing_status_word disagrees with \
-                 spec_scan::governing_status_token for {id} ({backend}): ours = {our_word:?}, \
-                 spec_scan's = {their_token:?}"
+                 spec_scan::governing_status_token for {} ({}): ours = {our_word:?}, \
+                 spec_scan's = {:?}",
+                entry.id, entry.area, entry.status_token
             ),
         }
     }
