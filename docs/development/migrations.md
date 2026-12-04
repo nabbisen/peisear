@@ -69,3 +69,35 @@ round that finds itself wanting to edit a shipped `migrations-postgres/`
 file after that point has not found a second exception; it has found
 the same defect `DIA-001` found in `migrations/`, and the fix is the
 same one: a new, additive migration.
+
+## The expiry has happened — recorded 2026-12-04 (`0.75.0`)
+
+**The condition above is met, and has been since `0.59.0`.** Its third
+branch — *“any released version a reader could actually install and run
+against a real database”* — was satisfied by `SUP-003`'s documented,
+CI-walked `cargo install --no-default-features --features postgres`
+path, which shipped on 2026-10-30. The clause does not wait for
+`ROADMAP.md`'s P5 to ship in full; it defines its own trigger, and the
+third branch governs. **So `migrations-postgres/` is append-only,
+unconditionally, on the same terms `migrations/` carries.**
+
+**Nothing was breached in the fifteen releases it took to write this
+down.** Measured rather than assumed: of every commit touching
+`migrations-postgres/` after the `0.59.0` tag, exactly one modified a
+file rather than adding one — `c636c55`, `0024_session_generation.sql`'s
+`INTEGER`→`BIGINT` correction — and it preceded the `0.71.0` tag that
+first shipped that file. **No shipped checksum has ever changed.** A
+file added and corrected before its own release tag is not an edit to a
+shipped migration; a change after the tag is, and there has not been
+one.
+
+**`migrations-mariadb/` is append-only from its first shipped file, and
+gets no exception of its own.** The exception `migrations-postgres/`
+once held existed because no release let a reader run against a real
+PostgreSQL database, so there was no real checksum to protect. MariaDB
+arrives at `0.75.0` already past that argument: if a documented path
+reaches it, the condition is met on arrival; if none does, an exception
+would protect a directory nobody can run against anyway. Either way the
+rule to build against is the one `migrations/` has always carried —
+**a shipped file is never edited; a correction is a new, additive
+migration.**

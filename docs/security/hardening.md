@@ -50,8 +50,10 @@ Threats it does **not** try to handle on its own:
   encryption would break the equality comparisons the personal
   metrics are computed from (`NFR-CONC-002`'s own `updated_at`
   comparison is one of them). **This does not change with
-  PostgreSQL** — core PostgreSQL has no transparent data encryption
-  either, so volume encryption is the control on both backends. This
+  PostgreSQL or MariaDB** — neither core PostgreSQL nor MariaDB's
+  own community build offers transparent data encryption, so volume
+  encryption is the control on every backend peisear can be built
+  against. This
   bullet documents a gap and names its mitigation; it is not a claim
   that peisear protects data at rest on its own.
 

@@ -9,6 +9,104 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.75.0] — 2026-12-05
+
+**A third database, and the truth about the second.** peisear has been able to
+run on PostgreSQL since `0.59.0`. Its own front page said it could not — *“not
+yet a supported configuration”* — and kept saying so for fifteen minor
+versions while the requirements register recorded the opposite. This release
+repairs that sentence, makes the contradiction impossible to repeat, and adds
+a third backend: MariaDB.
+
+**MariaDB runs, and it is not a supported configuration.** That is not
+hedging; it is the project's own definition. `RFC 021` says a backend is
+supported when four things are true, and the one that matters most here is
+that CI must exercise it *on the same population it exercises the default
+on*. MariaDB's CI job runs the storage crate's own tests against a real
+`mariadb:11` server — every migration applied from scratch, all eleven
+trigger rules proved red and green, the lock token advancing — but not the
+thirty-five end-to-end suites PostgreSQL has run against since `0.56.0`. The
+other three conditions are unmet by the same deliberate choice: no published
+archive, no container tag, and nothing in the getting-started guide that
+reaches it. So the code is there, the register says so plainly, and the
+documentation does not invite you to run your data on it yet.
+
+### Added
+
+- **A MariaDB backend**, selectable at build time with
+  `--no-default-features --features mariadb`: a third migration set, a third
+  implementation of the six items the storage dialect seam carries, the same
+  five validation codes raised through `SIGNAL SQLSTATE`, and a CI job that
+  proves them against a real server rather than a mock.
+
+### Fixed
+
+- **`README.md` no longer denies that PostgreSQL is supported.** The sentence
+  was true when it was written at `0.56.0` and false from `0.59.0`. It now
+  points at the install guide for how to run it instead of restating a status
+  that belongs to the register — and two further statements of the same
+  staleness, both in `docs/architecture/crate-boundaries.md`, went with it,
+  including a test count that had been wrong since the suite closed the gap it
+  described.
+- **A data-corruption hazard, before it could ever ship.** Adding MariaDB
+  meant discovering that it has no placeholder numbering at all: `?` is
+  positional, where SQLite's `?2` and PostgreSQL's `$2` name an argument slot
+  wherever they sit in the query. Twenty-six places in the code relied on
+  that. The obvious port would have failed loudly at ten of them and, at
+  sixteen, bound the wrong value to the wrong column while erroring at
+  nothing. **No shipped release was ever wrong** — both existing backends
+  address by number — but the fix landed as its own release-blocking change,
+  ahead of any MariaDB code, with a test at every one of the twenty-six sites
+  that fails if the values are reordered.
+- **Two measured figures in the requirements register that had gone stale
+  four releases ago**: the migration range and the per-directory counts, both
+  wrong since `0.71.0` and both missed by the four cuts in between. They now
+  read 23, 24 and 24, measured from the directories themselves.
+
+### Changed
+
+- **No document may deny a backend's support while the register says it is
+  implemented.** This is now a mechanical rule rather than a habit: it reads
+  the register's own governing status word, is generic over any backend named
+  there, and names the register entry in its own failure message. It was
+  written against the broken `README.md` and watched failing before the fix
+  landed.
+- **Every production query's placeholders now read strictly left to right**,
+  one order on all three backends, with a guard so the twenty-seventh site
+  cannot reintroduce the old shape.
+
+### Documentation
+
+- `docs/development/migrations.md` records that its own expiry condition was
+  met at `0.59.0` — `migrations-postgres/` is append-only, and no shipped
+  migration's checksum has ever changed, measured rather than assumed.
+  `migrations-mariadb/` carries the same rule from its first file.
+- The security hardening note on data at rest now covers all three backends,
+  none of which offers transparent data encryption in the builds peisear uses.
+- The placeholder guard now documents what it **cannot** see: it reads literal
+  query text, so a placeholder a function returns and a call site interpolates
+  is outside it. The limit is written down rather than left to be discovered,
+  because a guard whose boundary is unstated reads as a guarantee it does not
+  give.
+
+### What this release does not do
+
+- **It does not ship MariaDB to anyone who installs peisear normally.** Every
+  published archive, the container image and a plain `cargo install peisear`
+  still build SQLite only.
+- **It does not let you choose a backend at runtime**, and it does not add a
+  second container tag or archive set. Those were considered and refused, with
+  reasons, in `RFC 026` `§6` and `RFC 028` `§6`.
+- **It does not convert an existing database to another engine.** There is
+  still no migration path from SQLite to PostgreSQL or MariaDB, and nothing
+  here starts one.
+- **It does not close two gaps it found.** The notification crate's PostgreSQL
+  feature is exercised by nothing in CI — three of its tests fail under it
+  today and no run notices — and its MariaDB feature is in the same position.
+  And the integration test harness cleans up its scratch databases with a
+  fire-and-forget task that can lose the race against process exit, leaking
+  them on a developer's own server. Both are recorded rather than fixed.
+
 ## [0.74.0] — 2026-12-03
 
 **The upgrade an operator can actually follow.** `0.73.0` taught peisear to

@@ -1,146 +1,41 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.72.0` (**the password a user can change.** A
-signed-in user can now change their own password, which is the half
-`0.71.0` could not answer: ending every session answers a stolen
-*credential*, and nothing answered a stolen *password* — whoever knew it
-signed straight back in. `FR-AUTH-006` is new and `Implemented`;
-`FR-AUTH-007` (reset) is new and `Deferred`, with three measured
-prerequisites. Two rounds: `PWD-001` built it, and **`PWD-002` exists
-because the architect's own handoff instruction was self-contradictory** —
-the re-issued session's generation was computed from the row read before
-the write, leaving a measured 16.6 ms window (two Argon2 operations) in
-which a concurrent `logout` signed the user out of the very browser
-`FR-AUTH-006` promises to keep signed in. `RETURNING session_generation`
-closed it. **`§10.36` gains instances 14 and 15**, both this
-document's own. 14 is its evidence field: a renamed test left
-`FR-AUTH-006` citing a name that resolved to nothing, and CI stayed green
-at 50/50 because nothing checks that an acceptance citation names a test
-that exists. **15 was found by rendering the book rather than reading it**:
-`§10.36` instance 8's own cell had been rendering **torn** in the published
-specification — an unescaped `|` inside a code span ends a GFM table cell —
-and `mdbook build` had been printing exactly that warning while exiting
-`0`, through three releases and three round reports that called it
-cosmetic, two of them this architect's own candidates. The pipes are
-escaped here and the warning is gone. The release before
-it, `0.71.0`, is **the session that cannot be ended.**
-`FR-AUTH-003` is P0 and read `Implemented`: *"a user MUST be able to
-end their session, after which protected routes are inaccessible with
-the prior credentials."* `logout` removed the client's own cookie and
-touched no storage — a replayed credential kept working for the rest
-of its 7-day lifetime, on every route, including `/api/*` (`RFC 024`
-§1, `§10.66`). **Its own acceptance test was why nobody noticed**:
-`logout_clears_session_and_redirects` verified that a cookie-jar
-client forgot the credential, never that the credential itself stopped
-working — `§10.36`'s fourth instance in two days and its first with a
-real security exposure behind it. **Fixed with a session generation,
-not a clock**: one integer column on `users`, advanced by `logout`,
-stamped into the token at issue, checked in exactly one place
-(`verified_requester_id`) every extractor already funnelled through —
-a stored instant compared against the token's own whole-second `iat`
-was proposed first and withdrawn on the owner's own philosophy review,
-since it reproduces the identical window a prior migration
-(`0021_updated_at_millisecond_precision.sql`) already paid to close for
-`updated_at`. `SES-001`'s own three mechanism tests prove the counter
-where a clock would have failed: an immediate re-login after logout
-still works, a token minted before this column existed still verifies,
-and the second of two sessions for the same account is refused once
-the first logs out. `Requester`'s doc comment corrected (no longer
-no-I/O); `FR-AUTH-001`'s own second clause — no plaintext password
-persisted or logged — gains its first real test, found with zero prior
-evidence anywhere in the repository and measured clean. The release
-before it, `0.70.0`, is **the colour the browser actually paints.**
-Four releases taught `contrast_scan` to read a *declaration* — a class
-token, a stylesheet rule, a non-text property. **None of them ever
-asked a browser what it painted.** `browser-checks/contrast-gate.mjs`
-renders the fixture's 24 pages at five widths and reads the real
-composited pixel, covering WCAG 1.4.3 and 1.4.11 together (`SWP-001`,
-`§10.65`). **Re-measured rather than carried**: 4813 text-bearing
-elements, 217 repaired-family boundary elements, matching the
-architect's own working prototype exactly. **One real defect found and
-repaired**: `components/issues.rs`'s Board/List toggle read **3.87:1**
-— `.btn-active` darkening `.btn-primary`'s own background against this
-theme's near-black primary-content — raised to **4.83:1** by dropping
-`btn-active`, the tier this same file already uses elsewhere to mark a
-selected segment. **Two measurement artefacts found and corrected
-before being trusted, neither a product defect**: an autofocused
-field's own "resting" border is already its focused state by the time
-anything reads it, and a checked `.checkbox`'s border is painted the
-same colour as its own now-opaque fill by construction of the checked
-state, not by a defect. **The shared exclusion list moved to one JSON
-file** both `contrast_scan` and the gate read — the cost (a field only
-the Rust side still needs) stated rather than hidden, the two-lists
-shape the owner's review had already rejected once this series.
-`GATE-001`'s own wiring guard failed before this gate was wired in, and
-passed once it was. `NFR-A11Y-005` and `NFR-A11Y-010` are each widened
-again rather than given a new sibling; no new register number spent.
-The release before it, `0.69.0`, is **the gate that never ran.**
-**Two things nothing ever executed, and the class behind both.**
-`browser-checks/disclosure-marker-gate.mjs` passed every time a person
-typed its name since series `060` and was never wired into CI
-(`GATE-001`); nothing ever asked the container registry whether a
-release's own image was actually pullable, though `NFR-REL-010` reads
-`Implemented` and has since `0.53.0` (`IMG-001`). **Both are now wired
-and asked, respectively.** `§10.64` is the series' own real subject:
-**a document whose reading rule — the last `*Status*:` line governs,
-not the first — lived only in `spec_scan`'s Rust.** Three entries
-(`FR-NAV-003`, `NFR-REL-009`, `NFR-REL-010`) carried a superseded
-opening status with nothing marking it so; `§0.6` now states the rule
-itself, each entry's earlier line is marked, and a `spec_scan` test
-keeps a fifth one from shipping unmarked. **The series' own ledger,
-stated plainly**: one of its three rounds was real exactly as scoped
-(`GATE-001`); one found its own premise false and built what was
-genuinely missing instead (`IMG-001`); one exists only because a third
-premise — *"eight of 171 statuses assert an absence"* — was itself the
-same reading error, one level up (`STAT-001`, replacing the voided
-`ABS-001`). **Four instances of one pattern recorded together in
-`§10.64`**: `NFR-REL-010`'s status, the absence census, this round's
-own multi-status population (the handoff's own table said four
-entries; the fourth, `NFR-CMP-007`, measured at one `*Status*:` line,
-not seven), and — not a document defect, named in the same entry
-because the shape is identical — a `jq '.tags[-8:]'` slice the
-architect wrote and then read back as the registry's own full list.
-The release before it, `0.68.0`, is **the edges nobody can see.**
-**`NFR-A11Y-010`'s own first sentence had named "the boundaries of
-interactive controls" since 0.42.0; this release is the first to measure
-that half of it.** Every `.input`/`.select`/`.textarea`/`.checkbox`
-boundary (70 sites) and every one of their own focus rings (67 sites) read
-`base-content/20` — **1.52:1** on a card, **1.50:1** on the page body —
-against WCAG 1.4.11's 3:1, the line that is often the only thing saying a
-field exists or where the keyboard landed. Raised to `/70` (**6.42:1** /
-**5.24:1**, the boundary) and full `base-content` (**17.21:1**, the ring),
-both tiers the product already had (`EDG-001`, `EDG-002`). **A correction
-along the way**: the series' own recommended `/50` tier would have shipped
-failing at **2.73:1** against the one page-body site this project keeps
-finding — a semi-transparent border composites over the control's own
-white fill, not the page behind it, which the series' own index had
-assumed — found by measuring both candidates rather than one, not by
-reading the rule (`EDG-002`). **`contrast_scan` gains a fourth mechanism,
-`§10.63`** — `§10.62`'s own static acknowledgement, one property over
-(`border-color`/`outline-color`, never `color`), naming what beats each
-reachable below-floor rule or why it is left, never computing a ratio;
-planted twice and watched failing both ways. **Widened `NFR-A11Y-010`
-rather than adding a recommended new sibling entry** — the entry already
-named the gap this series closed, so no new register number was spent and
-`Appendix A`'s counts are unchanged. The release before it, `0.67.0`, is
-**the colours no class writes.**
-**`NFR-A11Y-005` is amended a second time in two releases and `§10.62`
-opens and closes**: eighteen shipped sites rendered text below WCAG AA
-through a colour **no component class carries** — seventeen form
-placeholders at **2.54:1**, set by `input::placeholder` in both served
-sheets, and the account menu's own e-mail line at **1.85:1**, where
-`.menu-title`'s `/40` and the span's own `opacity-70` multiplied. Eight
-table headers at **4.53:1** were repaired alongside them: a *pass* by
-0.03, on the `/60` tier this requirement itself rejected when it chose the
-floor. Every repair lands on `base-content/70`, so the floor, `§10.61`'s
-family ban and this release's own guard agree by construction, and the
-theme is untouched. **`contrast_scan` gains a third mechanism** — rules the
-*stylesheets* apply, acknowledged with what beats them or exempt with the
-reason (WCAG 1.4.3), planted twice and watched failing both ways. The
-release before it, `0.66.0`, is **the colours the guard cannot see**:
-fifteen sites repaired by removing a colour rather than adding one;
-implementation through `0.67.0`)
+**Covers release**: `0.75.0` (**a third database, and the truth about the
+second.** Series `073`'s four units; `RFC 028`. **No requirement is new and
+none changes status** — Appendix A is unchanged, re-derived at this cut by
+`spec_scan`'s own rule (b) rather than by hand, 43 tests green against the
+real register. What is amended is `NFR-CMP-004` and two statements in
+`§6.5`, all four of them **measured figures that had gone stale**: the
+migration range read `0001–0023` and the per-directory counts read
+`22 … 23`, both wrong since `0.71.0`'s `0024_session_generation.sql`, and
+both missed by the four cuts between. They now read `0001–0024` and
+**23 / 24 / 24** across `migrations/`, `migrations-postgres/` and
+`migrations-mariadb/`, from `ls` on 2026-12-04. SQLite's set skips `0023`,
+and `§6.5` now states what *“numbered sequentially”* requires of a set with
+a gap, rather than leaving the word to settle it.
+
+**MariaDB is implemented at `0.75.0` and is not a supported configuration**,
+by `RFC 021`'s own four conditions — CI exercises it on `peisear-storage`'s
+own library tests, not the 35-target population PostgreSQL has had since
+`0.56.0`, and `RFC 028` `§6` excludes the archive, the container tag and the
+getting-started path the other three conditions need. **So no MariaDB
+sibling of `NFR-CMP-007` is opened here, deliberately**: that entry exists
+because `NFR-CMP-003` set a trigger — *“the day a PostgreSQL install path is
+documented”* — which `SUP-003` fired at `0.59.0`. MariaDB's trigger is the
+same one and has not fired; `§6.5` records it so a later cut inherits the
+question rather than rediscovering it.
+
+**This field is updated at every cut, amendment or not, and it had stopped
+at `0.72.0`.** `0.73.0` and `0.74.0` each amended this document in their own
+release commit — 122 and 44 insertions, measured — and neither moved this
+field, so for two releases a reader was told the baseline covered a release
+two behind the Appendix C rows below. Unlike the same field in
+`external-design.md`, this one carried no statement of its own discipline;
+it does now, and that is the whole repair. The neighbouring *Amended* field
+moves only when something is amended, which at this cut it is.
+
+**Earlier releases' own summaries are not repeated here.** This field described `0.66.0` through `0.72.0` in a chain that grew at each cut; that is Appendix C's job, and every release named in it has its own row there. Removed at `REL-0.75.0`, deliberately and recorded, so the removal is a decision a reader can see rather than a gap)
 **Supersedes**: [`history/peisear-0.20.0-requirements-en.md`](https://github.com/nabbisen/peisear/blob/main/docs/specification/history/peisear-0.20.0-requirements-en.md)
 (on GitHub; excluded from this book, see `docs/README.md`),
 and through it
@@ -148,7 +43,11 @@ and through it
 (on GitHub; excluded from this book, see `docs/README.md`).
 Both retained unedited as the record of their releases
 **Language**: English (normative)
-**Prepared**: 2026-07-27 · **Amended**: 2026-11-28 (0.72.0 —
+**Prepared**: 2026-07-27 · **Amended**: 2026-12-04 (0.75.0 — `NFR-CMP-004`'s
+migration range and per-backend sequences, and two statements in `§6.5`: the
+`0023` note, now true of two backends rather than one, and the directory
+counts. All four were stale measured figures, not new claims. Previously
+2026-11-28 (0.72.0 —
 `FR-AUTH-006` and `FR-AUTH-007` added on the owner's acceptance of
 `RFC 025` (2026-11-27) and `FR-AUTH-006` moved `Specified` →
 `Implemented` at this cut; its acceptance citation **renamed and its
@@ -1839,7 +1738,9 @@ that code directly (no bracket to parse on this backend) and
 produces the identical `MessageKey`
 (`dialect::postgres_tests::translate_trigger_error_maps_all_four_remaining_validations`,
 proved against a real server). The ordering constraint now lives in
-the schema on both engines, not in a handler on either. **Neither writing path re-checks it** — the edit
+the schema on every backend, not in a handler on any — SQLite and
+PostgreSQL since `0.56.0`, MariaDB since `0.75.0` (`MDB-001`, the same
+rule among its eleven, proved against a real server). **Neither writing path re-checks it** — the edit
 form because the trigger is the authority, and the reschedule because moving
 both timestamps by one delta cannot invalidate an ordering that was already
 valid.
@@ -4710,16 +4611,36 @@ persistent state no requirement governed.
 Schema migrations MUST be forward-only and numbered sequentially. A
 defective migration MUST be corrected by a further forward migration.
 *Source*: implementation decision. *Status*: **Implemented
-(0001–0023)** — corrected 2026-10-31 (`REL-0.59.0`), measured rather
-than carried forward: this entry's own status had stopped at
-`0001–0015` since before `0.51.0`'s own backfilled note in `§6.5`
-above, through eight further migrations. **Numbered sequentially on
-each backend, not jointly**: `0023_rowid_surrogate_for_ordering.sql`
-exists only under `migrations-postgres/` (`§6.5`'s own new note), so
-SQLite's own sequence is forward-only and sequential through `0022`,
-and PostgreSQL's is forward-only and sequential through `0023` — the
-requirement reads the same either way, since nothing in its own text
-requires the two backends' sequences to be the same sequence.
+(0001–0024, three backends)** — re-derived 2026-12-04 (`REL-0.75.0`)
+from the three directories themselves. **Numbered sequentially on each
+backend, not jointly**, measured:
+
+| Directory | Files | Numbers |
+|---|---|---|
+| `migrations/` (SQLite) | 23 | `0001`–`0022`, `0024` — **`0023` absent** |
+| `migrations-postgres/` | 24 | `0001`–`0024` |
+| `migrations-mariadb/` | 24 | `0001`–`0024` |
+
+**What *"numbered sequentially"* requires, stated because SQLite's set
+now has a gap and the word alone does not settle it.** It governs the
+order migrations are applied in and forbids reusing or lowering a
+number; it does not require the integer set to be contiguous. SQLite
+skips `0023` because `0023_rowid_surrogate_for_ordering.sql` is a
+backend-only migration — PostgreSQL's at `0.55.0`, MariaDB's at
+`0.75.0`, for the same reason in both cases (neither engine exposes an
+implicit `rowid`) and nothing for SQLite to apply. The requirement is
+met on all three.
+
+*Corrected again (`REL-0.75.0`): this read `(0001–0023)` with
+`“SQLite… sequential through 0022, and PostgreSQL's… through 0023”`.
+Both halves went stale at `0.71.0`, when `0024_session_generation.sql`
+landed on every backend then current (`1372883`, 2026-11-26, tagged
+`0.71.0` on 2026-11-27) — **four releases and four cuts ago**. This is
+the second time this entry has drifted by the same mechanism: its own
+note above records being corrected at `0.59.0` after stopping at
+`0001–0015` “through eight further migrations.” A status that carries a
+measured range is only as good as the cut that re-measures it, and
+`REL-0.71.0` through `REL-0.74.0` did not.*
 *Priority*: P1.
 
 **NFR-CMP-005 — Additive schema evolution**
@@ -4895,20 +4816,68 @@ time.** `0018`–`0021`'s own backfill, declined above as not that
 round's work, stays declined — this note does not reach back past
 `0022`. **`0022_trigger_error_codes.sql`** (`0.54.0`, `DIA-001`):
 `RAISE` text matched by a bracketed code rather than the prose string,
-on both backends. **`0023_rowid_surrogate_for_ordering.sql`**
-(`0.55.0`, `PG-004`) **exists only under `migrations-postgres/` —
-PostgreSQL only, nothing for SQLite to apply.** SQLite gives every
+on every backend — SQLite and PostgreSQL from `0.54.0`, MariaDB from
+`0.75.0`, where the same five codes `PE001`–`PE005` are raised through
+`SIGNAL SQLSTATE` instead. *Amended `REL-0.75.0`: this read “on both
+backends”.* **`0023_rowid_surrogate_for_ordering.sql`**
+(`0.55.0`, `PG-004`) **exists under `migrations-postgres/` and, since
+`0.75.0` (`MDB-001`), `migrations-mariadb/` — not under `migrations/`,
+nothing for SQLite to apply.** *Amended `REL-0.75.0`: this read
+“exists only under `migrations-postgres/` — PostgreSQL only”, true
+from `0.55.0` until MariaDB's own set landed. InnoDB exposes no
+implicit `rowid` either, so MariaDB needs the same surrogate for the
+same nine queries, by `AUTO_INCREMENT` rather than
+`GENERATED ALWAYS AS IDENTITY`.* SQLite gives every
 table an implicit `rowid`; nine production queries lean on it as a
 same-second ordering tiebreak, and PostgreSQL has no equivalent of
 its own, so this migration adds a real `GENERATED ALWAYS AS IDENTITY`
-column named `rowid` to the nine tables those queries touch — the one
-migration this project has ever shipped for one backend and not the
-other, `migration_drift.rs`'s own `POSTGRES_ONLY` list carrying the
-filename as a named, reasoned exception rather than a gap the drift
-guard would otherwise flag. **Current counts: 22 under
-`crates/peisear-storage/migrations/` (SQLite), 23 under
-`migrations-postgres/` (PostgreSQL).** Measured with `ls`, not carried
-forward from either number above.
+column named `rowid` to the nine tables those queries touch, and
+MariaDB the same nine by `AUTO_INCREMENT` — the only migration this
+project has shipped for some backends and not all of them, carried as a
+named, reasoned exception in `migration_drift.rs`'s own `POSTGRES_ONLY`
+and, since `0.75.0`, `MARIADB_ONLY` lists rather than as a gap the
+drift guard would otherwise flag.
+
+**Current counts, measured with `ls` on 2026-12-04, not carried forward
+from any number above: 23 under `crates/peisear-storage/migrations/`
+(SQLite), 24 under `migrations-postgres/`, 24 under
+`migrations-mariadb/`.**
+
+**A third backend exists at `0.75.0`, and it is not a supported
+configuration.** `MDB-001` added `migrations-mariadb/`, a third
+implementation of the dialect seam's six items, the eleven trigger rules
+carrying `PE001`–`PE005` through `SIGNAL SQLSTATE`, and a
+`test-mariadb-connection` CI job. **`RFC 021`'s four conditions for
+*supported* are not met**, and the gap is not a documentation oversight:
+condition (3) requires CI to exercise the backend *“on the same
+population it exercises the default on”*, and MariaDB's job deliberately
+runs `peisear-storage --lib` only — not the 35-target `peisear-web`
+conformance suite PostgreSQL has had since `0.56.0`. Conditions (1),
+(2) and (4) are unmet by the same decision: `RFC 028` `§6` excludes a
+published artefact, a container tag and a getting-started path, so
+nothing in the getting-started documentation reaches MariaDB and no
+version range is declared for it.
+
+**So no sibling entry opens here.** `NFR-CMP-007 — Persistent state on
+the PostgreSQL backend` exists because `NFR-CMP-003` set itself a
+trigger — *“the day a PostgreSQL install path is documented”* — and
+`SUP-003` fired it at `0.59.0`, at which point `0.59.0` would otherwise
+have shipped a supported configuration whose persistent state no
+requirement governed. **MariaDB's own trigger is the same one and has
+not fired.** The day a documented install path reaches MariaDB, this
+register owes a `Persistent state on the MariaDB backend` entry on
+exactly the terms `NFR-CMP-007` carries, and
+`docs/operations/backup.md` owes the section that goes with it. Stated
+here so a later cut inherits the trigger rather than rediscovering the
+question.
+
+*Amended `REL-0.75.0` on three counts.* This read “the one migration
+… for one backend and not the other”, which two of three backends now
+carry; and “Current counts: 22 … 23”, which **went stale at `0.71.0`**
+when `0024_session_generation.sql` landed — the same drift, in the same
+release, as `NFR-CMP-004`'s own range above, and missed by the same four
+cuts. A sentence that says *“measured with `ls`, not carried forward”*
+is a claim about the cut that wrote it, not a property the number keeps.
 
 ---
 
@@ -11193,7 +11162,8 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 | V3 (`V3`) | Reconciliation with implemented state through 0.19.0 |
 | 0.19.1 baseline | Consolidation into English normative requirements; identifiers assigned; §10 compliance gaps recorded |
 | 0.20.0 | Compliance pass. Nine recorded statuses corrected — five of them P0 or P1 requirements annotated as satisfied while the code did the opposite. `NFR-PRIV-002` scoped (`DEC-019`); `NFR-CMP-001` extended with the toolchain/MSRV distinction (`DEC-044`/`DEC-045`); `NFR-LANG-005` rescheduled to 0.21.0 (`DEC-022`). §10 gains a state table and six new entries, five of which close in this release. Test inventory 65 → 82 active, 0 disabled. `RSK-001` closed |
-| **0.74.0 (this baseline)** | **The upgrade an operator can actually follow.** Series `072`, **two independent units** (`LOG-001`, `OPS-001`), governed by `RFC 027` — the **fourth** consecutive series to meet entry criterion 1. **No requirement is new and none changes status**: `NFR-REL-012`'s **acceptance** widens, which is this release's whole register change and is why no number is spent and no `§10.x` entry opens. `0.73.0` gave an instance the ability to say which release it is; `upgrade-runbook.md` then gives an operator two instructions and **both failed**. **The first, measured on the released `0.73.0` binary with stdout redirected**: `5` lines carried `ESC` bytes and `grep -c 'version=0.73.0'` returned **0**, because the subscriber coloured its output whether or not anything was watching and `version` and `=` were each wrapped in escapes — the field was written and the documented string was never contiguous. `with_ansi(std::io::stdout().is_terminal())` closes it, and **the evidence is that Case 6's ANSI-stripping `sed` is deleted**: a guard that had to erase the product's output before reading it now reads it raw. **The second**: the runbook's *Per-version notes* section stated that it was for migrations warranting an operator's attention, stated that it was **empty**, held **four** entries, and labelled the newest *"(this release)"* — about `0.10.1`, **64** minor versions on. Retired rather than reworded, because the runbook already gave the same instruction **twice** elsewhere and the CHANGELOG's per-release section is machine-enforced by `changelog_scan` rule 6 while that section was enforced by nothing. **Two measurements of this architect's were wrong and were withdrawn in the round that found them**: the audit behind the retirement first said **5** of 23 migrations postdate `0.10.1`, then **16**, and both are withdrawn — one commit (`e59f796`) adds five migrations across seven releases, so `git describe --contains` cannot attribute them, and the retired section's own note places `0008` before the boundary; **at least 11 and at most 15** is the defensible bound, and the decision never rested on the aggregate but on `0018` and on `0.38.0`'s own 94-line section, both verified by the dev team. **And what no check covers is stated rather than discovered**: the colour-when-a-terminal-is-attached branch was measured at review under a real pty and is guarded by nothing, the asymmetry being that colour-always fails Case 6 while plain-always costs only a convenience. |
+| **0.75.0 (this baseline)** | **A third database, and the truth about the second.** Series `073`, **four units** (`DOC-008`, `SUP-005`, `DIA-005`, `MDB-001`), governed by `RFC 028` — the **fifth** consecutive series to meet entry criterion 1. **No requirement is new and none changes status.** The register change is `NFR-CMP-004`'s, **re-derived rather than carried**: its status read `(0001–0023)` and described two backends' sequences, and both halves went stale at `0.71.0` when `0024_session_generation.sql` landed — **four releases and four cuts** before this one re-measured. `§6.5`'s *“Current counts: 22 … 23”* drifted in the same release for the same reason; both now read from `ls` on 2026-12-04: **23 / 24 / 24** across `migrations/`, `migrations-postgres/`, `migrations-mariadb/`, SQLite's set skipping `0023` because the `rowid` surrogate is a backend-only migration on the two engines that lack an implicit one. **MariaDB is implemented and is not a supported configuration**, by `RFC 021`'s own four conditions — CI exercises it on `peisear-storage --lib`, not the 35-target population PostgreSQL has, and `RFC 028` `§6` excludes the artefact, tag and getting-started path the other three conditions need; `§6.5` records the trigger that would open its own `Persistent state` entry, unfired. Of the release's other three units, `DOC-008` repaired `README.md`'s denial that PostgreSQL is supported — **false for 15 minor versions** while `NFR-CMP-007` read `Implemented` — and `SUP-005` made that class mechanical: no in-scope document may deny a backend's support while the register says `Implemented`, the rule reading the register's own governing word rather than a frozen answer. `DIA-005` renumbered **26 call sites in 9 files** so every production query's placeholders read strictly left to right, after `MDB-001`'s own probing found that MariaDB has no placeholder numbering at all and the obvious port would have bound the wrong value to the wrong column at 16 of them **without erroring** — a hazard that was never live, since both shipped backends address by number. |
+| 0.74.0 | **The upgrade an operator can actually follow.** Series `072`, **two independent units** (`LOG-001`, `OPS-001`), governed by `RFC 027` — the **fourth** consecutive series to meet entry criterion 1. **No requirement is new and none changes status**: `NFR-REL-012`'s **acceptance** widens, which is this release's whole register change and is why no number is spent and no `§10.x` entry opens. `0.73.0` gave an instance the ability to say which release it is; `upgrade-runbook.md` then gives an operator two instructions and **both failed**. **The first, measured on the released `0.73.0` binary with stdout redirected**: `5` lines carried `ESC` bytes and `grep -c 'version=0.73.0'` returned **0**, because the subscriber coloured its output whether or not anything was watching and `version` and `=` were each wrapped in escapes — the field was written and the documented string was never contiguous. `with_ansi(std::io::stdout().is_terminal())` closes it, and **the evidence is that Case 6's ANSI-stripping `sed` is deleted**: a guard that had to erase the product's output before reading it now reads it raw. **The second**: the runbook's *Per-version notes* section stated that it was for migrations warranting an operator's attention, stated that it was **empty**, held **four** entries, and labelled the newest *"(this release)"* — about `0.10.1`, **64** minor versions on. Retired rather than reworded, because the runbook already gave the same instruction **twice** elsewhere and the CHANGELOG's per-release section is machine-enforced by `changelog_scan` rule 6 while that section was enforced by nothing. **Two measurements of this architect's were wrong and were withdrawn in the round that found them**: the audit behind the retirement first said **5** of 23 migrations postdate `0.10.1`, then **16**, and both are withdrawn — one commit (`e59f796`) adds five migrations across seven releases, so `git describe --contains` cannot attribute them, and the retired section's own note places `0008` before the boundary; **at least 11 and at most 15** is the defensible bound, and the decision never rested on the aggregate but on `0018` and on `0.38.0`'s own 94-line section, both verified by the dev team. **And what no check covers is stated rather than discovered**: the colour-when-a-terminal-is-attached branch was measured at review under a real pty and is guarded by nothing, the asymmetry being that colour-always fails Case 6 while plain-always costs only a convenience. |
 | 0.73.0 | **The instance that cannot say what it is.** Series `071`, **two independent units** (`VER-001`, `DOC-001`), governed by `RFC 026` — the **third** consecutive series to meet entry criterion 1. **`NFR-REL-012` is new and `Implemented`, and `§10.67` opens and closes.** An installed peisear could not tell anyone which release it was, while this project's own `upgrade-runbook.md` instructs the operator that *"CHANGELOG entries for each version you skip should be read"* — against forward-only migrations and a rollback that loses writes. **Measured on a real binary 2026-11-30**: `--version`, `--help`, `-V` and `-h` each **bound a port and served** — exit 124 under a 6-second timeout in all four cases, still serving — printing nothing and never warning that the argument was ignored; **0** argument-parsing sites and **0** uses of `CARGO_PKG_VERSION` across the workspace; the version surviving only in the archive filename, discarded at `tar xzf`. **The remedy is ordered on the harm rather than on convention**: the startup log line **first**, because the runbook needs the version of the instance that is *running* and a flag reports one somebody still has and remembered to ask; the two flags second; and an unrecognised leading-`-` argument **refused by name**, because the defect was never only that `--version` printed nothing — it was that a mistyped argument **looked like success**. The decision lives in `cli_action`, a pure function in the facade crate (`NFR-MNT-001`), with `main` as the shell that performs it, ahead of the env filter so `--version` cannot fail for a reason unrelated to what it was asked. **No new dependency**: two flags did not earn `clap`, and `RFC 026` `§4.2` says why. **`§4.4` resolved the row's one open question inside the document rather than handing it up** — `--help` names `configuration.md` and does not restate its variables, on `RFC 019`'s stated-once rule. **`RFC 026` `§6` also decided what does not ship**: no PostgreSQL container tag, no second archive set, no runtime backend selection. The architect had **recommended** the tag and **withdrew it** on the owner's instruction to verify it against the philosophy — chiefly because `NFR-REL-011` would make a published image a **fifth** documented install path, owing a PostgreSQL service and a second complete walk forever, and because it helps the wrong user: `scaling.md` frames the subject as *moving from* SQLite, so the realistic PostgreSQL operator already has data and there is no converter. **In its place, one sentence** in `install.md` saying that the Option A, B or C choice commits that installation's data to SQLite. **`DOC-001` is the rest of the owner's question** — are the guides for new users and installation kind and easy enough? **They mostly are**, and `RFC 026` `§2` records what is good so this release is not read as a verdict on them. Five measured repairs: `first-run.md` loses an opening and a `## Launch` section addressed to an audience nothing routes there, with its build-time sentence **moved** to `build-from-source.md` rather than deleted; `install.md`'s Option A gains the two first-run questions **with the qualification that makes them true** (never in Option B's container, whose stdin is not a terminal and whose image sets `BIND_ADDR`); four bare internal references become prose or links; and the PostgreSQL section moves below *What you'll see*. **`DEC-007`: 709 → 717.** **This release's honest part is its own evidence, three times over.** The first guard written for `NFR-REL-012`'s *without binding a port* clause **could not fail**: a foreground `out=$(timeout 6 peisear --version)` returns only once the process has exited, so the `curl` that followed found the port free **even against the binary that bound it for its whole run** — measured at review against that binary, and corrected to a backgrounded process polled while alive. Asking *what guards each clause* rather than trusting the job's name then found that the **first** clause, the log line, was asserted **nowhere**: grepping the tree for the message `starting peisear` returned one hit, `main.rs` itself. `test-cli-flags` Case 6 is that clause's first guard, planted against the pre-`VER-001` binary before being trusted. And a non-Unicode argument **panicked** at exit 101, because `std::env::args()` unwraps, contradicting `cli_action`'s own documented claim that a positional argument serves unchanged; `args_os()` read lossily fixes it, and Case 7 passes a literal non-UTF-8 byte so reverting that one line is no longer invisible. **`NFR-MNT-004`'s figures are re-derived here after 26 releases** — **132** `src` files, **16** over 500 effective lines, **18** more over 300, largest **2,258** — and the entry **stays P3 on the ratio rather than on the raw counts**: the share over 300 moved **25.6% to 25.8%** while the tree grew by 53%, so the absolute rise that `ROADMAP.md` had described as deterioration was the numerator without the denominator. **What it does not fix.** The startup log field this release makes load-bearing is **not greppable** as `version=<v>`, because the subscriber emits ANSI escapes even when stdout is not a terminal — a human reading the line is fine, exact matching is not, and the one-line remedy is a presentation decision recorded as the owner's. `upgrade-runbook.md`'s *Per-version notes* still ends at `0.10.1` and calls it *"this release"*, 62 minor versions stale, directly below the two sentences `VER-001` added. There is still no converter and no `peisear migrate`, named in `RFC 026` `§7` and deliberately not proposed. And the version is still absent from the authenticated interface, which `§7` names as a separate proposal owing i18n and `external-design.md` work. |
 | 0.72.0 | **The password a user can change.** Series `070`, **two rounds** (`PWD-001`, `PWD-002`), governed by `RFC 025` — the **second** consecutive series to meet entry criterion 1, after six that did not. **`FR-AUTH-006` (password change) is new and `Implemented`; `FR-AUTH-007` (password reset) is new and `Deferred`** with three measured prerequisites — SMTP is optional in this product, nothing here rate-limits anything (0 hits for `rate_limit`/`RateLimit`/`governor` across every crate's `src`), and a correctly-hidden reset affordance leaves a locked-out user on a mail-less instance needing an operator action that does not exist. **A reset that silently cannot deliver is worse than no reset**, which is why the half that ships is the half a signed-in user can complete. Appendix A's Authentication row moves 5 → 7 entries and the functional total 100 → 102. **The normative rule was amended before acceptance and the amendment is the whole design**: `RFC 025` first required *every* session to end including the acting one, dropping the user at `/login` for doing the right thing, which inverts its own step 2 — an attacker with a stolen cookie cannot supply the current password, so the acting session is the one that must survive. **`PWD-002` is this release's honest part.** The re-issued session's generation was computed from the row read *before* the write, and between that read and the write sit two Argon2 operations — **measured 16.6 ms** (verify 8.3 + hash 8.3, release build, warm, five iterations) — so a concurrent `logout` landing in the window left the response's own cookie one generation behind the row and signed the acting session out on its next request, contradicting this entry's own second `MUST`. **The cause was the architect's handoff**, whose step 5 told the implementer to take the generation from *"the value you just wrote"* when the statement produced no such value. Closed by `RETURNING session_generation`, walked on the linked SQLite before being handed over (committed `9` where the stale arithmetic says `8`), with `users` carrying **0** of the schema's **11** triggers so `issues.rs`'s own `RETURNING` rejection does not transfer. **Two test names were found claiming more than the product can exhibit**: `jwt::issue` stamps `iat` in whole seconds, so two logins for one account inside one second produce a byte-identical token — measured twice on release binaries. One was renamed here; the second, in `SES-001`, is recorded as unscheduled because no register entry cites it. **`§10.36` gains instances 14 and 15**, both this document's own: its acceptance field, and a cell of `§10.36` itself that had been rendering **torn** in the published book because an unescaped `\|` inside a code span ends a GFM table cell — `mdbook build` printed that warning and exited `0` through three releases, and three round reports, two of them this architect's own candidates, called it cosmetic without rendering the page. Escaped here; the warning is gone | 
 | 0.71.0 | **The session that cannot be ended.** Series `069`, **one round** (`SES-001`), governed by `RFC 024` — **the first series in seven to meet the release cycle's entry criterion 1**, and the first since the owner ruled that an RFC is required and a register entry may not govern a series. **`FR-AUTH-003` is P0, read `Implemented`, and was not**: `logout` removed the client's own cookie and touched no storage, so a replayed credential kept working on every route, `/api/*` included, for the rest of `SESSION_TTL_SECS` — **seven days**, with nothing the user or the operator could do to shorten it. Measured against `cfa45d9`, the `0.70.0` release commit: register → `303` with a session cookie, `GET /projects` **200**, `POST /logout` → `303` clearing the cookie, then the **same token replayed** → `/projects` **200**, `/today` **200**, `/api/search` **200**. **Its own acceptance test is why five releases of sweeps never saw it**: `logout_clears_session_and_redirects` drove a cookie-jar client, logged out, then asked for `/projects` **with no cookie** — it verified that the client forgot the credential, never that the credential stopped working. **`§10.36` instance 10**, and that register's first with a real security exposure behind it. **Fixed with a session generation, not a clock.** One integer column on `users` (`0024_session_generation.sql`, `INTEGER` on SQLite and **`BIGINT`** on PostgreSQL), advanced by `logout`, stamped into the token at issue, and checked in **exactly one place** — `verified_requester_id`, the choke point all five extractors already funnel through, with the read memoised in `parts.extensions` so no route pays for it twice. **The mechanism was reversed by the RFC's own review, and the withdrawn one is recorded rather than deleted** (`RFC 024` §4.4): a stored instant compared against the token's own whole-second `iat` was recommended first — by the architect — and withdrawn on the owner's philosophy review once `0021_updated_at_millisecond_precision.sql`'s own header proved it reproduces the identical sub-second window that migration had already been paid to close for `updated_at`. **No `0.70.0` credential is refused by the upgrade**, by construction and by test: the column is `DEFAULT 0` and `Claims.ses` is `#[serde(default)]`, so a token minted before the claim existed deserialises as the generation every row starts at. Three mechanism tests prove the counter where a clock would have failed — an immediate re-login after logout works, a pre-column token still verifies, and the second of two sessions for one account is refused once the first logs out. **`FR-AUTH-001`'s second clause gains its first real test** — no plaintext password persisted or logged — found with **zero prior evidence anywhere in the repository**; the architect's own probe in a throwaway worktree measured **854 bytes** captured by its log half, carrying the `tower_http` span for the very `POST /register`, so it examines the right thing today. **Two names the dev team re-derived against the handoff, both corrections to the architect**: `0024`, not the handoff's `0023` — PostgreSQL's `0023` is already spent on a backend-only migration and `migration_drift.rs` compares full filenames, so the first number free on **both** sides is 24; and `session_generation`, not the RFC's own prose `sessions_epoch`, because *epoch* reads as a timestamp to anyone who has not read §4.1, which is the exact confusion a counter exists to avoid. **`DEC-007`: 699 → 703.** **`§10.36` gains a third instance at this cut, 12, and it is in the candidate's own criterion-2 evidence row** — which read *CI … 50 jobs, 0 not-success* while **two** push-triggered workflows run on `main`, named one, and was then read by an independent re-verification as a statement about the tree. Read per job across both: `mdbook build (with link check)` is success on every commit, and every non-success comes from `Deploy to GitHub Pages` alone — the wedge `ROADMAP.md` already records, which `docs.yml` deliberately cannot block the link check. Nothing was broken; the row describing it was. **At the cut, 2026-11-27**, `external-design.md` is amended for the first time since `0.62.0` (`§9` two rows, `§5.3` a fourth flash kind, `SCR-02` a fourth state, `§3.1` and `§4.2` one line each), **and that sweep found two claims in it that were already wrong** — `§5.3`'s `Role` column and `§3.1`'s flash-region obligation both naming `role="status"` for a carrier no `?flash=` renderer has ever had — corrected to what ships, with the missing check recorded as unscheduled work rather than written at a cut. **What it does not fix**: there is still **no password change or reset on any screen** (0 hits for `password` in the router and in `handlers/settings.rs`), so ending every session is now genuinely available and is a partial remedy, not the missing one; revocation is account-wide, with no per-device scope; and two nits stay with the round, neither blocking — the log-half absence assertion has no population floor, and three tests capture the credential as `cookies().iter().next()`, the *first* cookie rather than the session cookie by name. |
