@@ -144,14 +144,17 @@ assumed:
 
 | ID | Handoff | What it is | Status |
 |---|---|---|---|
-| `DOC-008` | [the front door tells the truth](./DOC-008-the-front-door-tells-the-truth.md) | `README.md`'s PostgreSQL paragraph corrected to the measured status and made to **point rather than repeat**, per the convention the ROADMAP's `### PostgreSQL backend` section already states; every non-historical document swept for support-status assertions, `changelog/` and `docs/specification/history/` left dated. **Independent of the other two and ships regardless** | **Not started** |
-| `SUP-005` | [the guard that fails today](./SUP-005-the-guard-that-fails-today.md) | A scan rule that fails on the current `README.md`: no non-historical document may deny a configuration's support while the register says `Implemented`. **The plant is the tree as it stands**, which is the easiest red state this project has had. Must run red **before** `DOC-008` lands, or ordered after it with the red state captured | **Not started** |
-| `MDB-001` | [MariaDB schema and implementation](./MDB-001-mariadb-schema-and-implementation.md) | The `mariadb` feature with its `compile_error!` guard, a third implementation of the 6 interface items, the migration set for 16 tables with `VARCHAR` keys, the 11 trigger rules carrying `PE001`–`PE005` through `SIGNAL SQLSTATE`, and the single `RETURNING` site restructured so no backend depends on it | **Not started** |
+| `DOC-008` | [the front door tells the truth](./DOC-008-the-front-door-tells-the-truth.md) | `README.md`'s PostgreSQL paragraph corrected to the measured status and made to **point rather than repeat**, per the convention the ROADMAP's `### PostgreSQL backend` section already states; every non-historical document swept for support-status assertions, `changelog/` and `docs/specification/history/` left dated. **Independent of the other two and ships regardless** | **Closed** — 1 round |
+| `SUP-005` | [the guard that fails today](./SUP-005-the-guard-that-fails-today.md) | A scan rule that fails on the current `README.md`: no non-historical document may deny a configuration's support while the register says `Implemented`. **The plant is the tree as it stands**, which is the easiest red state this project has had. Must run red **before** `DOC-008` lands, or ordered after it with the red state captured | **Closed** — 4 rounds |
+| `DIA-005` | [one order for every placeholder](./DIA-005-one-order-for-every-placeholder.md) | **Added 2026-12-04, from `MDB-001`'s own finding.** Every production query renumbered so its placeholders read strictly left to right `1, 2, 3, …` with no repeats and its `.bind()` calls in that order — 26 sites in 9 files. MariaDB has no placeholder numbering, so the naive digit-strip would bind the wrong value to the wrong column at 16 of them **silently**. Carries a guard so the 27th cannot happen, and a per-site discriminating test, because the risk is to **SQLite and PostgreSQL**, which ship today | **Not started** |
+| `MDB-001` | [MariaDB schema and implementation](./MDB-001-mariadb-schema-and-implementation.md) | The `mariadb` feature with its `compile_error!` guard, a third implementation of the 6 interface items, the migration set for 16 tables with `VARCHAR` keys, the 11 trigger rules carrying `PE001`–`PE005` through `SIGNAL SQLSTATE`, and the single `RETURNING` site restructured so no backend depends on it | **Blocked on `DIA-005`** — see that unit |
 
-**Order**: `DOC-008` and `MDB-001` share no file and may run in parallel.
-**`SUP-005` must see the red state** — either land it before `DOC-008`, or
-capture the failing run first and say so in the report. One commit per unit,
-per exit criterion 1.
+**Order**: `DOC-008` and `SUP-005` are closed — `SUP-005` saw its red
+state before `DOC-008` landed, as required. **`DIA-005` lands before
+`MDB-001`**: it changes production queries on the two backends that ship
+today, while `MDB-001` is additive, and the two must be separately
+reviewable and separately revertable. One commit per unit, per exit
+criterion 1.
 
 **What this series does not contain**, each recorded in `RFC 028` `§6` with
 its reason: runtime backend selection (reverses `RFC 026` `§6`, and is the one

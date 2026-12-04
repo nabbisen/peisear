@@ -8,6 +8,19 @@ form), `§5` (the six conditions). **Unit**: 3 of 3. **One commit.**
 **Read `RFC 028` `§2` before writing any SQL.** Seven results were observed on
 a real MariaDB 11.8.10 so that this unit would not have to discover them.
 
+> **Amended 2026-12-04, before this unit was built. `DIA-005` lands first,
+> and this unit depends on it.** This unit's own probing established that
+> MariaDB has no placeholder numbering: `?` is positional, and 26 production
+> call sites rely on SQLite's and PostgreSQL's numbered addressing. The naive
+> digit-strip would bind the wrong value to the wrong column at 16 of them
+> **without erroring**. That finding was correct, was verified at source, and
+> is now its own unit — [`DIA-005`](./DIA-005-one-order-for-every-placeholder.md)
+> — because it changes queries on the two backends that ship today while this
+> unit is additive. **Do not renumber placeholders here**, and do not write
+> the `mariadb` branch of `dialect::sql` until `DIA-005` has landed; once it
+> has, that branch is the mechanical digit-strip this handoff always expected,
+> and it is then correct rather than merely quiet.
+
 ## §1 — what already exists, so you do not rebuild it
 
 - **The per-backend interface is 6 items** in
@@ -235,6 +248,13 @@ round**, and do not document MariaDB as available to users.
    `migration_drift`'s three-way check is green with its allow-lists stated.
 3. **Each of the 11 rules has a quoted red run and a green run.** Per rule,
    not per unit.
+3b. **`RFC 028` `§5` item 6's guard — that none of the four upsert tables
+   gains a second unique key — is in scope and is this unit's.** The unit
+   asked whether it was, since `§9` did not restate it: it is, because the
+   owner accepted `RFC 028` with `§5`'s six conditions as the things this
+   unit's first job is to establish. Building it inside criterion 2's
+   three-way `migration_drift` check is the right home. Plant it red, like
+   every other rule here.
 4. `session_generation_write_race.rs` green on **every** backend after the
    `RETURNING` restructure.
 5. `DEC-007`'s full block green — **46 commands, 0 non-zero exits, and the
