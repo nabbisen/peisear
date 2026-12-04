@@ -240,6 +240,49 @@ recommends those as a **separate release**, because PostgreSQL's own P3 and P4
 were `0.54.0` and `0.55.0`. **Do not add a 35-target MariaDB matrix in this
 round**, and do not document MariaDB as available to users.
 
+## §8b — Three things `DIA-005` settled, added 2026-12-04
+
+`DIA-005` has landed. Placeholders in every production query now read strictly
+left to right as bare `?` marks, so `dialect::sql`'s `mariadb` branch is the
+mechanical digit-strip this handoff always expected — and it is now correct
+rather than merely quiet. Three consequences are decided here so this unit
+does not rediscover them.
+
+**1. `project_health.rs::wip_violators` gets per-backend query text.** It is
+`DIA-005`'s one named exception and keeps `?1`/`?2`, because splitting its
+reused `?2` makes PostgreSQL reject the query with `42803` — two
+`COALESCE(…, $2)` / `COALESCE(…, $3)` occurrences are different expressions,
+so the `HAVING` one stops being covered by what the `SELECT`-list alias
+groups. Verified against a real `postgres:17`. Under a digit-strip it would
+present three marks against two binds and fail loudly with `1210`.
+
+**Write a MariaDB variant of that query's text**, the way this same file
+already holds `RECENT_ACTIVITY_QUERY` as a `#[cfg(feature = "sqlite")]`
+const. MariaDB does not enforce `ONLY_FULL_GROUP_BY` by default, and two
+textually identical `COALESCE(…, ?)` occurrences are the same expression
+there regardless, so binding the value twice is the MariaDB shape. **This is
+not a restructuring** — no shipped backend's query changes, and what the
+query asks the database is untouched. Add the site to `placeholder_order.rs`'s
+reasoning if its exception list needs narrowing once a MariaDB branch exists.
+
+**2. Never mix a bare `?` and an explicit `?N` in one query text.**
+`DIA-005` surfaced this while documenting its exception: `dialect::sql`
+numbers a bare mark "next sequential," while SQLite itself numbers it
+"highest explicit number already seen, plus one." The two disagree. Nothing
+in the tree mixes the forms today, and this unit writes the only new query
+text in the series — **so do not create the first case.** If a MariaDB
+variant seems to need one, that is a finding to report, not a step.
+
+**3. `peisear-notify`'s `postgres` feature is not exercised by CI, and a
+`mariadb` feature would be the second one.** `test.yml`'s postgres leg runs
+`peisear-storage --lib` and about 35 `peisear-web` targets; `peisear-notify`
+runs only at default features. Three of its tests fail under
+`--features postgres` today and nothing notices, which is a standing hole and
+not this unit's to fix. **But say in the report whether this unit's own
+`mariadb` wiring for `peisear-notify` is run by anything**, and if it is not,
+say so plainly rather than letting a third unexercised feature arrive
+unremarked.
+
 ## §9 — acceptance
 
 1. `--no-default-features --features mariadb` builds, and all three
