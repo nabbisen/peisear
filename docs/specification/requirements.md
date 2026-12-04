@@ -2632,14 +2632,17 @@ routes. `PRIV-001` corrects it.
 Every mutation of an entity owned by a single record MUST carry the
 client's observed `updated_at` and MUST be rejected with 409 if it does
 not match the stored value.
-*Source*: `SPEC §21.4.2`. *Acceptance*: `optimistic_lock` test crate (**22**
+*Source*: `SPEC §21.4.2`. *Acceptance*: `optimistic_lock` test crate (**23**
 tests), `optimistic_lock_atomicity` (**14**), `board_keyboard`,
 `confirmation`. *Count corrected 0.45.0*: this read **16**, the figure at
 0.20.0, and drifted as `DM-TEST-001` and `CAL-004` each added a path-agreement
 test. All four counts re-measured by running the crates; the other three were
 right. *Corrected again (`SPEC-003`): this read 21, drifted by one more
-test since 0.45.0.* *Status*: Implemented (0.20.0); **extended to all four
-destructive deletes at 0.27.0**; **made atomic at 0.39.0** (`RACE-002`).
+test since 0.45.0.* *Corrected again (`DIA-005`): this read 22, drifted by
+one more test when `issue_update_guarded_writes_all_eight_fields_to_their_
+own_new_values` was added as `issues.rs::update_guarded`'s discriminating
+placeholder-order test.* *Status*: Implemented (0.20.0); **extended to all
+four destructive deletes at 0.27.0**; **made atomic at 0.39.0** (`RACE-002`).
 *Priority*: P0.
 *Extension (0.39.0, `RACE-002`) — the comparison happens inside the write.*
 Until 0.39.0 the handler read `updated_at`, compared it, and then wrote, with

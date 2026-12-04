@@ -753,7 +753,7 @@ fn test_count_citations_population_is_exactly_these_eight() {
             ("issue_edit_url".to_string(), 3),
             ("undo_toast_attachment_scan".to_string(), 9),
             ("aggregate_privacy".to_string(), 13),
-            ("optimistic_lock".to_string(), 22),
+            ("optimistic_lock".to_string(), 23),
             ("updated_at_authority".to_string(), 4),
             ("chart_equivalence".to_string(), 5),
             ("undo_toast_attachment_scan".to_string(), 9),
