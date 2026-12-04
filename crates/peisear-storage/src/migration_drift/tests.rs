@@ -8,6 +8,10 @@ fn real_postgres_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations-postgres")
 }
 
+fn real_mariadb_dir() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations-mariadb")
+}
+
 /// `PG-002`'s own gate: the two real directories agree today. This
 /// is the test that actually protects `§2`'s bound — a future
 /// migration landing in one directory and not the other fails this,
@@ -15,6 +19,14 @@ fn real_postgres_dir() -> std::path::PathBuf {
 #[test]
 fn the_real_directories_agree() {
     let found = mismatches(&real_sqlite_dir(), &real_postgres_dir());
+    assert!(found.is_empty(), "drift found: {found:?}");
+}
+
+/// `MDB-001`'s own mirror of the gate above, now a three-way check:
+/// `migrations/` and `migrations-mariadb/` agree today too.
+#[test]
+fn the_real_sqlite_and_mariadb_directories_agree() {
+    let found = mismatches_mariadb(&real_sqlite_dir(), &real_mariadb_dir());
     assert!(found.is_empty(), "drift found: {found:?}");
 }
 
@@ -73,6 +85,59 @@ fn the_named_postgres_only_file_is_not_flagged() {
             .any(|m| m.contains("0023_rowid_surrogate_for_ordering.sql")),
         "the named exception must not be reported: {found:?}"
     );
+}
+
+/// `MDB-001`'s own named exception: `0023_rowid_surrogate_for_
+/// ordering.sql` exists only in `migrations-mariadb/` and must not
+/// be reported -- same reasoning as
+/// `the_named_postgres_only_file_is_not_flagged`, the other backend.
+#[test]
+fn the_named_mariadb_only_file_is_not_flagged() {
+    let found = mismatches_mariadb(&real_sqlite_dir(), &real_mariadb_dir());
+    assert!(
+        !found
+            .iter()
+            .any(|m| m.contains("0023_rowid_surrogate_for_ordering.sql")),
+        "the named exception must not be reported: {found:?}"
+    );
+}
+
+/// `MDB-001`'s own mirror of `a_file_only_in_sqlite_is_caught` and
+/// `a_file_only_in_postgres_is_caught`, both directions, for
+/// [`mismatches_mariadb`].
+#[test]
+fn a_file_only_in_sqlite_is_caught_against_mariadb() {
+    let dir =
+        std::env::temp_dir().join(format!("peisear-drift-sqlite-mdb-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("0023_planted.sql"), "-- planted").unwrap();
+
+    let found = mismatches_mariadb(&dir, &real_mariadb_dir());
+    assert!(
+        found.iter().any(
+            |m| m.contains("0023_planted.sql") && m.contains("missing from migrations-mariadb")
+        ),
+        "expected the planted file to be reported, got: {found:?}"
+    );
+
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_file_only_in_mariadb_is_caught() {
+    let dir = std::env::temp_dir().join(format!("peisear-drift-mariadb-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("0024_planted.sql"), "-- planted").unwrap();
+
+    let found = mismatches_mariadb(&real_sqlite_dir(), &dir);
+    assert!(
+        found
+            .iter()
+            .any(|m| m.contains("0024_planted.sql") && m.contains("missing from migrations/")),
+        "expected the planted file to be reported, got: {found:?}"
+    );
+
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 /// Two directories with the same filenames agree, even if this test

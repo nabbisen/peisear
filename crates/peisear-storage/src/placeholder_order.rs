@@ -66,15 +66,21 @@ impl std::fmt::Display for Violation {
 /// name, wherever it sits), this module's own source (its exception
 /// list below quotes `?1`/`?2` as plain strings, not query text a
 /// database will see), and anything that is a test rather than
-/// production source -- `tests.rs`/`postgres_tests.rs` by name, or any
-/// path with a `tests` component, mirroring the exclusion the `DIA-005`
-/// finding itself used when it first counted the 26 sites.
+/// production source -- `tests.rs`/`postgres_tests.rs`/`mariadb_tests.rs`
+/// by name, or any path with a `tests` component, mirroring the
+/// exclusion the `DIA-005` finding itself used when it first counted
+/// the 26 sites. `mariadb_tests.rs` (`MDB-001`) quotes `?1`/`?2` the
+/// same way `postgres_tests.rs` already does, as plain-string test
+/// input to `sql`'s own parser, never query text a database executes.
 fn is_out_of_scope(path: &Path) -> bool {
     let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
     if file_name == "dialect.rs" || file_name == "placeholder_order.rs" {
         return true;
     }
-    if file_name == "tests.rs" || file_name == "postgres_tests.rs" {
+    if file_name == "tests.rs"
+        || file_name == "postgres_tests.rs"
+        || file_name == "mariadb_tests.rs"
+    {
         return true;
     }
     path.components().any(|c| c.as_os_str() == "tests")

@@ -109,36 +109,53 @@ pub async fn advance_session_generation(pool: &Pool, user_id: &str) -> StorageRe
 /// alive against a password that no longer opens them — cannot happen.
 ///
 /// `PWD-002`: returns the generation this statement actually committed,
-/// via `RETURNING`, rather than leaving the caller to add one to a row
-/// read before the write — `session_generation = session_generation +
-/// 1` is relative to whatever the row holds *at commit*, not to a value
-/// read earlier, and a concurrent writer (`advance_session_generation`,
-/// the `logout` path) in between the two can move it by more than one.
-/// `users` carries no trigger (unlike `issues.rs`'s own `updated_at`,
-/// whose `RETURNING` rejection is specific to its `AFTER` trigger and
-/// does not transfer here — checked, not assumed), so `RETURNING` hands
-/// back exactly the value this statement wrote, with no second read.
-/// `RowNotFound` replaces the old `rows_affected() == 0` check: same
-/// shape, same meaning, mapped the way `teams::add_member` maps a
-/// specific `sqlx::Error` variant rather than letting `?` fall through
-/// to `StorageError::Database`.
+/// rather than leaving the caller to add one to a row read before the
+/// write — `session_generation = session_generation + 1` is relative to
+/// whatever the row holds *at commit*, not to a value read earlier, and
+/// a concurrent writer (`advance_session_generation`, the `logout`
+/// path) in between the two can move it by more than one.
+///
+/// **One transaction, `UPDATE` then `SELECT`, not `RETURNING`**
+/// (`MDB-001`): `RETURNING` has no MariaDB equivalent at all (a flat
+/// syntax error on `UPDATE`, confirmed directly) — not merely a
+/// different spelling the way `ON CONFLICT`/`ON DUPLICATE KEY UPDATE`
+/// are, so there is no third per-backend body to add here the way
+/// `sprints::capture_record` took. The transaction is what keeps this
+/// safe against the exact race `PWD-002` itself exists to close: the
+/// `UPDATE` takes this row's exclusive lock and holds it until commit,
+/// so a concurrent `advance_session_generation` cannot land between
+/// this statement and the `SELECT` below — it blocks until this
+/// transaction commits, then runs against the value this transaction
+/// already wrote. The `SELECT` reads this transaction's own
+/// uncommitted write (ordinary same-transaction visibility on every
+/// backend), not a value some other writer could have moved in
+/// between. `RowNotFound` replaces the old `rows_affected() == 0`
+/// check: same shape, same meaning, mapped the way `teams::add_member`
+/// maps a specific `sqlx::Error` variant rather than letting `?` fall
+/// through to `StorageError::Database`.
 pub async fn change_password(pool: &Pool, user_id: &str, new_hash: &str) -> StorageResult<i64> {
-    let new_generation: i64 = sqlx::query_scalar(&crate::dialect::sql(
+    let mut tx = pool.begin().await?;
+    let res = sqlx::query(&crate::dialect::sql(
         r#"
         UPDATE users
         SET password_hash = ?, session_generation = session_generation + 1
         WHERE id = ?
-        RETURNING session_generation
         "#,
     ))
     .bind(new_hash)
     .bind(user_id)
-    .fetch_one(pool)
-    .await
-    .map_err(|e| match e {
-        sqlx::Error::RowNotFound => StorageError::NotFound,
-        other => other.into(),
-    })?;
+    .execute(&mut *tx)
+    .await?;
+    if res.rows_affected() == 0 {
+        return Err(StorageError::NotFound);
+    }
+    let new_generation: i64 = sqlx::query_scalar(&crate::dialect::sql(
+        r#"SELECT session_generation FROM users WHERE id = ?"#,
+    ))
+    .bind(user_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
     Ok(new_generation)
 }
 

@@ -15,6 +15,17 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
 use std::str::FromStr;
 
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+use sqlx::mysql::{MySqlConnectOptions, MySqlPoolOptions};
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+use std::str::FromStr;
+
 use crate::StorageError;
 use crate::{Pool, StorageResult};
 
@@ -45,8 +56,30 @@ use crate::{Pool, StorageResult};
 /// "does this look like my own?", because `sqlx` itself does not
 /// require the latter — "fixing" the two branches to match would
 /// reintroduce this exact defect.
+#[cfg(any(feature = "sqlite", feature = "postgres"))]
 fn is_a_postgres_url(url: &str) -> bool {
     url.starts_with("postgres://") || url.starts_with("postgresql://")
+}
+
+/// True if `url` begins with MariaDB's own accepted scheme
+/// (`mysql://` -- `sqlx`'s MariaDB support lives in its MySQL
+/// driver, which is also the scheme a real MariaDB server's own
+/// client tools accept). `MDB-001`'s own addition to the deny-list
+/// reasoning [`is_a_postgres_url`]'s doc comment already gives: a
+/// third backend means the SQLite branch below must now reject
+/// *both* other backends' URLs, not only PostgreSQL's, or a
+/// `mysql://` URL handed to a `sqlite`-feature build would reach the
+/// same "nonsense path" failure mode `PG-001` round 2 already fixed
+/// for the `postgres://` case.
+#[cfg(any(
+    feature = "sqlite",
+    all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    )
+))]
+fn is_a_mariadb_url(url: &str) -> bool {
+    url.starts_with("mysql://")
 }
 
 /// The leading fragment of `url` up to its first `:`, for an error
@@ -76,6 +109,13 @@ pub async fn connect(url: &str) -> StorageResult<Pool> {
         return Err(StorageError::Bootstrap(
             "this build was compiled with the `sqlite` feature, but the URL is a PostgreSQL \
              connection string (postgres:// or postgresql://)"
+                .to_string(),
+        ));
+    }
+    if is_a_mariadb_url(url) {
+        return Err(StorageError::Bootstrap(
+            "this build was compiled with the `sqlite` feature, but the URL is a MariaDB \
+             connection string (mysql://)"
                 .to_string(),
         ));
     }
@@ -247,6 +287,164 @@ pub async fn connect(url: &str) -> StorageResult<Pool> {
 pub async fn migrate(pool: &Pool) -> StorageResult<()> {
     sqlx::migrate!("./migrations-postgres").run(pool).await?;
     Ok(())
+}
+
+/// Build a connection pool against a real MariaDB server (`MDB-001`).
+/// Same shape as the PostgreSQL branch above -- an allow-list check
+/// via [`is_a_mariadb_url`], no `create_dir_all` (a MariaDB URL names
+/// a database that must already exist, the same reasoning the
+/// PostgreSQL branch's own comment already gives), `PoolOptions` left
+/// at their defaults for the identical reason: nothing measured here
+/// gives this round a number to replace them with, and an unchanged
+/// default with a reason beats a tuned one without.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub async fn connect(url: &str) -> StorageResult<Pool> {
+    if !is_a_mariadb_url(url) {
+        return Err(StorageError::Bootstrap(format!(
+            "this build was compiled with the `mariadb` feature, but the URL does not start \
+             with mysql:// (got {:?})",
+            url.split(':').next().unwrap_or(url)
+        )));
+    }
+
+    let opts = MySqlConnectOptions::from_str(url)?;
+    let pool = MySqlPoolOptions::new().connect_with(opts).await?;
+
+    Ok(pool)
+}
+
+/// Run the MariaDB migration set (`MDB-001`). A third, separate
+/// embed -- `migrations-mariadb/`, not `migrations/` or
+/// `migrations-postgres/` -- behind the same `cfg` that already
+/// selects which `connect` body compiles, same reasoning as the
+/// PostgreSQL branch's own doc comment: `sqlx::migrate!`'s path
+/// argument must be a string literal known at compile time.
+///
+/// **Not partial, unlike PostgreSQL's own migration set at `PG-002`'s
+/// own point in this project's history**: every trigger this schema
+/// has (all eleven) is created somewhere in `migrations-mariadb/`,
+/// in the same files PostgreSQL's own completed set now uses
+/// (`0021`/`0022`) -- this round lands after `PG-003` closed that
+/// gap, so there is no equivalent "no triggers yet" caveat to carry
+/// here the way the PostgreSQL branch's own comment, written before
+/// `PG-003` landed, still does.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub async fn migrate(pool: &Pool) -> StorageResult<()> {
+    sqlx::migrate!("./migrations-mariadb").run(pool).await?;
+    Ok(())
+}
+
+/// `MDB-001`'s own mirror of PostgreSQL's [`TestDatabase`] (below) --
+/// a database per test on a real MariaDB server, for the one test
+/// that needs it on this backend: `session_generation_write_race.rs`'s
+/// race test, which the handoff requires stay green on every backend.
+/// **Not** the scaffolding `peisear-web`'s own 35-target integration
+/// suite uses — that suite is explicitly out of this unit's scope
+/// (`§9`'s "minimal CI job... not the 35-target conformance leg");
+/// this is `peisear-storage`'s own narrower fixture, used only by its
+/// own crate-internal tests.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub struct TestDatabase {
+    pool: Option<Pool>,
+    name: String,
+    admin_url: String,
+}
+
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+impl TestDatabase {
+    /// The pool connected to this test's own database. Clone it
+    /// freely (`sqlx::Pool` is a cheap, reference-counted handle);
+    /// keep the `TestDatabase` itself alive for exactly as long as
+    /// the test needs its database to exist.
+    pub fn pool(&self) -> &Pool {
+        self.pool
+            .as_ref()
+            .expect("TestDatabase pool taken before use")
+    }
+}
+
+/// Create and migrate a fresh, uniquely-named database on the server
+/// named by `DATABASE_URL`, for one test's exclusive use. Panics on
+/// any failure -- same convention as the PostgreSQL body below.
+/// Backtick-quoted identifier (MariaDB's own quoting, not
+/// PostgreSQL's double quotes); well under MariaDB's 64-byte
+/// identifier limit.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub async fn connect_isolated_test_database() -> TestDatabase {
+    let admin_url = std::env::var("DATABASE_URL")
+        .expect("DATABASE_URL must point at a real MariaDB server for this test");
+    let admin_opts = MySqlConnectOptions::from_str(&admin_url)
+        .expect("parse DATABASE_URL for the admin connection");
+    let admin_pool = MySqlPoolOptions::new()
+        .connect_with(admin_opts.clone())
+        .await
+        .expect("connect the admin pool used to create an isolated test database");
+
+    let name = format!("peisear_it_{}", uuid::Uuid::new_v4().simple());
+    sqlx::query(&format!("CREATE DATABASE `{name}`"))
+        .execute(&admin_pool)
+        .await
+        .expect("create this test's own isolated database");
+    admin_pool.close().await;
+
+    let pool = MySqlPoolOptions::new()
+        .connect_with(admin_opts.database(&name))
+        .await
+        .expect("connect to the isolated test database just created");
+    migrate(&pool)
+        .await
+        .expect("migrate the isolated test database");
+
+    TestDatabase {
+        pool: Some(pool),
+        name,
+        admin_url,
+    }
+}
+
+/// Best-effort cleanup -- same reasoning as the PostgreSQL `Drop`
+/// body below: `Drop` cannot be `async`, nothing in CI needs the
+/// result since the whole service container is discarded at the end
+/// of the job regardless.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+impl Drop for TestDatabase {
+    fn drop(&mut self) {
+        let Some(pool) = self.pool.take() else {
+            return;
+        };
+        let name = self.name.clone();
+        let admin_url = self.admin_url.clone();
+        tokio::spawn(async move {
+            pool.close().await;
+            let Ok(opts) = MySqlConnectOptions::from_str(&admin_url) else {
+                return;
+            };
+            let Ok(admin_pool) = MySqlPoolOptions::new().connect_with(opts).await else {
+                return;
+            };
+            let _ = sqlx::query(&format!("DROP DATABASE IF EXISTS `{name}`"))
+                .execute(&admin_pool)
+                .await;
+        });
+    }
 }
 
 /// `CON-003`: PostgreSQL's own answer to the isolation a fresh SQLite

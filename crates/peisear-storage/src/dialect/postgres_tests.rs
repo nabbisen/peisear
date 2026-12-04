@@ -405,10 +405,13 @@ fn a_bare_placeholder_numbers_independently_of_a_nearby_numbered_one_this_crate_
 
 /// `PG-004` §3: PostgreSQL's own [`stale_guard`] is plain equality --
 /// no function wrapping needed, since `updated_at` is never `TEXT`
-/// there.
+/// there. `COALESCE($6, updated_at)` (`MDB-001`), not a bare `$6`:
+/// see [`stale_guard`]'s own doc comment for why the call site's
+/// former `($6 IS NULL OR …)` wrapper is gone on every backend, not
+/// only MariaDB's.
 #[test]
 fn stale_guard_is_plain_equality_on_postgres() {
-    assert_eq!(stale_guard(6), "updated_at = $6");
+    assert_eq!(stale_guard(6), "updated_at = COALESCE($6, updated_at)");
 }
 
 /// `PG-004` §3: `EXTRACT(EPOCH FROM (now() - X)) / 86400.0` against a

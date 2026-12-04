@@ -205,7 +205,7 @@ pub async fn update_guarded(
         UPDATE sprints
         SET name = ?, goal = ?, starts_on = ?, ends_on = ?
         WHERE id = ?
-          AND (? IS NULL OR {})
+          AND {}
         "#,
         crate::dialect::stale_guard(6)
     );
@@ -244,7 +244,7 @@ pub async fn delete_guarded(
         r#"
         DELETE FROM sprints
         WHERE id = ?
-          AND (? IS NULL OR {})
+          AND {}
         "#,
         crate::dialect::stale_guard(2)
     );
@@ -491,6 +491,36 @@ pub(crate) async fn lock_issue_set_for_sprint(
     Ok(())
 }
 
+/// MariaDB's own body of [`lock_issue_set_for_sprint`] (above).
+/// **No `FOR UPDATE OF i`** -- `OF <table>`, restricting the lock to
+/// one named table of a multi-table `SELECT`, is PostgreSQL-only
+/// syntax, confirmed directly (`ERROR 1064` on a real server). A
+/// plain `FOR UPDATE` locks every row this join reads, `sprint_
+/// issues` rows included, not only `issues` rows -- strictly more
+/// pessimistic than PostgreSQL's own targeted form, not less safe:
+/// this function's own doc comment above already notes that
+/// `sprint_issues` membership cannot change here regardless, so the
+/// extra lock changes nothing about which concurrent writes this
+/// mechanism needs to exclude, only which rows carry a lock nothing
+/// else was going to take out on them anyway.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub(crate) async fn lock_issue_set_for_sprint(
+    tx: &mut crate::dialect::Tx<'_>,
+    sprint_id: &str,
+) -> StorageResult<()> {
+    sqlx::query(
+        "SELECT i.id FROM sprint_issues si JOIN issues i ON i.id = si.issue_id \
+         WHERE si.sprint_id = ? ORDER BY i.id FOR UPDATE",
+    )
+    .bind(sprint_id)
+    .fetch_all(&mut **tx)
+    .await?;
+    Ok(())
+}
+
 /// Write the record of a sprint that has just been set `completed`, on the
 /// transaction that set it. `completed_at` is already written there, which
 /// the burndown's end date reads.
@@ -547,6 +577,33 @@ pub(crate) async fn capture_record(
             contributor_count = excluded.contributor_count,
             had_unassigned_contributor = excluded.had_unassigned_contributor,
             captured_at = CURRENT_TIMESTAMP
+        "#;
+    // MariaDB's own body (`MDB-001`): `ON DUPLICATE KEY UPDATE`,
+    // the same `INSERT OR REPLACE` substitute `RFC 028` §2.5 already
+    // measured for this schema's other upsert sites, with the
+    // identical reasoning as PostgreSQL's own `ON CONFLICT` body
+    // above for resetting `captured_at` explicitly (`VALUES(...)`,
+    // MariaDB's own reference to the row that *would* have been
+    // inserted, is this backend's `excluded.*`) -- confirmed directly
+    // against a real server that the explicit `captured_at = NOW(6)`
+    // is honoured on the update path, not only the insert path.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        INSERT INTO sprint_records
+            (sprint_id, committed_points, completed_points, committed_count, completed_count,
+             contributor_count, had_unassigned_contributor)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+            committed_points = VALUES(committed_points),
+            completed_points = VALUES(completed_points),
+            committed_count = VALUES(committed_count),
+            completed_count = VALUES(completed_count),
+            contributor_count = VALUES(contributor_count),
+            had_unassigned_contributor = VALUES(had_unassigned_contributor),
+            captured_at = NOW(6)
         "#;
     sqlx::query(&crate::dialect::sql(QUERY))
         .bind(sprint_id)
@@ -887,6 +944,19 @@ async fn live_totals(
     sprint_id: &str,
 ) -> StorageResult<(i64, i64, i64, i64)> {
     // COALESCE because SUM on an empty set returns NULL.
+    //
+    // `completed_count`'s own `CAST(… AS BIGINT)` (`MDB-001`): found
+    // directly against a real MariaDB server, not assumed by analogy
+    // with the two points columns above -- `SUM()` of an all-integer
+    // `CASE` expression resolves to `DECIMAL` on MariaDB even when
+    // every input is a plain `0`/`1` literal (the same class of
+    // defect this round's own comments already name for
+    // `TIMESTAMPDIFF(...) / 86400.0`, here without a division to make
+    // it expected), confirmed by `sqlx` refusing to decode the
+    // uncast column into `i64`. The cast rides the same mechanical
+    // `BIGINT` -> `SIGNED` rewrite [`crate::dialect::sql`] already
+    // applies to the other two columns, so this needs no separate
+    // per-backend query body.
     let row: (i64, i64, i64, i64) = sqlx::query_as(&crate::dialect::sql(
         r#"
         SELECT
@@ -897,7 +967,7 @@ async fn live_totals(
                 AS completed_points,
             COUNT(*)
                 AS committed_count,
-            COALESCE(SUM(CASE WHEN i.status = 'done' THEN 1 ELSE 0 END), 0)
+            CAST(COALESCE(SUM(CASE WHEN i.status = 'done' THEN 1 ELSE 0 END), 0) AS BIGINT)
                 AS completed_count
         FROM sprint_issues si
         JOIN issues i ON i.id = si.issue_id
@@ -1267,11 +1337,15 @@ async fn live_contributor_basis(
     conn: &mut crate::dialect::Connection,
     sprint_id: &str,
 ) -> StorageResult<(i64, i64)> {
+    // `unassigned`'s own `CAST(… AS BIGINT)` (`MDB-001`): the same
+    // all-integer-`SUM`-resolves-to-`DECIMAL` finding
+    // `live_totals`'s own comment above names, confirmed again here
+    // rather than assumed to be a one-site fix.
     let row: (i64, i64) = sqlx::query_as(&crate::dialect::sql(
         r#"
         SELECT
             COUNT(DISTINCT i.assignee_id) AS known,
-            COALESCE(SUM(CASE WHEN i.assignee_id IS NULL THEN 1 ELSE 0 END), 0)
+            CAST(COALESCE(SUM(CASE WHEN i.assignee_id IS NULL THEN 1 ELSE 0 END), 0) AS BIGINT)
                 AS unassigned
         FROM sprint_issues si
         JOIN issues i ON i.id = si.issue_id

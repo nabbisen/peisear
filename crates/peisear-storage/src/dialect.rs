@@ -154,17 +154,44 @@
 //! [`stale_guard`] is the one such difference that lives in this
 //! module, since (like the trigger-code translation above) it is
 //! reused across more than one call site.
+//!
+//! **A third backend's own scattering figure (`MDB-001`, measured
+//! 2026-12-04), the same scope `DIA-004`'s own "22 sites, eleven
+//! files" paragraph above already defines for PostgreSQL** (outside
+//! this module and `pool.rs`, both of which carry the per-backend
+//! bodies by design rather than by scattering):
+//! `#[cfg(feature = "mariadb" ...)]` appears **28** times across
+//! **10** files (`grep -rn 'feature = "mariadb"' src/ --include="*.rs"
+//! | grep -v '/tests\.rs:\|/tests/\|mariadb_tests\|dialect\.rs:\|
+//! pool\.rs:' | wc -l`): `personal_metrics.rs` (6), `project_
+//! health.rs` (5), `user_burnout.rs` (5), `pool.rs`'s own test-only
+//! `TestDatabase`/`connect_isolated_test_database` mirror aside,
+//! `optimistic_lock_guards.rs` (2), `session_generation_write_race.rs`
+//! (2), `sprints.rs` (2), `metrics_snapshots.rs` (2), `user_metrics_
+//! snapshots.rs` (2), `issue_events.rs` (1), `issues.rs` (1). Not
+//! directly comparable to PostgreSQL's own 22/eleven — a MariaDB
+//! query body often needs its own bind-call `#[cfg]` arm too
+//! (`NOW() - INTERVAL ? DAY` bound as a plain integer, where
+//! PostgreSQL's sibling binds a formatted string), which this count
+//! includes and PostgreSQL's never needed, so a larger number here
+//! is not evidence of more per-backend divergence, only of counting
+//! a shape PostgreSQL's own placeholder story never required.
 
-#[cfg(all(feature = "sqlite", feature = "postgres"))]
+#[cfg(any(
+    all(feature = "sqlite", feature = "postgres"),
+    all(feature = "sqlite", feature = "mariadb"),
+    all(feature = "postgres", feature = "mariadb")
+))]
 compile_error!(
-    "peisear-storage: `sqlite` and `postgres` are alternatives, not additions. Build with \
-     `--no-default-features --features postgres` to select PostgreSQL."
+    "peisear-storage: `sqlite`, `postgres` and `mariadb` are alternatives, not additions. \
+     Build with `--no-default-features --features postgres` to select PostgreSQL, or \
+     `--no-default-features --features mariadb` to select MariaDB."
 );
 
-#[cfg(not(any(feature = "sqlite", feature = "postgres")))]
+#[cfg(not(any(feature = "sqlite", feature = "postgres", feature = "mariadb")))]
 compile_error!(
     "peisear-storage: no storage backend selected. Enable exactly one of the `sqlite` \
-     (default) or `postgres` features."
+     (default), `postgres`, or `mariadb` features."
 );
 
 /// The active backend's pool type. Every query function in this crate
@@ -175,6 +202,12 @@ pub type Pool = sqlx::SqlitePool;
 
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
 pub type Pool = sqlx::PgPool;
+
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub type Pool = sqlx::MySqlPool;
 
 /// The active backend's `sqlx::Database` marker type.
 ///
@@ -196,6 +229,16 @@ pub type Database = sqlx::Sqlite;
 
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
 pub type Database = sqlx::Postgres;
+
+/// MariaDB's own body of [`Database`] (above). `sqlx`'s MariaDB
+/// support lives in its MySQL driver (`sqlx::MySql`) -- there is no
+/// separate `sqlx::MariaDb` marker type; the wire protocol the two
+/// servers share is what the driver targets, not a server name.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub type Database = sqlx::MySql;
 
 /// The active backend's transaction type, parameterised the same way
 /// [`sqlx::Transaction`] itself is.
@@ -365,6 +408,126 @@ pub fn sql(text: &str) -> std::borrow::Cow<'_, str> {
     )
 }
 
+/// MariaDB's own body of [`sql`] (above). The MySQL wire protocol
+/// `sqlx`'s MariaDB driver speaks uses `?` natively, positional, one
+/// bind per occurrence, left to right -- the same shape as SQLite's
+/// own bare `?`, and the reason this branch is close to identity
+/// rather than a rewrite. **Strips any digits following a `?`**
+/// (`?1` -> `?`) defensively rather than assuming none remain:
+/// `DIA-005` renumbered every production call site to bare `?`, so
+/// this strip should never fire against real query text today, but
+/// a future call site that reverts to a numbered mark would silently
+/// send MariaDB a literal `?1`, which its driver does not parse as a
+/// placeholder at all -- failing loudly at the query, not quietly
+/// here, is worse than this one pass costing nothing when there is
+/// nothing to strip. Unlike PostgreSQL's own branch, a numbered `?N`
+/// is **not** a mark this crate can honour on this backend at all:
+/// MySQL's protocol has no way to bind one value to two placeholder
+/// occurrences the way `$N` repeated does on PostgreSQL or `?N`
+/// repeated does on SQLite -- every placeholder here needs its own
+/// `.bind()` call, which is `MDB-001`'s own reason [`stale_guard`]
+/// (below) is redesigned on all three backends rather than given a
+/// fourth, MariaDB-only shape.
+///
+/// **Also rewrites `BIGINT` -> `SIGNED`, a second mechanical pass
+/// over the same text** (`MDB-001`): five call sites across
+/// `issues.rs`, `sprints.rs` and `personal_metrics.rs` write
+/// `CAST(… AS BIGINT)` in query text shared across every backend (no
+/// `#[cfg]` of their own, unlike the per-backend pairs this module's
+/// own doc comment already names) — valid on SQLite (loose type
+/// affinity) and PostgreSQL (`BIGINT` is a real type name there
+/// too), but a bare `ERROR 1064` on MariaDB, confirmed directly:
+/// `CAST(x AS BIGINT)` is not one of the type names its `CAST`
+/// accepts at all, `CAST(x AS SIGNED)` is the nearest-shaped
+/// built-in it does. A vocabulary difference for the identical cast,
+/// not a semantic one — the same class of mechanical fix
+/// placeholder rewriting already is, so it lives here rather than as
+/// a sixth per-backend pair.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub fn sql(text: &str) -> std::borrow::Cow<'_, str> {
+    // Checks for `BIGINT` too, not only `?` -- found directly: a
+    // query carrying `CAST(… AS BIGINT)` but no placeholder at all
+    // would otherwise take this early return unrewritten, reaching
+    // MariaDB's own `ERROR 1064` the same as if this pass did not
+    // exist. No production query happens to have this shape today
+    // (every `CAST(… AS BIGINT)` site also binds at least one
+    // parameter), but the early return must not assume that stays
+    // true the way the rest of this function's own doc comment
+    // already declines to assume things about this crate's query
+    // text it has not checked.
+    if !text.as_bytes().contains(&b'?') && !text.contains("BIGINT") {
+        return std::borrow::Cow::Borrowed(text);
+    }
+    let bytes = text.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(text.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\'' => {
+                out.push(b'\'');
+                i += 1;
+                loop {
+                    match bytes.get(i) {
+                        None => break,
+                        Some(b'\'') if bytes.get(i + 1) == Some(&b'\'') => {
+                            out.extend_from_slice(b"''");
+                            i += 2;
+                        }
+                        Some(b'\'') => {
+                            out.push(b'\'');
+                            i += 1;
+                            break;
+                        }
+                        Some(&c) => {
+                            out.push(c);
+                            i += 1;
+                        }
+                    }
+                }
+            }
+            b'-' if bytes.get(i + 1) == Some(&b'-') => {
+                while i < bytes.len() && bytes[i] != b'\n' {
+                    out.push(bytes[i]);
+                    i += 1;
+                }
+            }
+            b'/' if bytes.get(i + 1) == Some(&b'*') => {
+                out.extend_from_slice(b"/*");
+                i += 2;
+                while i < bytes.len() && !(bytes[i] == b'*' && bytes.get(i + 1) == Some(&b'/')) {
+                    out.push(bytes[i]);
+                    i += 1;
+                }
+                if i < bytes.len() {
+                    out.extend_from_slice(b"*/");
+                    i += 2;
+                }
+            }
+            b'?' => {
+                out.push(b'?');
+                i += 1;
+                while bytes.get(i).is_some_and(u8::is_ascii_digit) {
+                    i += 1;
+                }
+            }
+            b'B' if bytes[i..].starts_with(b"BIGINT") => {
+                out.extend_from_slice(b"SIGNED");
+                i += "BIGINT".len();
+            }
+            c => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    std::borrow::Cow::Owned(
+        String::from_utf8(out).expect("stripping ASCII digits cannot break UTF-8 boundaries"),
+    )
+}
+
 /// `PG-004` §3: the optimistic-lock guard's own stale-check fragment,
 /// always `updated_at` against the placeholder numbered `n` — five
 /// call sites, three entities (`projects::update_guarded`,
@@ -376,9 +539,34 @@ pub fn sql(text: &str) -> std::borrow::Cow<'_, str> {
 /// SQLite-only concern, since `updated_at` is `TEXT` there and the
 /// column's own stored format and the bound `expected`'s encoded
 /// format are not guaranteed to agree byte-for-byte.
+///
+/// **`COALESCE(?{n}, updated_at)`, not a separate `? IS NULL OR …`
+/// (`MDB-001`)** — every one of the five call sites used to wrap this
+/// fragment in `(? IS NULL OR {stale_guard(n)})`, with that leading
+/// `?` and this fragment's own `?{n}` both referring to the *same*
+/// bound `expected`, read twice from one `.bind()` call — exactly the
+/// reused-mark shape `DIA-005` eliminated from this crate's own
+/// production query text everywhere it could find it by reading the
+/// text directly, except here, where the mark was never a literal
+/// `?1` in a `.rs` file for that round's own tooling to find — it was
+/// assembled by this function, called with an explicit `n`. MariaDB's
+/// own placeholder (below) cannot honour a reused mark at all: MySQL's
+/// wire protocol binds one value per `?`, strictly positional, with
+/// no numbered form to repeat the way SQLite's `?N` or PostgreSQL's
+/// `$N` can. Folding the null-check into the comparison itself removes
+/// the second reference, on every backend, not only MariaDB's: if
+/// `expected` is `NULL`, `COALESCE` substitutes `updated_at`, so both
+/// sides compare equal for any row (the "no guard requested" case,
+/// identical to the old `? IS NULL` branch); if `expected` is `Some`,
+/// `COALESCE` passes it through unchanged (identical to the old
+/// comparison branch). Each of the five call sites still passes `n`
+/// as the position `expected` is bound at — unchanged, since removing
+/// the wrapper's own leading `?` removes exactly the occurrence that
+/// used to sit before this fragment, leaving `expected`'s own position
+/// in the bind list exactly where it already was.
 #[cfg(feature = "sqlite")]
 pub(crate) fn stale_guard(n: u32) -> String {
-    format!("julianday(updated_at) = julianday(?{n})")
+    format!("julianday(updated_at) = julianday(COALESCE(?{n}, updated_at))")
 }
 
 /// PostgreSQL's own body of [`stale_guard`] (above): plain equality,
@@ -386,10 +574,30 @@ pub(crate) fn stale_guard(n: u32) -> String {
 /// and the bound `expected: Option<DateTime<Utc>>` is encoded the
 /// same way by `sqlx`'s own PostgreSQL driver — never text, so there
 /// is no format to reconcile and nothing for a wrapping function to
-/// normalise.
+/// normalise. `COALESCE(${n}, updated_at)`, same reason as the
+/// SQLite body above — folds the call site's own former `$N IS NULL
+/// OR …` null-check into this one comparison.
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
 pub(crate) fn stale_guard(n: u32) -> String {
-    format!("updated_at = ${n}")
+    format!("updated_at = COALESCE(${n}, updated_at)")
+}
+
+/// MariaDB's own body of [`stale_guard`] (above): plain equality,
+/// same reason as PostgreSQL's — `updated_at` is a native
+/// `DATETIME(6)` there too (`0001`'s own porting note in
+/// `migrations-mariadb/`), so there is no text format to reconcile.
+/// **`n` is unused, not a typo** — MariaDB's own placeholder is
+/// always a bare `?` ([`sql`]'s own doc comment above states why a
+/// numbered mark cannot be honoured on this backend at all), so this
+/// body carries the same signature as the other two for one shared
+/// call-site shape across all three backends, while actually
+/// emitting the single bare mark [`sql`] expects to find.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub(crate) fn stale_guard(_n: u32) -> String {
+    "updated_at = COALESCE(?, updated_at)".to_string()
 }
 
 /// `CON-005`: the transaction seam `BEGIN IMMEDIATE` itself needed.
@@ -448,6 +656,48 @@ pub async fn begin_guarded(pool: &Pool) -> crate::StorageResult<Tx<'static>> {
     Ok(tx)
 }
 
+/// MariaDB's own body of [`begin_guarded`] (above). A plain
+/// transaction, same reasoning as PostgreSQL's — the lock comes from
+/// whichever of [`for_update`], [`lock_scope`] or
+/// [`lock_user_capacity_scope`] the call site asks for next, not
+/// from how the transaction itself opens.
+///
+/// **`SET SESSION innodb_lock_wait_timeout = 5`, not `SET STATEMENT
+/// … FOR` per call** — a measured, named divergence from PostgreSQL's
+/// `SET LOCAL`, not an oversight: MariaDB has no transaction-scoped
+/// form of this variable at all — `SET LOCAL` is documented as a
+/// synonym for `SET SESSION` on this backend (both set the
+/// *session's* value, confirmed directly: a value set inside one
+/// transaction was still in effect after that transaction committed,
+/// in a fresh statement on the same connection), so there is no
+/// "reverts automatically at commit" behaviour to lean on the way
+/// PostgreSQL's own comment describes. Setting it here lets it carry
+/// on this pooled connection past this one transaction, onto whatever
+/// the next caller to borrow this connection runs — accepted rather
+/// than worked around, because every caller of [`begin_guarded`]
+/// wants the same 5-second bound anyway (the same reasoning
+/// PostgreSQL's own comment gives for the number), so a connection
+/// that keeps carrying it forward converges on the one value this
+/// crate would set regardless of how many times it runs. The one
+/// real difference from PostgreSQL's own bound: an *unrelated* query
+/// that reuses this same pooled connection afterward and happens to
+/// block on a lock for a reason of its own now also times out at 5
+/// seconds rather than MariaDB's own default of 50 — named here
+/// rather than left to be rediscovered as a mystery timeout, per the
+/// same `StorageError::Database(...)` reasoning PostgreSQL's own
+/// comment already gives for why this changes timing, not meaning.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub async fn begin_guarded(pool: &Pool) -> crate::StorageResult<Tx<'static>> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SET SESSION innodb_lock_wait_timeout = 5")
+        .execute(&mut *tx)
+        .await?;
+    Ok(tx)
+}
+
 /// `CON-005` Group A/D: PostgreSQL's row-lock clause, spliced onto
 /// the end of a `SELECT` a call site already issues as its lead read
 /// inside a transaction [`begin_guarded`] opened — for a guarded
@@ -464,6 +714,18 @@ pub(crate) fn for_update() -> &'static str {
 
 /// PostgreSQL's own body of [`for_update`] (above).
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+pub(crate) fn for_update() -> &'static str {
+    " FOR UPDATE"
+}
+
+/// MariaDB's own body of [`for_update`] (above): the identical
+/// standard-SQL `FOR UPDATE` row-lock clause, supported by InnoDB
+/// (the only engine this schema uses) the same way PostgreSQL's own
+/// row locking works.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
 pub(crate) fn for_update() -> &'static str {
     " FOR UPDATE"
 }
@@ -520,6 +782,24 @@ pub async fn lock_scope(
     Ok(())
 }
 
+/// MariaDB's own body of [`lock_scope`] (above): the same query,
+/// with MariaDB's own bare `?` in place of PostgreSQL's `$1`.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub async fn lock_scope(
+    tx: &mut Tx<'_>,
+    table: &str,
+    column: &str,
+    key: &str,
+    order_by: &str,
+) -> crate::StorageResult<()> {
+    let sql = format!("SELECT 1 FROM {table} WHERE {column} = ? ORDER BY {order_by} FOR UPDATE");
+    sqlx::query(&sql).bind(key).execute(&mut **tx).await?;
+    Ok(())
+}
+
 /// `CON-005` Group C: `user_capacities`'s own advisory lock, scoped by
 /// `user_id`. The one group of the three whose predicate
 /// (`overlaps_existing`'s range check) can hold against a row that
@@ -560,6 +840,67 @@ pub(crate) async fn lock_user_capacity_scope(
     const CLASSID: i32 = 1;
     sqlx::query("SELECT pg_advisory_xact_lock($1, hashtext($2))")
         .bind(CLASSID)
+        .bind(user_id)
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
+/// MariaDB's own body of [`lock_user_capacity_scope`] (above) —
+/// **not** `GET_LOCK`, by measurement, not by oversight (`MDB-001`,
+/// the handoff's own instruction to measure rather than assume
+/// carried to this mechanism too). `GET_LOCK`/`RELEASE_LOCK` are
+/// MariaDB's nearest-sounding analogue to PostgreSQL's advisory
+/// lock, but they are **session-scoped, not transaction-scoped** —
+/// confirmed directly: a lock taken with `GET_LOCK` was still held
+/// (`IS_USED_LOCK` returned the holding connection's own id) *after*
+/// a `COMMIT` on the same connection, unlike `pg_advisory_xact_lock`,
+/// which PostgreSQL's own comment above relies on releasing
+/// automatically at the transaction's end. A pooled connection that
+/// acquired such a lock and then hit an early `return Err(...)` —
+/// exactly [`insert`](user_capacities)'s own conflict path — would
+/// roll back the transaction but keep the lock held on that
+/// connection indefinitely, since dropping a `Transaction` only ends
+/// the transaction, not the pooled connection underneath it: every
+/// later caller whose request happens to borrow that same pooled
+/// connection would then block on a lock nothing holding it still
+/// needs, for as long as the pool keeps reusing that connection —
+/// worse than merely racing without a lock at all, because it fails
+/// in a way that looks like contention rather than a bug. Making
+/// that safe would mean guaranteeing a matching `RELEASE_LOCK` on
+/// every exit path, on the *same* physical connection the `GET_LOCK`
+/// ran on, including both error returns — a correctness burden this
+/// function's own three call sites were never written to carry, and
+/// `CON-005`'s own transaction seam gives this backend a strictly
+/// better tool instead of asking them to.
+///
+/// **A row lock on `users`, scoped by `user_id`, instead** — the
+/// same mechanism [`for_update`]/[`lock_scope`] already use elsewhere
+/// in this module, not a new one invented for this function. The
+/// reason the handoff's own Group C exists at all is that
+/// `overlaps_existing`'s range predicate can hold against a user
+/// with zero existing capacity rows, so there is nothing for
+/// [`for_update`] to anchor a lock to the way Group A's own single
+/// existing row does — but `user_id` is always a foreign key into
+/// `users`, and every caller of this function already holds a valid
+/// `RequesterId` for an authenticated user, so **that** row always
+/// exists, regardless of how many capacity rows this user has.
+/// Locking it serves the identical purpose: two concurrent saves for
+/// the same user both lock the same `users` row, so the second
+/// necessarily waits for the first's transaction to end — ordinary
+/// InnoDB row locking, confirmed directly to block a second
+/// transaction for the measured duration and to release cleanly on
+/// `COMMIT`, with none of `GET_LOCK`'s own leak risk, since the lock
+/// is tied to the transaction the way `for_update`'s already is.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub(crate) async fn lock_user_capacity_scope(
+    tx: &mut Tx<'_>,
+    user_id: &str,
+) -> crate::StorageResult<()> {
+    sqlx::query("SELECT 1 FROM users WHERE id = ? FOR UPDATE")
         .bind(user_id)
         .execute(&mut **tx)
         .await?;
@@ -787,6 +1128,71 @@ pub(crate) fn translate_trigger_error(e: sqlx::Error) -> crate::StorageError {
     e.into()
 }
 
+/// MariaDB's own five validation codes (`MDB-001`), the same
+/// `MessageKey`s `TRIGGER_ERROR_CODES` carries for SQLite, keyed by
+/// the `SQLSTATE` the triggers in `migrations-mariadb/0022_…` raise
+/// via `SIGNAL SQLSTATE '…' SET MESSAGE_TEXT = '…'`, the same
+/// out-of-band mechanism PostgreSQL's own `ERRCODE` is, not a bracket
+/// in the message. `PE001`–`PE005`: the identical five codes
+/// PostgreSQL already uses, carried over rather than invented afresh
+/// — MariaDB accepts a custom five-character `SQLSTATE` the same way,
+/// confirmed directly (`SIGNAL SQLSTATE 'PE001' ...` surfaced as
+/// `ERROR 1644 (PE001): <message>` on a real server), and reusing the
+/// same strings means a reader who has already read PostgreSQL's own
+/// migration header does not need a second explanation of what `PE`
+/// stands for or why these five exist.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub(crate) const TRIGGER_ERROR_CODES_MARIADB: &[(&str, peisear_i18n::MessageKey)] = &[
+    (
+        "PE001",
+        peisear_i18n::MessageKey::SubIssueCannotHaveSubIssueMessage,
+    ),
+    (
+        "PE002",
+        peisear_i18n::MessageKey::SubIssueMustShareProjectMessage,
+    ),
+    (
+        "PE003",
+        peisear_i18n::MessageKey::IssueCannotBeOwnParentMessage,
+    ),
+    (
+        "PE004",
+        peisear_i18n::MessageKey::CannotDemoteIssueWithSubIssuesMessage,
+    ),
+    (
+        "PE005",
+        peisear_i18n::MessageKey::IssuePlannedEndBeforeStartMessage,
+    ),
+];
+
+/// MariaDB sibling of the SQLite [`translate_trigger_error`] above
+/// (`MDB-001`). Reads `sqlx::Error::Database`'s own `.code()` — the
+/// wire-level `SQLSTATE` a `SIGNAL` carries — the identical mechanism
+/// PostgreSQL's own sibling already uses, since `sqlx`'s MySQL driver
+/// surfaces a MariaDB `SIGNAL`'s `SQLSTATE` through the same
+/// `DatabaseError::code()` trait method as PostgreSQL's `ERRCODE`,
+/// confirmed directly rather than assumed from the trait's shared
+/// shape alone.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub(crate) fn translate_trigger_error(e: sqlx::Error) -> crate::StorageError {
+    if let sqlx::Error::Database(ref db_err) = e
+        && let Some(code) = db_err.code()
+    {
+        for (known_code, key) in TRIGGER_ERROR_CODES_MARIADB {
+            if *known_code == code.as_ref() {
+                return crate::StorageError::Validation(key.clone());
+            }
+        }
+    }
+    e.into()
+}
+
 /// Every `RAISE(ABORT, '…')` message's full quoted text carried by a
 /// **live trigger** in `pool`'s own `sqlite_master` — not a migration
 /// file, after `DIA-001` round 3 found the file-scoped version of
@@ -969,6 +1375,91 @@ fn every_known_errcode_appears_in_a_live_trigger_postgres(
         .collect()
 }
 
+/// MariaDB's own both-directions guard (`MDB-001`), the same shape
+/// as PostgreSQL's two honest functions above rather than a shared
+/// abstraction over either — this backend's own introspection reads
+/// `information_schema.TRIGGERS.ACTION_STATEMENT` (confirmed directly
+/// to hold the full `BEGIN … END` body text for a real trigger,
+/// unlike SQLite's `sqlite_master.sql`, which holds the *entire*
+/// `CREATE TRIGGER` statement including its header), searching for
+/// the literal `SIGNAL SQLSTATE '…'` marker this round's own
+/// migration writes.
+///
+/// **No `tgisinternal`-equivalent filter needed** — unlike
+/// PostgreSQL, MariaDB implements every `ON DELETE CASCADE`/`SET
+/// NULL` foreign key as a core engine feature, not a trigger, the
+/// same as SQLite; `information_schema.TRIGGERS` on this schema
+/// holds only the eleven triggers this project's own migrations
+/// create, confirmed by row count against a real, fully-migrated
+/// database before trusting the query to need no further filtering.
+#[cfg(all(
+    test,
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+async fn live_trigger_sqlstates_mariadb(pool: &Pool) -> Vec<String> {
+    let marker = "SIGNAL SQLSTATE '";
+    let bodies: Vec<String> = sqlx::query_scalar(
+        "SELECT ACTION_STATEMENT FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()",
+    )
+    .fetch_all(pool)
+    .await
+    .expect("read information_schema.TRIGGERS");
+
+    let mut out = Vec::new();
+    for body in &bodies {
+        let mut rest = body.as_str();
+        while let Some(idx) = rest.find(marker) {
+            let after = &rest[idx + marker.len()..];
+            let Some(end) = after.find('\'') else { break };
+            out.push(after[..end].to_string());
+            rest = &after[end..];
+        }
+    }
+    out
+}
+
+/// MariaDB direction 1 (`MDB-001`): every `SQLSTATE` a live trigger
+/// raises is one `known` recognises. The same shape as PostgreSQL's
+/// `every_errcode_is_known_postgres` above — no bracket to fail to
+/// find, since `live_trigger_sqlstates_mariadb` already extracts
+/// bare codes.
+#[cfg(all(
+    test,
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+fn every_sqlstate_is_known_mariadb(
+    codes: &[String],
+    known: &[(&str, peisear_i18n::MessageKey)],
+) -> Vec<String> {
+    codes
+        .iter()
+        .filter(|code| !known.iter().any(|(c, _)| c == code))
+        .map(|code| format!("a live trigger raises SQLSTATE '{code}', which nothing here knows"))
+        .collect()
+}
+
+/// MariaDB direction 2 (`MDB-001`): every code `known` carries
+/// appears in at least one live trigger's own body.
+#[cfg(all(
+    test,
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+fn every_known_sqlstate_appears_in_a_live_trigger_mariadb(
+    codes: &[String],
+    known: &[(&str, peisear_i18n::MessageKey)],
+) -> Vec<String> {
+    known
+        .iter()
+        .filter(|(code, _)| !codes.iter().any(|c| c == code))
+        .map(|(code, _)| {
+            format!("translate_trigger_error knows SQLSTATE '{code}', which no live trigger raises")
+        })
+        .collect()
+}
+
 /// `DIA-001`'s own tests, all of them against a real SQLite database
 /// -- gated here rather than per-test inside the file (`PG-003`),
 /// since every one of them is SQLite-specific and none would compile
@@ -983,3 +1474,15 @@ mod tests;
 /// module declaration.
 #[cfg(all(test, feature = "postgres", not(feature = "sqlite")))]
 mod postgres_tests;
+
+/// `MDB-001`'s own tests, against a real MariaDB database -- same
+/// reasoning as `postgres_tests` above: nothing in `tests.rs` or
+/// `postgres_tests.rs` is reachable under `mariadb`, so this is a
+/// third, separate file rather than a third `#[cfg]` scattered
+/// through either.
+#[cfg(all(
+    test,
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+mod mariadb_tests;

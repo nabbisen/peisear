@@ -172,7 +172,7 @@ pub async fn update_guarded(
         UPDATE projects
         SET name = ?, description = ?
         WHERE id = ? AND owner_id = ?
-          AND (? IS NULL OR {})
+          AND {}
         "#,
         crate::dialect::stale_guard(5)
     );
@@ -223,7 +223,7 @@ pub async fn delete_guarded(
         r#"
         DELETE FROM projects
         WHERE id = ? AND owner_id = ?
-          AND (? IS NULL OR {})
+          AND {}
         "#,
         crate::dialect::stale_guard(3)
     );

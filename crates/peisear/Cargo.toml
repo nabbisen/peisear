@@ -33,6 +33,7 @@ path = "src/main.rs"
 default = ["sqlite"]
 sqlite = ["peisear-storage/sqlite", "peisear-web/sqlite", "peisear-notify/sqlite"]
 postgres = ["peisear-storage/postgres", "peisear-web/postgres", "peisear-notify/postgres"]
+mariadb = ["peisear-storage/mariadb", "peisear-web/mariadb", "peisear-notify/mariadb"]
 
 [dependencies]
 peisear-core                = { workspace = true }

@@ -160,6 +160,33 @@ async fn oldest_assigned_stalled_days(pool: &Pool, user_id: &SubjectId) -> Stora
         WHERE i.assignee_id = $1
           AND i.status IN ('open', 'in_progress')
         "#;
+    // MariaDB's own body (`MDB-001`): `TIMESTAMPDIFF(SECOND, …)`,
+    // the same measured equivalent as `project_health.rs`/`issue_
+    // events.rs`'s own identically-shaped queries, with the
+    // identical `CAST(… AS DOUBLE)` requirement (confirmed directly
+    // that the division otherwise resolves to `DECIMAL`, which
+    // `sqlx` refuses to decode into `f64`).
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        SELECT MAX(
+            CAST(TIMESTAMPDIFF(SECOND,
+                COALESCE(
+                    (SELECT MAX(e.occurred_at)
+                     FROM issue_events e
+                     WHERE e.issue_id = i.id
+                       AND e.event_type = 'status_changed'),
+                    i.updated_at
+                ),
+                NOW()
+            ) / 86400.0 AS DOUBLE)
+        )
+        FROM issues i
+        WHERE i.assignee_id = ?
+          AND i.status IN ('open', 'in_progress')
+        "#;
     let row: Option<(Option<f64>,)> = sqlx::query_as(&crate::dialect::sql(QUERY))
         .bind(user_id.as_str())
         .fetch_optional(pool)
@@ -254,11 +281,57 @@ async fn estimation_drift_for_user(
           AND i.effort > 0
           AND i.updated_at >= now() + $2::interval
         "#;
-    let rows: Vec<(String, i64, String)> = sqlx::query_as(&crate::dialect::sql(QUERY))
-        .bind(user_id.as_str())
-        .bind(format!("-{} days", DRIFT_WINDOW_DAYS))
-        .fetch_all(pool)
-        .await?;
+    // MariaDB's own body (`MDB-001`): `NOW() - INTERVAL ? DAY`, bound
+    // as a plain day count -- same reasoning as every other relative-
+    // time window in this crate's own MariaDB bodies.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        SELECT
+            i.id,
+            i.effort,
+            COALESCE(
+                (SELECT MAX(e.occurred_at)
+                 FROM issue_events e
+                 WHERE e.issue_id = i.id
+                   AND e.event_type = 'status_changed'
+                   AND e.new_value = 'done'),
+                i.updated_at
+            ) AS closed_at
+        FROM issues i
+        WHERE i.assignee_id = ?
+          AND i.status = 'done'
+          AND i.effort IS NOT NULL
+          AND i.effort > 0
+          AND i.updated_at >= NOW() - INTERVAL ? DAY
+        "#;
+    // `closed_at` decoded as `chrono::NaiveDateTime`, not `String`
+    // (`MDB-001`) -- the same decode-type fix as `personal_metrics.rs
+    // ::active_estimation_skew` and `issue_events.rs::
+    // in_progress_seconds_for_issue`, for the identical reason:
+    // measured directly against a real MariaDB server that decoding
+    // a `DATETIME`-valued expression as `String` is a runtime decode
+    // error there, not a style preference that happened to also work
+    // on SQLite's own loose column typing.
+    #[cfg(any(feature = "sqlite", feature = "postgres"))]
+    let rows: Vec<(String, i64, chrono::NaiveDateTime)> =
+        sqlx::query_as(&crate::dialect::sql(QUERY))
+            .bind(user_id.as_str())
+            .bind(format!("-{} days", DRIFT_WINDOW_DAYS))
+            .fetch_all(pool)
+            .await?;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    let rows: Vec<(String, i64, chrono::NaiveDateTime)> =
+        sqlx::query_as(&crate::dialect::sql(QUERY))
+            .bind(user_id.as_str())
+            .bind(DRIFT_WINDOW_DAYS)
+            .fetch_all(pool)
+            .await?;
 
     if rows.is_empty() {
         return Ok(None);
@@ -270,7 +343,7 @@ async fn estimation_drift_for_user(
     let mut recent_values: Vec<f64> = Vec::new();
     let mut older_values: Vec<f64> = Vec::new();
 
-    for (issue_id, effort, closed_at_str) in rows {
+    for (issue_id, effort, closed_at) in rows {
         // Days-per-point from the event log; falls back to
         // calendar approximation for legacy issues.
         let dwell_seconds =
@@ -281,10 +354,6 @@ async fn estimation_drift_for_user(
         };
 
         // Bucket by closed_at.
-        let closed_at =
-            chrono::NaiveDateTime::parse_from_str(&closed_at_str, "%Y-%m-%d %H:%M:%S").ok();
-        let Some(closed_at) = closed_at else { continue };
-
         if closed_at >= cutoff {
             recent_values.push(dpp);
         } else {
@@ -395,9 +464,44 @@ async fn cognitive_switching_for_user(
         GROUP BY day
         ORDER BY day ASC
         "#;
+    // MariaDB's own body (`MDB-001`): `CAST(DATE(…) AS CHAR)`, the
+    // same move as PostgreSQL's own `::date::text` just above and
+    // for the identical reason -- `DATE(x)` alone decodes as `DATE`,
+    // not text; `sqlx` refused a bare `String` decode of it on a
+    // real server the same way it refuses one for a `DATETIME`
+    // column (the finding this round's own comments name at every
+    // other site that had the same shape). `NOW() - INTERVAL ? DAY`
+    // is the usual relative-time substitute, bound as a plain day
+    // count.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        SELECT
+            CAST(DATE(e.occurred_at) AS CHAR) AS day,
+            COUNT(*) AS switches_on_day
+        FROM issue_events e
+        WHERE e.actor_id = ?
+          AND e.event_type = 'status_changed'
+          AND e.new_value = 'in_progress'
+          AND e.occurred_at >= NOW() - INTERVAL ? DAY
+        GROUP BY day
+        ORDER BY day ASC
+        "#;
+    #[cfg(any(feature = "sqlite", feature = "postgres"))]
     let rows: Vec<(String, i64)> = sqlx::query_as(&crate::dialect::sql(QUERY))
         .bind(user_id.as_str())
         .bind(format!("-{} days", SWITCHING_WINDOW_DAYS))
+        .fetch_all(pool)
+        .await?;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    let rows: Vec<(String, i64)> = sqlx::query_as(&crate::dialect::sql(QUERY))
+        .bind(user_id.as_str())
+        .bind(SWITCHING_WINDOW_DAYS)
         .fetch_all(pool)
         .await?;
 

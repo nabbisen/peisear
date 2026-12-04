@@ -119,6 +119,29 @@ pub async fn days_since_last_status_change_per_in_flight_issue(
           AND i.status IN ('open', 'in_progress')
         GROUP BY i.id
         "#;
+    // MariaDB's own body (`MDB-001`): `TIMESTAMPDIFF(SECOND, …)`,
+    // the same measured equivalent `project_health.rs`'s own
+    // identically-shaped query uses, with the identical `CAST(… AS
+    // DOUBLE)` requirement -- confirmed directly that MariaDB's
+    // division resolves to `DECIMAL`, which `sqlx` refuses to decode
+    // into `f64` without it, the same class of defect PostgreSQL's
+    // own `::double precision` cast above exists to avoid.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        SELECT
+            i.id AS issue_id,
+            CAST(TIMESTAMPDIFF(SECOND, MAX(e.occurred_at), NOW()) / 86400.0 AS DOUBLE) AS days
+        FROM issues i
+        JOIN issue_events e
+            ON e.issue_id = i.id
+           AND e.event_type = 'status_changed'
+        WHERE i.project_id = ?
+          AND i.status IN ('open', 'in_progress')
+        GROUP BY i.id
+        "#;
     let rows: Vec<(String, f64)> = sqlx::query_as(&crate::dialect::sql(QUERY))
         .bind(project_id)
         .fetch_all(pool)
@@ -151,7 +174,18 @@ pub async fn in_progress_seconds_for_issue(
 ) -> StorageResult<Option<f64>> {
     // Pull the timeline plus the issue's current status, so we can
     // tell whether the last open in_progress window is still open.
-    let timeline: Vec<(String, String)> = sqlx::query_as(&crate::dialect::sql(
+    //
+    // **`occurred_at` decoded as `chrono::NaiveDateTime`, not
+    // `String`** (`MDB-001`): measured directly against a real
+    // MariaDB server that decoding a `DATETIME` column as `String`
+    // is a runtime decode error there, not a style preference — the
+    // same finding `personal_metrics.rs::active_estimation_skew`'s
+    // own comment names for the identical shape. Parsing a fixed
+    // `"%Y-%m-%d %H:%M:%S"` format out of a string this crate's own
+    // driver already parsed once, into a type that already carries
+    // the value, was only ever needed because the first decode threw
+    // the structure away.
+    let timeline: Vec<(String, chrono::NaiveDateTime)> = sqlx::query_as(&crate::dialect::sql(
         r#"
         SELECT new_value AS status, occurred_at
         FROM issue_events
@@ -180,11 +214,7 @@ pub async fn in_progress_seconds_for_issue(
     let mut window_start: Option<chrono::NaiveDateTime> = None;
 
     for (status, occurred_at) in &timeline {
-        let occurred_at =
-            chrono::NaiveDateTime::parse_from_str(occurred_at, "%Y-%m-%d %H:%M:%S").ok();
-        let Some(occurred_at) = occurred_at else {
-            continue;
-        };
+        let occurred_at = *occurred_at;
 
         if status == "in_progress" {
             // Opening a window. If one is already open (which would

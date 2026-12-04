@@ -281,23 +281,46 @@ async fn connect_opens_a_real_connection_against_a_real_postgresql_server() {
     assert_eq!(one, 1);
 }
 
-/// `is_a_postgres_url` is plain string parsing, compiled regardless of
-/// which backend feature is active -- unlike `connect`, it needs no
-/// real server and no feature gate to test. `PG-001` round 3: this is
-/// deliberately **not** symmetric with a `"looks like sqlite"` check
-/// -- `data/app.db` and the Windows-style path are exactly the
-/// shapes round 2's removed `url_scheme` misread as naming a scheme
-/// and rejected; this function must say `false` for both, not `true`
-/// for neither.
+/// `is_a_postgres_url` is plain string parsing, needing no real
+/// server to test -- **but it is not compiled under every feature**
+/// (`MDB-001`): a third backend means [`is_a_postgres_url`] now has
+/// no caller at all under a `mariadb`-only build, so its own
+/// definition is gated to the two features that do call it (the
+/// SQLite branch's deny-list check, the PostgreSQL branch's own
+/// allow-list check), and this test follows the same gate. `PG-001`
+/// round 3: this is deliberately **not** symmetric with a `"looks
+/// like sqlite"` check -- `data/app.db` and the Windows-style path
+/// are exactly the shapes round 2's removed `url_scheme` misread as
+/// naming a scheme and rejected; this function must say `false` for
+/// both, not `true` for neither.
+#[cfg(any(feature = "sqlite", feature = "postgres"))]
 #[test]
 fn is_a_postgres_url_names_only_postgresqls_own_two_schemes() {
     assert!(is_a_postgres_url("postgres://user@host/db"));
     assert!(is_a_postgres_url("postgresql://user@host/db"));
     assert!(!is_a_postgres_url("sqlite://data/app.db"));
     assert!(!is_a_postgres_url("sqlite::memory:"));
+    assert!(!is_a_postgres_url("mysql://user@host/db"));
     assert!(!is_a_postgres_url("data/app.db"));
     assert!(!is_a_postgres_url("C:\\peisear\\app.db"));
     assert!(!is_a_postgres_url("nonsense"));
+}
+
+/// `MDB-001`'s own mirror of the test just above, for
+/// [`is_a_mariadb_url`] -- gated to the two features that call it
+/// (the SQLite branch's deny-list check, the MariaDB branch's own
+/// allow-list check), the same reasoning as that test's own gate.
+#[cfg(any(feature = "sqlite", feature = "mariadb"))]
+#[test]
+fn is_a_mariadb_url_names_only_mariadbs_own_scheme() {
+    assert!(is_a_mariadb_url("mysql://user@host/db"));
+    assert!(!is_a_mariadb_url("postgres://user@host/db"));
+    assert!(!is_a_mariadb_url("postgresql://user@host/db"));
+    assert!(!is_a_mariadb_url("sqlite://data/app.db"));
+    assert!(!is_a_mariadb_url("sqlite::memory:"));
+    assert!(!is_a_mariadb_url("data/app.db"));
+    assert!(!is_a_mariadb_url("C:\\peisear\\app.db"));
+    assert!(!is_a_mariadb_url("nonsense"));
 }
 
 /// `PG-001` round 2's own finding: before the scheme check existed, a

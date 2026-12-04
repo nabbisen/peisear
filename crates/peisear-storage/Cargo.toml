@@ -31,3 +31,4 @@ uuid                        = { workspace = true }
 default = ["sqlite"]
 sqlite = ["sqlx/sqlite"]
 postgres = ["sqlx/postgres"]
+mariadb = ["sqlx/mysql"]

@@ -288,8 +288,15 @@ fn sql_is_identity_on_sqlite() {
 
 /// `PG-004` §3: SQLite's own [`stale_guard`] keeps the `julianday`
 /// wrapping that normalises `TEXT`-stored timestamps before comparing
-/// them.
+/// them. `COALESCE(?6, updated_at)` (`MDB-001`), not a bare `?6`: the
+/// call site no longer wraps this fragment in its own `(?6 IS NULL OR
+/// …)` -- see [`stale_guard`]'s own doc comment for why folding the
+/// null-check in here is required on every backend, not optional on
+/// this one.
 #[test]
 fn stale_guard_wraps_both_sides_in_julianday_on_sqlite() {
-    assert_eq!(stale_guard(6), "julianday(updated_at) = julianday(?6)");
+    assert_eq!(
+        stale_guard(6),
+        "julianday(updated_at) = julianday(COALESCE(?6, updated_at))"
+    );
 }

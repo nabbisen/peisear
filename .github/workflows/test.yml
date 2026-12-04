@@ -1402,6 +1402,56 @@ jobs:
           echo "restored row: $result"
           [ "$(echo "$result" | tr -d '[:space:]')" = "42" ] || { echo "::error::restored row did not read back 42"; exit 1; }
 
+  # `MDB-001`'s own minimal MariaDB job -- deliberately **not** this
+  # file's `test-postgres-connection` job: no install-walk, no
+  # backup/restore proof, no `peisear-web` 35-target conformance leg.
+  # This unit's own handoff bounds it to proving the two things a
+  # real server, and only a real server, can prove for this backend:
+  # the full `migrations-mariadb/` directory applies cleanly
+  # (`sqlx::migrate!`, inside `cargo test`'s own `--lib` run below),
+  # and the eleven trigger-rule assertions
+  # (`dialect::mariadb_tests::eleven_triggers_exist_in_this_schema`
+  # and its siblings) pass against that real, migrated schema.
+  # `mariadb:11` is the version this round's own empirical work
+  # measured everything against (`mdb001-probe`); no other version is
+  # pinned anywhere else in this project.
+  test-mariadb-connection:
+    name: peisear-storage (mariadb feature, real server)
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: mariadb
+          MARIADB_DATABASE: peisear_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: mysql://root:mariadb@localhost:3306/peisear_ci
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      # Same reasoning as `test-postgres-connection`'s own postgres-
+      # feature clippy step: the default-features `clippy` job never
+      # compiles this crate's `mariadb`-only bodies, so this is the
+      # only clippy invocation that does.
+      - run: "cargo clippy --workspace --all-targets --no-default-features --features mariadb -- -D warnings"
+      # The whole `--lib` suite, unfiltered -- same reasoning as
+      # `test-postgres-connection`'s own equivalent step: a name
+      # filter that matches nothing exits 0, so running everything is
+      # what actually proves the migrations applied and the eleven
+      # trigger rules hold, rather than proving that some chosen
+      # subset's names still exist.
+      - run: "cargo test -p peisear-storage --no-default-features --features mariadb --lib -- --test-threads=1"
+
   build:
     name: cargo build (release-lite)
     runs-on: ubuntu-latest

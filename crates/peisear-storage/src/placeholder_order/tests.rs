@@ -71,6 +71,9 @@ fn is_out_of_scope_excludes_dialect_rs_and_test_files() {
         "src/dialect/postgres_tests.rs"
     )));
     assert!(is_out_of_scope(std::path::Path::new(
+        "src/dialect/mariadb_tests.rs"
+    )));
+    assert!(is_out_of_scope(std::path::Path::new(
         "src/optimistic_lock_guards/tests.rs"
     )));
     assert!(!is_out_of_scope(std::path::Path::new("src/issues.rs")));

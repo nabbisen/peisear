@@ -32,6 +32,16 @@ async fn migrated_pool() -> (Pool, pool::TestDatabase) {
     (pool, test_database)
 }
 
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+async fn migrated_pool() -> (Pool, pool::TestDatabase) {
+    let test_database = pool::connect_isolated_test_database().await;
+    let pool = test_database.pool().clone();
+    (pool, test_database)
+}
+
 #[cfg(feature = "sqlite")]
 fn cleanup(path: &std::path::Path) {
     for ext in ["", "-wal", "-shm"] {
@@ -40,6 +50,12 @@ fn cleanup(path: &std::path::Path) {
 }
 
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+fn cleanup(_db: &pool::TestDatabase) {}
+
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
 fn cleanup(_db: &pool::TestDatabase) {}
 
 /// **Plant**: against the pre-`PWD-002` arithmetic

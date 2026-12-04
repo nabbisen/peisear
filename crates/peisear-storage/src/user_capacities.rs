@@ -528,7 +528,7 @@ pub async fn delete_guarded(
         r#"
         DELETE FROM user_capacities
         WHERE id = ? AND user_id = ?
-          AND (? IS NULL OR {})
+          AND {}
         "#,
         crate::dialect::stale_guard(3)
     );

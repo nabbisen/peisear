@@ -932,6 +932,11 @@ pub async fn project_workload(
     const TODAY: &str = "date('now')";
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
     const TODAY: &str = "CURRENT_DATE";
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const TODAY: &str = "CURRENT_DATE";
     sqlx::query_as::<_, (String, String, Option<i64>, Option<i64>, i64)>(&crate::dialect::sql(
         &format!(
             r#"
@@ -951,10 +956,10 @@ pub async fn project_workload(
                 WHEN i.status IN ('open', 'in_progress') THEN i.effort
                 ELSE NULL
             END), 0) AS BIGINT) AS in_flight_points,
-            COALESCE(SUM(CASE
+            CAST(COALESCE(SUM(CASE
                 WHEN i.status IN ('open', 'in_progress') THEN 1
                 ELSE 0
-            END), 0) AS in_flight_issues
+            END), 0) AS BIGINT) AS in_flight_issues
         FROM users u
         LEFT JOIN issues i ON i.assignee_id = u.id AND i.project_id = ?
         WHERE u.id IN (SELECT id FROM candidates)

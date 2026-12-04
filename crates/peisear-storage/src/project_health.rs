@@ -113,6 +113,41 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
         WHERE project_id = $1
           AND status IN ('open', 'in_progress')
         "#;
+    // MariaDB's own body (`MDB-001`): `TIMESTAMPDIFF(SECOND, …)` is
+    // the measured equivalent of `julianday`/`EXTRACT(EPOCH FROM …)`
+    // for this age-in-days computation (confirmed against a real
+    // server, same as `personal_metrics.rs`'s own identically-shaped
+    // queries) — **`CAST(… AS DOUBLE)` is required, not decorative**:
+    // `TIMESTAMPDIFF(...) / 86400.0` resolves to `DECIMAL` on a real
+    // server, which `sqlx`'s MySQL driver refuses to decode into
+    // `f64` without the explicit cast (`mismatched types; Rust type
+    // f64 ... is not compatible with SQL type DECIMAL`, confirmed
+    // directly) — the identical class of defect PostgreSQL's own
+    // `::double precision` cast exists to avoid, this comment's own
+    // opening paragraph already names.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const IN_FLIGHT_QUERY: &str = r#"
+        SELECT
+            id,
+            assignee_id,
+            CAST(TIMESTAMPDIFF(SECOND, created_at, NOW()) / 86400.0 AS DOUBLE) AS age_days,
+            CAST(TIMESTAMPDIFF(SECOND,
+                COALESCE(
+                    (SELECT MAX(e.occurred_at)
+                     FROM issue_events e
+                     WHERE e.issue_id = issues.id
+                       AND e.event_type = 'status_changed'),
+                    updated_at
+                ),
+                NOW()
+            ) / 86400.0 AS DOUBLE) AS staleness_days
+        FROM issues
+        WHERE project_id = ?
+          AND status IN ('open', 'in_progress')
+        "#;
     let in_flight_rows: Vec<(String, Option<String>, f64, f64)> =
         sqlx::query_as(&crate::dialect::sql(IN_FLIGHT_QUERY))
             .bind(project_id)
@@ -189,11 +224,39 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
               OR (status = 'done' AND updated_at >= now() + $3::interval)
           )
         "#;
+    // MariaDB's own body (`MDB-001`): `NOW() - INTERVAL ? DAY`,
+    // bound as a plain day count rather than a cast string -- same
+    // reasoning as `metrics_snapshots.rs::recent_for_project`'s own
+    // identically-shaped window.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const RECENT_ACTIVITY_QUERY: &str = r#"
+        SELECT id FROM issues
+        WHERE project_id = ?
+          AND (
+              created_at >= NOW() - INTERVAL ? DAY
+              OR (status = 'done' AND updated_at >= NOW() - INTERVAL ? DAY)
+          )
+        "#;
+    #[cfg(any(feature = "sqlite", feature = "postgres"))]
     let recent_activity_issue_ids: Vec<String> =
         sqlx::query_scalar(&crate::dialect::sql(RECENT_ACTIVITY_QUERY))
             .bind(project_id)
             .bind(format!("-{} days", ACTIVITY_WINDOW_DAYS))
             .bind(format!("-{} days", ACTIVITY_WINDOW_DAYS))
+            .fetch_all(pool)
+            .await?;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    let recent_activity_issue_ids: Vec<String> =
+        sqlx::query_scalar(&crate::dialect::sql(RECENT_ACTIVITY_QUERY))
+            .bind(project_id)
+            .bind(ACTIVITY_WINDOW_DAYS)
+            .bind(ACTIVITY_WINDOW_DAYS)
             .fetch_all(pool)
             .await?;
     let recent_activity_count = recent_activity_issue_ids.len() as i64;
@@ -265,6 +328,52 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
     // `effective_limit` by name) changes what the query asks the
     // database, which `DIA-005` §7 reserves for a report, not a step
     // taken here.
+    // `MDB-001` `§8b`: settled by the architect as its own per-backend
+    // query text, not a restructuring of the pair above -- MariaDB
+    // rejects the shared shape for a third, independent reason past
+    // the two this comment already names (reused marks, mixed bare/
+    // numbered forms): `u.wip_limit` in the `HAVING` clause itself,
+    // `ERROR 1054 (42S22): Unknown column 'u.wip_limit' in 'HAVING'`,
+    // confirmed directly against a real server. SQLite and
+    // PostgreSQL both resolve it as functionally dependent on the
+    // grouped `u.id` (its own primary key); MariaDB's `HAVING` does
+    // not extend that resolution to a plain column reference at all,
+    // only to the `SELECT` list's own output names.
+    //
+    // Restructured as an outer `WHERE` against the inner query's own
+    // output columns by name (`current_wip`, `effective_limit`) --
+    // the exact move this file's own comment above named as the
+    // general fix and declined to take for the shared pair, free to
+    // take here since this is an independent query text, not an edit
+    // to theirs. Verified directly against a real server with
+    // representative data (a user at six `in_progress` issues against
+    // the default limit of five counted; a second user at exactly
+    // five did not), including that the derived table needs no alias
+    // of its own name, same as the shared pair's own unaliased
+    // `FROM (…)` -- `project_health.rs`'s own earlier observation
+    // about that point, confirmed to hold for MariaDB too, not only
+    // PostgreSQL.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const WIP_VIOLATORS_QUERY: &str = r#"
+        SELECT COUNT(*) FROM (
+            SELECT
+                u.id AS uid,
+                COALESCE(u.wip_limit, p.wip_limit_default, ?) AS effective_limit,
+                SUM(CASE WHEN i.status = 'in_progress' THEN 1 ELSE 0 END)
+                    AS current_wip
+            FROM users u
+            JOIN projects p ON p.id = ?
+            LEFT JOIN issues i
+                ON i.assignee_id = u.id
+               AND i.project_id = ?
+            GROUP BY u.id, effective_limit
+        ) AS wv
+        WHERE current_wip > effective_limit
+        "#;
+    #[cfg(any(feature = "sqlite", feature = "postgres"))]
     let wip_violators: i64 = sqlx::query_scalar(&crate::dialect::sql(
         r#"
         SELECT COUNT(*)
@@ -290,6 +399,16 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
     .bind(peisear_core::personal_metrics::DEFAULT_WIP_LIMIT)
     .fetch_one(pool)
     .await?;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    let wip_violators: i64 = sqlx::query_scalar(&crate::dialect::sql(WIP_VIOLATORS_QUERY))
+        .bind(peisear_core::personal_metrics::DEFAULT_WIP_LIMIT)
+        .bind(project_id)
+        .bind(project_id)
+        .fetch_one(pool)
+        .await?;
 
     Ok(ProjectHealthRaw {
         total_issues,

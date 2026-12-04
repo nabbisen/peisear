@@ -1,0 +1,14 @@
+-- 0017_updated_at_single_authority.sql (MariaDB port, MDB-001)
+-- Rationale: see migrations/0017_updated_at_single_authority.sql.
+--
+-- **Entirely trigger content, entirely omitted**, the same move
+-- `PG-002` made. The SQLite original creates three bump triggers
+-- (`issues_updated_at`, `projects_updated_at`,
+-- `user_view_states_updated_at`) and nothing else -- no column, no
+-- index, no data. All three land in `migrations-mariadb/0021_…`,
+-- alongside `0014`'s four, since MariaDB never had a whole-second
+-- defect to fix in a second step (`0014`'s own porting note carries
+-- the full reasoning). This file stays a permanent placeholder so
+-- the three migration sets keep the same version numbers
+-- (`migration_drift.rs`'s own bound) -- it has nothing to apply and
+-- applies cleanly for exactly that reason.

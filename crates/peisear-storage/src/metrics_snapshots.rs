@@ -171,10 +171,43 @@ pub async fn recent_for_project(
           AND captured_at >= now() + $3::interval
         ORDER BY captured_at ASC, rowid ASC
         "#;
+    // MariaDB has no equivalent of casting a bound text ("-7 days")
+    // to an interval type (`MDB-001`); `NOW() - INTERVAL ? DAY`
+    // takes the bound value as a plain integer day count instead,
+    // confirmed directly as a prepared statement against a real
+    // server.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        SELECT
+            total_issues, done_issues, oldest_in_flight_age_days,
+            recent_activity_count, in_flight_issues,
+            top_assignee_in_flight_issues, long_stale_in_flight_issues,
+            wip_violators, active_assignees,
+            score_value, captured_at
+        FROM metrics_snapshots
+        WHERE project_id = ?
+          AND captured_at <= NOW() - INTERVAL ? DAY
+          AND captured_at >= NOW() - INTERVAL ? DAY
+        ORDER BY captured_at ASC, rowid ASC
+        "#;
+    #[cfg(any(feature = "sqlite", feature = "postgres"))]
     let rows = sqlx::query_as::<_, SnapshotRow>(&crate::dialect::sql(QUERY))
         .bind(project_id)
         .bind(format!("-{} days", min_days_ago))
         .bind(format!("-{} days", max_days_ago))
+        .fetch_all(pool)
+        .await?;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    let rows = sqlx::query_as::<_, SnapshotRow>(&crate::dialect::sql(QUERY))
+        .bind(project_id)
+        .bind(min_days_ago)
+        .bind(max_days_ago)
         .fetch_all(pool)
         .await?;
 

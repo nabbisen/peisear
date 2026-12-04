@@ -79,6 +79,18 @@ async fn migrated_pool() -> (Pool, pool::TestDatabase) {
     (pool, test_database)
 }
 
+/// MariaDB's own body of [`migrated_pool`] (above) -- same
+/// database-per-test mechanism as the PostgreSQL body just above.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+async fn migrated_pool() -> (Pool, pool::TestDatabase) {
+    let test_database = pool::connect_isolated_test_database().await;
+    let pool = test_database.pool().clone();
+    (pool, test_database)
+}
+
 /// The SQLite half of this file's own cleanup: removes the temp file
 /// [`migrated_pool`] created, plus its WAL/SHM siblings.
 #[cfg(feature = "sqlite")]
@@ -93,6 +105,14 @@ fn cleanup(path: &std::path::Path) {
 /// own `Drop`, which runs when the test function's `_db` local
 /// finally goes out of scope, not at this call.
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+fn cleanup(_db: &pool::TestDatabase) {}
+
+/// A no-op on MariaDB, for the identical reason as the PostgreSQL
+/// body just above.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
 fn cleanup(_db: &pool::TestDatabase) {}
 
 /// A real `RequesterId` — obtainable only from [`verify`], so a test that

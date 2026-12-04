@@ -152,9 +152,36 @@ pub async fn recent_for_user(
           AND captured_at >= now() + $2::interval
         ORDER BY captured_at ASC, rowid ASC
         "#;
+    // MariaDB's own body (`MDB-001`): `NOW() - INTERVAL ? DAY`,
+    // bound as a plain day count -- same reasoning as every other
+    // relative-time window in this crate's own MariaDB bodies.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        SELECT
+            user_id, current_wip, in_flight_points, capacity_points,
+            over_capacity, effective_wip_limit, over_wip_limit,
+            captured_at
+        FROM user_metrics_snapshots
+        WHERE user_id = ?
+          AND captured_at >= NOW() - INTERVAL ? DAY
+        ORDER BY captured_at ASC, rowid ASC
+        "#;
+    #[cfg(any(feature = "sqlite", feature = "postgres"))]
     let rows = sqlx::query_as::<_, UserSnapshotRow>(&crate::dialect::sql(QUERY))
         .bind(user_id.as_str())
         .bind(format!("-{} days", window_days))
+        .fetch_all(pool)
+        .await?;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    let rows = sqlx::query_as::<_, UserSnapshotRow>(&crate::dialect::sql(QUERY))
+        .bind(user_id.as_str())
+        .bind(window_days)
         .fetch_all(pool)
         .await?;
 

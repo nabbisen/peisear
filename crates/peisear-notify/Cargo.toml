@@ -18,6 +18,7 @@ repository.workspace    = true
 default = ["sqlite"]
 sqlite = ["peisear-storage/sqlite"]
 postgres = ["peisear-storage/postgres"]
+mariadb = ["peisear-storage/mariadb"]
 
 [dependencies]
 peisear-core                = { workspace = true }

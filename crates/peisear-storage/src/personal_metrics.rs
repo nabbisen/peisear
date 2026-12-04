@@ -86,14 +86,74 @@ async fn active_estimation_skew(
           {project_clause}
         "#
     );
+    // MariaDB's own body (`MDB-001`): `NOW() - INTERVAL ? DAY`,
+    // bound as a plain day count below rather than a cast string --
+    // same reasoning as every other relative-time window in this
+    // crate's own MariaDB bodies.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    let sql = format!(
+        r#"
+        SELECT id, effort, created_at, updated_at
+        FROM issues
+        WHERE assignee_id = ?
+          AND status = 'done'
+          AND effort IS NOT NULL
+          AND effort > 0
+          AND updated_at >= NOW() - INTERVAL ? DAY
+          {project_clause}
+        "#
+    );
     let sql = crate::dialect::sql(&sql);
-    let mut q = sqlx::query_as::<_, (String, i64, String, String)>(&sql)
-        .bind(user_id.as_str())
-        .bind(format!("-{} days", window_days));
+    // `MDB-001`: decoded as `DateTime<Utc>`, not the `String` this
+    // used to be -- measured directly against a real MariaDB server
+    // that decoding a `DATETIME` column as `String` is a runtime
+    // decode error there (`sqlx`'s MySQL driver reports "mismatched
+    // types"), not merely a style preference. Every other row-struct
+    // in this crate already decodes `created_at`/`updated_at` as a
+    // `chrono` type (`IssueRow`, `ProjectRow`, and the rest) — this
+    // ad hoc tuple was the one place that didn't, which SQLite's own
+    // loose column typing let pass unnoticed. `calendar_time_days`
+    // below is adjusted to take the structured type directly rather
+    // than re-parsing a string this crate no longer produces here.
+    #[cfg(any(feature = "sqlite", feature = "postgres"))]
+    let mut q = sqlx::query_as::<
+        _,
+        (
+            String,
+            i64,
+            chrono::DateTime<chrono::Utc>,
+            chrono::DateTime<chrono::Utc>,
+        ),
+    >(&sql)
+    .bind(user_id.as_str())
+    .bind(format!("-{} days", window_days));
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    let mut q = sqlx::query_as::<
+        _,
+        (
+            String,
+            i64,
+            chrono::DateTime<chrono::Utc>,
+            chrono::DateTime<chrono::Utc>,
+        ),
+    >(&sql)
+    .bind(user_id.as_str())
+    .bind(window_days);
     if let Some(p) = project_filter {
         q = q.bind(p);
     }
-    let rows: Vec<(String, i64, String, String)> = q.fetch_all(pool).await?;
+    let rows: Vec<(
+        String,
+        i64,
+        chrono::DateTime<chrono::Utc>,
+        chrono::DateTime<chrono::Utc>,
+    )> = q.fetch_all(pool).await?;
 
     if rows.is_empty() {
         return Ok(None);
@@ -115,7 +175,7 @@ async fn active_estimation_skew(
             // matches the 0.7.0 semantics exactly, so legacy
             // issues continue to contribute the same number to
             // the average.
-            _ => calendar_time_days(&created_at, &updated_at).unwrap_or(0.0),
+            _ => calendar_time_days(created_at, updated_at).unwrap_or(0.0),
         };
 
         if days > 0.0 {
@@ -130,13 +190,25 @@ async fn active_estimation_skew(
     Ok(Some(total_days_per_point / count as f64))
 }
 
-/// Calendar time between created_at and updated_at, in days.
-/// Returns `None` if the strings can't be parsed.
-fn calendar_time_days(created_at: &str, updated_at: &str) -> Option<f64> {
-    let parse = |s: &str| chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S").ok();
-    let start = parse(created_at)?;
-    let end = parse(updated_at)?;
-    let secs = (end - start).num_seconds().max(0) as f64;
+/// Calendar time between `created_at` and `updated_at`, in days.
+///
+/// **Takes the structured type directly, not a string to parse**
+/// (`MDB-001`) — the caller used to decode both columns as `String`
+/// and hand them here to parse with a fixed `"%Y-%m-%d %H:%M:%S"`
+/// format, which happened to match SQLite's own default rendering
+/// closely enough to work there, undetectably wrong on a backend
+/// whose driver decodes the column as a real timestamp type instead
+/// (measured directly against MariaDB: decoding its `DATETIME`
+/// column as `String` is a runtime decode error, not merely a
+/// format mismatch). Every row this crate's own `FromRow` structs
+/// read already carries `created_at`/`updated_at` as
+/// `chrono::DateTime<chrono::Utc>` — this function now does the
+/// same, so there is nothing left to parse or to get wrong.
+fn calendar_time_days(
+    created_at: chrono::DateTime<chrono::Utc>,
+    updated_at: chrono::DateTime<chrono::Utc>,
+) -> Option<f64> {
+    let secs = (updated_at - created_at).num_seconds().max(0) as f64;
     Some(secs / 86_400.0)
 }
 
@@ -267,12 +339,74 @@ pub async fn for_user_in_project(
         FROM issues
         WHERE assignee_id = $3 AND project_id = $4
         "#;
+    // MariaDB's own body (`MDB-001`): `NOW() - INTERVAL ? DAY` takes
+    // a plain day count rather than casting a bound "-N days"
+    // string, and `TIMESTAMPDIFF(SECOND, …)` is the measured
+    // equivalent of `julianday('now') - julianday(…)`/`EXTRACT(EPOCH
+    // FROM …)` for this comparison -- confirmed directly against a
+    // real server. `BIGINT` -> `SIGNED` is handled by [`crate::
+    // dialect::sql`] itself, not repeated here.
+    //
+    // `current_wip`/`recent_done_count`/`long_stale_count`'s own
+    // `CAST(… AS BIGINT)` (`MDB-001`, found against a real server,
+    // not assumed from `in_flight_points`'s own cast just below):
+    // MariaDB's `SUM()` of an all-integer `CASE` expression resolves
+    // to `DECIMAL` regardless of operand type, unlike PostgreSQL
+    // (where `SUM(integer)` is `bigint` natively, and only
+    // `in_flight_points`'s own `SUM(effort)` -- a `bigint` column
+    // there -- needs the cast) or SQLite (loose typing throughout).
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const WIP_QUERY: &str = r#"
+        SELECT
+            CAST(SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS BIGINT)
+                AS current_wip,
+            CAST(SUM(CASE
+                WHEN status IN ('open', 'in_progress') THEN effort
+                ELSE NULL
+            END) AS BIGINT) AS in_flight_points,
+            CAST(SUM(CASE
+                WHEN status = 'done' AND updated_at >= NOW() - INTERVAL ? DAY
+                THEN 1 ELSE 0
+            END) AS BIGINT) AS recent_done_count,
+            CAST(SUM(CASE
+                WHEN status IN ('open', 'in_progress')
+                  AND TIMESTAMPDIFF(SECOND,
+                      COALESCE(
+                          (SELECT MAX(e.occurred_at)
+                           FROM issue_events e
+                           WHERE e.issue_id = issues.id
+                             AND e.event_type = 'status_changed'),
+                          updated_at
+                      ),
+                      NOW()
+                  ) / 86400.0 >= ?
+                THEN 1 ELSE 0
+            END) AS BIGINT) AS long_stale_count
+        FROM issues
+        WHERE assignee_id = ? AND project_id = ?
+        "#;
     // `SUP-002`: see the identically-shaped query's own comment in
     // [`for_user_global`] above -- `SUM` over zero matching rows is
     // `NULL` on every backend, not only PostgreSQL.
+    #[cfg(any(feature = "sqlite", feature = "postgres"))]
     let row: (Option<i64>, Option<i64>, Option<i64>, Option<i64>) =
         sqlx::query_as(&crate::dialect::sql(WIP_QUERY))
             .bind(format!("-{} days", PERSONAL_ACTIVITY_WINDOW_DAYS))
+            .bind(PERSONAL_ACTIVITY_WINDOW_DAYS)
+            .bind(user_id.as_str())
+            .bind(project_id)
+            .fetch_one(pool)
+            .await?;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    let row: (Option<i64>, Option<i64>, Option<i64>, Option<i64>) =
+        sqlx::query_as(&crate::dialect::sql(WIP_QUERY))
+            .bind(PERSONAL_ACTIVITY_WINDOW_DAYS)
             .bind(PERSONAL_ACTIVITY_WINDOW_DAYS)
             .bind(user_id.as_str())
             .bind(project_id)
@@ -415,6 +549,43 @@ pub async fn for_user_global(
         FROM issues
         WHERE assignee_id = $3
         "#;
+    // MariaDB's own body (`MDB-001`) -- same reasoning as
+    // [`for_user_in_project`]'s own identically-shaped query above.
+    // Same `CAST(… AS BIGINT)` reasoning as
+    // [`for_user_in_project`]'s own identically-shaped query above.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const WIP_QUERY: &str = r#"
+        SELECT
+            CAST(SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS BIGINT)
+                AS current_wip,
+            CAST(SUM(CASE
+                WHEN status IN ('open', 'in_progress') THEN effort
+                ELSE NULL
+            END) AS BIGINT) AS in_flight_points,
+            CAST(SUM(CASE
+                WHEN status = 'done' AND updated_at >= NOW() - INTERVAL ? DAY
+                THEN 1 ELSE 0
+            END) AS BIGINT) AS recent_done_count,
+            CAST(SUM(CASE
+                WHEN status IN ('open', 'in_progress')
+                  AND TIMESTAMPDIFF(SECOND,
+                      COALESCE(
+                          (SELECT MAX(e.occurred_at)
+                           FROM issue_events e
+                           WHERE e.issue_id = issues.id
+                             AND e.event_type = 'status_changed'),
+                          updated_at
+                      ),
+                      NOW()
+                  ) / 86400.0 >= ?
+                THEN 1 ELSE 0
+            END) AS BIGINT) AS long_stale_count
+        FROM issues
+        WHERE assignee_id = ?
+        "#;
     // `SUP-002`: all four columns are `SUM(...)` over `issues` rows
     // scoped to this user, and `SUM` over zero matching rows is SQL
     // `NULL` on every backend -- a user with no in-progress, no
@@ -437,9 +608,21 @@ pub async fn for_user_global(
     // "cannot cast type bigint to interval" -- PostgreSQL infers one
     // type per parameter number from every place it is used, and a
     // `bigint` use and an `interval`-cast use cannot share one.
+    #[cfg(any(feature = "sqlite", feature = "postgres"))]
     let row: (Option<i64>, Option<i64>, Option<i64>, Option<i64>) =
         sqlx::query_as(&crate::dialect::sql(WIP_QUERY))
             .bind(format!("-{} days", PERSONAL_ACTIVITY_WINDOW_DAYS))
+            .bind(PERSONAL_ACTIVITY_WINDOW_DAYS)
+            .bind(user_id.as_str())
+            .fetch_one(pool)
+            .await?;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    let row: (Option<i64>, Option<i64>, Option<i64>, Option<i64>) =
+        sqlx::query_as(&crate::dialect::sql(WIP_QUERY))
+            .bind(PERSONAL_ACTIVITY_WINDOW_DAYS)
             .bind(PERSONAL_ACTIVITY_WINDOW_DAYS)
             .bind(user_id.as_str())
             .fetch_one(pool)
