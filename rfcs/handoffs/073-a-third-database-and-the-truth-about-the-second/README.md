@@ -23,8 +23,11 @@ the owner's and has not been asked for.**
 
 ---
 
-> **✓ All four entry criteria are met. All units may start** — the three
-> opened at acceptance, and `DIA-005`, opened on 2026-12-04 mid-series.
+> **✓ Series `073` is closed.** All five units are accepted and closed — the
+> three opened at acceptance, `DIA-005` (2026-12-04) and `DOC-009`
+> (2026-12-05), both opened mid-series. **Nothing is outstanding against any
+> unit, and no further round is expected of the dev team for this series.**
+> All four entry criteria were met before any unit started.
 > Criterion 1: `RFC 028` is in `rfcs/accepted/` — the path is named at the top
 > of this file, which is the form the criterion's own machine check will read
 > once that check is written. Criterion 2: the RFC's questions are **resolved
@@ -157,18 +160,19 @@ assumed:
 | `DOC-008` | [the front door tells the truth](./DOC-008-the-front-door-tells-the-truth.md) | `README.md`'s PostgreSQL paragraph corrected to the measured status and made to **point rather than repeat**, per the convention the ROADMAP's `### PostgreSQL backend` section already states; every non-historical document swept for support-status assertions, `changelog/` and `docs/specification/history/` left dated. **Independent of the other two and ships regardless** | **Closed** — 1 round |
 | `SUP-005` | [the guard that fails today](./SUP-005-the-guard-that-fails-today.md) | A scan rule that fails on the current `README.md`: no non-historical document may deny a configuration's support while the register says `Implemented`. **The plant is the tree as it stands**, which is the easiest red state this project has had. Must run red **before** `DOC-008` lands, or ordered after it with the red state captured | **Closed** — 4 rounds |
 | `DIA-005` | [one order for every placeholder](./DIA-005-one-order-for-every-placeholder.md) | **Added 2026-12-04, from `MDB-001`'s own finding.** Every production query renumbered so its placeholders read strictly left to right `1, 2, 3, …` with no repeats and its `.bind()` calls in that order — 26 sites in 9 files. MariaDB has no placeholder numbering, so the naive digit-strip would bind the wrong value to the wrong column at 16 of them **silently**. Carries a guard so the 27th cannot happen, and a per-site discriminating test, because the risk is to **SQLite and PostgreSQL**, which ship today | **Closed** — 2 rounds |
-| `MDB-001` | [MariaDB schema and implementation](./MDB-001-mariadb-schema-and-implementation.md) | The `mariadb` feature with its `compile_error!` guard, a third implementation of the 6 interface items, the migration set for 16 tables with `VARCHAR` keys, the 11 trigger rules carrying `PE001`–`PE005` through `SIGNAL SQLSTATE`, and the single `RETURNING` site restructured so no backend depends on it | **Accepted** — the one documentation item it closed on is now `DOC-009` `§1`, where it belongs: the gap was the architect's specification, not this unit's work |
-| `DOC-009` | [two comments that misdescribe themselves](./DOC-009-two-comments-that-misdescribe-themselves.md) | **Added 2026-12-04, after `MDB-001` was accepted.** Two doc comments asserting something false about themselves: `placeholder_order.rs` does not say that it cannot see a generated placeholder (the architect's own specification gap), and `spec_scan.rs` — the module whose job is catching stale numbers — carries `168` entries and `eleven` A11Y entries where the register holds **174** and **12**. Documentation only. | **Open** |
+| `MDB-001` | [MariaDB schema and implementation](./MDB-001-mariadb-schema-and-implementation.md) | The `mariadb` feature with its `compile_error!` guard, a third implementation of the 6 interface items, the migration set for 16 tables with `VARCHAR` keys, the 11 trigger rules carrying `PE001`–`PE005` through `SIGNAL SQLSTATE`, and the single `RETURNING` site restructured so no backend depends on it | **Closed** — **one implementation review round**, preceded by a scope decision on the placeholder hazard this unit found and reported *before* writing any MariaDB code (that finding became `DIA-005`). The one documentation item it was accepted closing on landed as `DOC-009` `§1`; the gap was the architect's specification, not this unit's work |
+| `DOC-009` | [two comments that misdescribe themselves](./DOC-009-two-comments-that-misdescribe-themselves.md) | **Added 2026-12-04, after `MDB-001` was accepted.** Two doc comments asserting something false about themselves: `placeholder_order.rs` does not say that it cannot see a generated placeholder (the architect's own specification gap), and `spec_scan.rs` — the module whose job is catching stale numbers — carries `168` entries and `eleven` A11Y entries where the register holds **174** and **12**. Documentation only. | **Closed** — 1 round, accepted 2026-12-05. Both doc comments corrected; the population question in its `§2` was answered **and the answer corrected the architect's framing of it** — the entry-count guarantee is real and maintained in `spec_scan::tests::requirement_entries_is_174_on_the_real_tree`, and the old doc comment had misdescribed *where it lives*, not whether it exists |
 
 **Order**: `DOC-008` and `SUP-005` are closed — `SUP-005` saw its red
 state before `DOC-008` landed, as required. **`DIA-005` lands before
 `MDB-001`**: it changes production queries on the two backends that ship
 today, while `MDB-001` is additive, and the two must be separately
-reviewable and separately revertable. **`DOC-009` is last and depends on
-nothing** — it was opened after the other four closed, and `0.75.0`'s own
-candidate waits on it rather than cutting around it, because `MDB-001` was
-accepted on the understanding that this series closes when the guard's
-boundary is written down. One commit per unit, per exit criterion 1.
+reviewable and separately revertable. **`DOC-009` was last and depended on
+nothing** — opened after the other four closed, and the `0.75.0` candidate
+**held its own criterion 7 for it** rather than cutting around it, because
+`MDB-001` was accepted on the understanding that this series closes when the
+guard's boundary is written down. **That hold was released on 2026-12-05 when
+`DOC-009` was accepted.** One commit per unit, per exit criterion 1.
 
 **What this series does not contain**, each recorded in `RFC 028` `§6` with
 its reason: runtime backend selection (reverses `RFC 026` `§6`, and is the one
