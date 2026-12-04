@@ -1503,7 +1503,7 @@ const NEGATIVE_SUPPORT_PHRASES: &[&str] = &[
 
 /// True if `line` (already trimmed) opens a `**FR-...**`/`**NFR-...**`
 /// entry -- used here only as a *boundary*, the same way
-/// `spec_scan::entry_marker` is, so [`backend_support_statuses`] below
+/// `spec_scan::entry_marker` is, so [`backend_register_entries`] below
 /// knows where one entry's body ends and stops reading `*Status*:`
 /// lines that belong to the next one. Deliberately not a re-export of
 /// `spec_scan`'s own (private) `entry_marker`: that function also
@@ -1647,7 +1647,11 @@ fn backend_register_entries(requirements_md: &str) -> Vec<(String, String, Optio
 }
 
 /// [`backend_register_entries`], with the id dropped -- the shape
-/// [`backend_support_denials`] and its own tests actually need.
+/// this rule's own `backend_support_statuses_reads_the_governing_last_status_line_not_the_first`
+/// test asserts against, which has no id of its own to check.
+/// [`backend_support_denials`] reads [`backend_register_entries`]
+/// directly since `SUP-005` round 3's review (`§3`): it needs the id,
+/// to name the entry in its own violation message.
 fn backend_support_statuses(requirements_md: &str) -> Vec<(String, Option<String>)> {
     backend_register_entries(requirements_md)
         .into_iter()
@@ -1893,9 +1897,17 @@ fn find_sentence_terminator(text: &str, from: usize) -> Option<usize> {
 /// on the byte window rather than `&str` slicing, so a cut that lands
 /// inside a multi-byte character (an em dash, say) never panics -- it
 /// only ever widens what the window shows, never what it hides.
+///
+/// **Names the entry's own id in the violation message** (`SUP-005`
+/// round 3's review, `§3`): `requirement_entry_id` was computed since
+/// round 2 for a test's own id-matching and never read by production
+/// code, which is the residue that finding named. Reading it here
+/// instead of saying "the register" tells the reader which one of
+/// `requirements.md`'s entries to go read, out of however many the
+/// register names.
 fn backend_support_denials(requirements_md: &str, docs: &[(String, String)]) -> Vec<String> {
     let mut out = Vec::new();
-    for (backend, status) in backend_support_statuses(requirements_md) {
+    for (id, backend, status) in backend_register_entries(requirements_md) {
         if status.as_deref() != Some("Implemented") {
             continue;
         }
@@ -1920,7 +1932,7 @@ fn backend_support_denials(requirements_md: &str, docs: &[(String, String)]) -> 
                 }
                 out.push(format!(
                     "rule 10: {path} denies {backend}'s support (\"{phrase}\") with no version \
-                     named, while the register's governing status for it reads Implemented"
+                     named, while {id}'s governing status for it reads Implemented"
                 ));
             }
         }
