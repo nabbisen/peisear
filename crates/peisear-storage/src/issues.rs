@@ -835,10 +835,12 @@ pub async fn delete_guarded(
 /// fit with this fix's scope. The runtime-checked `query_as::<_,
 /// T>()` form every other query in this file uses is preserved.
 ///
-/// `?1` is the project id, bound once and reused — this project's
-/// existing convention for repeated positional SQLite params (see
-/// `projects::list_for_user`'s `?1` reused three times with one
-/// `.bind()`).
+/// The bare `?` is the project id. This CTE text is embedded once
+/// into each of its two callers' own query, so each caller supplies
+/// its own single `.bind(project_id)` for it — `DIA-005` `§6` ended
+/// the numbered-and-reused convention this comment once described;
+/// a mark is never shared across distinct occurrences anymore, here
+/// or anywhere else in this crate.
 ///
 /// `viewer` is excluded in the `LEFT JOIN`'s `ON` clause, not a
 /// `WHERE` filter: a `WHERE tm.role IN (...)` would still be

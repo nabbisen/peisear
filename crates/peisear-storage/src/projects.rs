@@ -42,8 +42,8 @@ pub async fn list_for_user(pool: &Pool, user_id: &str) -> StorageResult<Vec<Proj
     //
     // `SUP-002`: no `DISTINCT` -- `team_memberships`'s own
     // `PRIMARY KEY (team_id, user_id)` means the join below matches
-    // at most one row per `p.team_id` for a fixed `?1`, so this can
-    // never duplicate a project row; `DISTINCT` was never load-bearing,
+    // at most one row per `p.team_id` for a fixed `user_id`, so this
+    // can never duplicate a project row; `DISTINCT` was never load-bearing,
     // only incompatible with the `ORDER BY` below once `rowid` became
     // a real column rather than SQLite's implicit one (`0023`) --
     // PostgreSQL requires every `SELECT DISTINCT`'s own `ORDER BY`
@@ -191,7 +191,7 @@ pub async fn update_guarded(
     Ok(Guarded::Written(()))
 }
 
-/// `WHERE owner_id = ?2` is the authorisation, not a defensive extra:
+/// `WHERE owner_id = ?` is the authorisation, not a defensive extra:
 /// a caller who names a project id they don't own affects zero rows,
 /// and `rows_affected() == 0 → NotFound` turns that into "no such
 /// project for you" — the concealment behaviour external design §9

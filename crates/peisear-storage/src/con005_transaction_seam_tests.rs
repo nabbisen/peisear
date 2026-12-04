@@ -21,7 +21,7 @@
 //! guarantee they exist for. Revert `dialect::for_update()` to `""`
 //! and `issues::update_guarded`'s lead `SELECT` stops blocking --  but
 //! the function then reaches its own trailing `UPDATE issues SET …
-//! WHERE id = ?1 AND project_id = ?2`, which still takes the row lock
+//! WHERE id = ? AND project_id = ?`, which still takes the row lock
 //! the holder in `issues_update_guarded_waits_for_a_concurrent_
 //! holder_of_the_same_row` is holding regardless, so that test's own
 //! `!waiter.is_finished()` keeps passing even with the mechanism gone.
@@ -474,8 +474,8 @@ async fn issues_update_status_guarded_waits_for_a_concurrent_holder_of_its_sprin
 /// **Without `for_update()`**: neither callers' `SELECT` queues on
 /// anything (a plain `SELECT` never waits on another transaction's row
 /// lock), so both read `t0` immediately, both pass `stamp_matches`,
-/// and both reach `UPDATE issues SET … WHERE id = ?1 AND project_id =
-/// ?2` -- whose `WHERE` carries no stamp of its own. Both `UPDATE`s do
+/// and both reach `UPDATE issues SET … WHERE id = ? AND project_id =
+/// ?` -- whose `WHERE` carries no stamp of its own. Both `UPDATE`s do
 /// still queue on the holder (an `UPDATE` always needs the row lock),
 /// but by then the stamp comparison that matters has already
 /// happened, on stale data, for both. Once the holder releases,
