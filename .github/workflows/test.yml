@@ -1442,8 +1442,20 @@ jobs:
       # Same reasoning as `test-postgres-connection`'s own postgres-
       # feature clippy step: the default-features `clippy` job never
       # compiles this crate's `mariadb`-only bodies, so this is the
-      # only clippy invocation that does.
-      - run: "cargo clippy --workspace --all-targets --no-default-features --features mariadb -- -D warnings"
+      # only clippy invocation that does. **Not `--all-targets`**,
+      # unlike the postgres job: `peisear-web`'s own `TestApp::spawn`
+      # (`tests/common/server.rs`) has a `sqlite` body and a
+      # `postgres` body, no `mariadb` one -- the 35-target
+      # conformance leg this job deliberately excludes (above) is
+      # exactly what `--all-targets` would try to build. Found by
+      # this job itself failing on the first real push
+      # (`error[E0599]: no associated function or constant named
+      # `spawn` found`, 32 instances across every `peisear-web`
+      # integration test file) -- a local run of this same line
+      # with `--all-targets` dropped had been clean, which is what
+      # this comment now explains rather than leaves to be
+      # rediscovered.
+      - run: "cargo clippy --workspace --lib --bins --no-default-features --features mariadb -- -D warnings"
       # The whole `--lib` suite, unfiltered -- same reasoning as
       # `test-postgres-connection`'s own equivalent step: a name
       # filter that matches nothing exits 0, so running everything is
