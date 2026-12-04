@@ -50,23 +50,40 @@
 //!     `§10`'s first row names directly -- "wrong in two compensating
 //!     cells, so the total looked right" survives a total-only
 //!     recomputation and does not survive reading every cell.
-//! (b) **The table against the 168 real entries**: each area's `Total`
-//!     equals the number of entries carrying that area's ID segment,
-//!     and each status column equals the number of those entries whose
-//!     own *governing* status -- the **last** `*Status*:` line in the
-//!     entry's own body, not the first, per `FR-NAV-003`'s own amended-
-//!     in-place shape -- maps to it. **The ID pattern is the 25
-//!     segments actually in use** (`FR_AREAS`/`NFR_AREAS`), not a
-//!     character class: `(FR|NFR)-[A-Z]+-[0-9]+` matches none of the
-//!     eleven `NFR-A11Y-*` entries, since `A11Y` itself contains a
-//!     digit, which is how the architect's own scoping measurement
-//!     reached 58 of 69 non-functional entries and did not notice until
-//!     the two counts disagreed (`SPEC-002` §2, Trap 1). This rule
+//! (b) **The table against the register's own real entries**: each
+//!     area's `Total` equals the number of entries carrying that
+//!     area's ID segment, and each status column equals the number of
+//!     those entries whose own *governing* status -- the **last**
+//!     `*Status*:` line in the entry's own body, not the first, per
+//!     `FR-NAV-003`'s own amended-in-place shape -- maps to it.
+//!     **The ID pattern is the 25 segments actually in use**
+//!     (`FR_AREAS`/`NFR_AREAS`), not a character class:
+//!     `(FR|NFR)-[A-Z]+-[0-9]+` matches none of the `NFR-A11Y-*`
+//!     entries, since `A11Y` itself contains a digit, which is how the
+//!     architect's own scoping measurement reached 58 of 69
+//!     non-functional entries and did not notice until the two counts
+//!     disagreed (`SPEC-002` §2, Trap 1). This rule
 //!     [`requirement_entries`] splits on the last `-` before the
-//!     numeric id instead, and separately asserts the **population**
-//!     it found (exactly the 25 known segments, exactly 168 entries) so
-//!     a pattern that silently matches fewer entries fails loudly
-//!     rather than passing quiet.
+//!     numeric id instead, and separately asserts the **area-segment**
+//!     population it found (exactly the 25 known segments in
+//!     `FR_AREAS`/`NFR_AREAS`, checked below by [`appendix_violations`])
+//!     so a pattern that matches an area this rule's own census does
+//!     not expect is reported rather than silently folded in or
+//!     dropped.
+//!
+//!     **The *entry-count* population is a different claim, asserted
+//!     in a different place** (`DOC-009`, correcting an earlier
+//!     version of this sentence that said "exactly 168 entries" here,
+//!     as if `appendix_violations` checked it too -- it does not, and
+//!     never has). The frozen entry count lives in
+//!     [`tests::requirement_entries_is_174_on_the_real_tree`], a test
+//!     that renames itself with the number each time the register
+//!     changes (`169` at `0.59.0`, `170` at `0.61.0`, `173` then `174`
+//!     at `0.72.0`/`0.73.0`, each with its own dated reason in that
+//!     test's own comment) rather than a line inside this rule. A
+//!     silent entry added without updating that test fails it, not
+//!     this rule -- the guarantee is real, just not where the old
+//!     sentence placed it.
 //!
 //! An entry's own span runs from its `**ID — Title**` marker to the
 //! next such marker **or the next Markdown heading, whichever comes
@@ -448,7 +465,7 @@ pub(crate) fn violations(input: &Input) -> Vec<String> {
 /// The area segments this project's own `FR-`/`NFR-` IDs use, derived
 /// from the data (`SPEC-002` §2's own Trap 1) rather than assumed from
 /// a character class. `(FR|NFR)-[A-Z]+-[0-9]+` matches **none** of the
-/// eleven accessibility requirements, because `A11Y`'s own segment
+/// accessibility requirements, because `A11Y`'s own segment
 /// contains a digit -- the architect's own first scoping measurement
 /// hit this and silently examined 58 of 69 non-functional entries
 /// before the two counts disagreed. [`requirement_entries`] never
@@ -509,7 +526,8 @@ const AREA_NAMES: &[(&str, &[&str])] = &[
 /// amendment narrates a change in prose without a second `*Status*:`
 /// line is read as never having changed, which is correct only if
 /// every status change is written this way -- true of every entry
-/// checked while building this rule, not proven true of all 168.
+/// checked while building this rule, not proven true of the whole
+/// register.
 pub(crate) struct ReqEntry {
     pub id: String,
     pub area: String,

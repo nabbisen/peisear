@@ -437,8 +437,8 @@ fn requirement_entries_is_174_on_the_real_tree() {
 
 // ---------- SPEC-002 vocabulary: every real entry maps to a known column ----------
 
-/// Closes `SPEC-002` §3: every one of the 168 entries' own governing
-/// status has a leading token this rule recognises, and that token maps
+/// Closes `SPEC-002` §3: every one of the register's own entries'
+/// governing status has a leading token this rule recognises, and that token maps
 /// to one of Appendix A's five columns. Planted by construction -- an
 /// entry with no recognised token is exactly what `rule vocab:` reports,
 /// proven on the real tree rather than only in the synthetic case above.

@@ -36,6 +36,23 @@
 //! and raw string literals (`r#"…"#` through `r####"…"####`, by
 //! counting `#`), and only inspects bytes inside a string or raw
 //! string literal.
+//!
+//! **Sees literal query text only, nothing generated at runtime**
+//! (`DOC-009`, the architect's own gap in `DIA-005`'s `§6`, not this
+//! module's): [`scan`] reads what is already written, byte for byte,
+//! in a call site's own `.rs` file. A placeholder a function *returns*
+//! and a call site then interpolates into its own query string is
+//! invisible to this rule — there is no literal `?N` or `?{n}` for it
+//! to find, because the number never exists as source text until the
+//! program runs. [`crate::dialect::stale_guard`] is that shape today:
+//! it returns a fragment carrying `?{n}` on SQLite and `${n}` on
+//! PostgreSQL, built with [`format!`], and every call site's own
+//! source only ever shows `{stale_guard(n)}`, never a digit after a
+//! `?`. This is not a hole to close — `DIA-005`'s own scope was
+//! literal query text, deliberately, and extending the scan to trace
+//! values through a function return is a different, larger project —
+//! but a guard whose limit is unwritten reads as a guarantee it does
+//! not give, so the limit is written down here instead.
 
 use std::fs;
 use std::path::{Path, PathBuf};
