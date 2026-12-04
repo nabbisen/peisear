@@ -15,7 +15,9 @@ mod common;
 
 use chrono::{DateTime, NaiveDateTime, Utc};
 use common::auth::{TestUser, register_and_login};
-use common::fixture::{create_issue, create_personal_project};
+use common::fixture::{
+    create_issue, create_personal_project, create_team_project, create_team_with_admin,
+};
 use common::server::TestApp;
 
 /// `SUP-002`: a fixed-clock timestamp, parsed once rather than bound
@@ -342,6 +344,72 @@ async fn projects_created_in_one_second_list_newest_first() {
         .map(|p| p.name)
         .collect::<Vec<_>>();
     assert_eq!(got, ["PROJ-third", "PROJ-second", "PROJ-first"]);
+}
+
+/// `DIA-005` §5: `list_for_user` binds `user_id` three times across
+/// an owned-personal-project clause and a team-membership join; no
+/// existing test exercised the team branch at all. A user who owns
+/// one personal project and belongs to a *different* team that owns
+/// a second project must see both -- which only happens if every one
+/// of the three bound `user_id` occurrences lands correctly.
+#[tokio::test]
+async fn list_for_user_includes_both_an_owned_project_and_a_team_project() {
+    let app = TestApp::spawn().await;
+    let user = TestUser::new("alice");
+    let user_id = register_and_login(&app, &user).await;
+    create_personal_project(&app.db, &user_id, "Owned Solo").await;
+
+    let team_id = create_team_with_admin(&app.db, &user_id, "Alice's Team").await;
+    create_team_project(&app.db, &user_id, &team_id, "Team Shared").await;
+
+    let names = peisear_storage::projects::list_for_user(&app.db, &user_id)
+        .await
+        .expect("list_for_user")
+        .into_iter()
+        .map(|p| p.name)
+        .collect::<Vec<_>>();
+    assert!(
+        names.contains(&"Owned Solo".to_string()),
+        "owned personal project missing: {names:?}"
+    );
+    assert!(
+        names.contains(&"Team Shared".to_string()),
+        "team-membership project missing: {names:?}"
+    );
+}
+
+/// `DIA-005` §5: `find_accessible` binds `user_id`, `project_id`,
+/// `user_id`, `user_id` across a team-membership join and an
+/// owner-or-team-member `WHERE`. All existing coverage reaches a
+/// project only through ownership; this is reachable *only* through
+/// team membership (the project's owner is a different user), so it
+/// fails unless the team-membership occurrences of `user_id` are
+/// correctly bound, not just the ownership one.
+#[tokio::test]
+async fn find_accessible_succeeds_through_team_membership_alone() {
+    let app = TestApp::spawn().await;
+    let owner = TestUser::new("alice");
+    let owner_id = register_and_login(&app, &owner).await;
+    let team_id = create_team_with_admin(&app.db, &owner_id, "Team").await;
+    let project_id = create_team_project(&app.db, &owner_id, &team_id, "Shared Proj").await;
+
+    common::auth::logout(&app).await;
+    let member = TestUser::new("bob");
+    let member_id = register_and_login(&app, &member).await;
+    peisear_storage::teams::add_member(
+        &app.db,
+        &team_id,
+        &member_id,
+        peisear_core::teams::TeamRole::Member,
+    )
+    .await
+    .expect("add bob to the team");
+
+    let found = peisear_storage::projects::find_accessible(&app.db, &project_id, &member_id)
+        .await
+        .expect("bob should reach the project via team membership alone");
+    assert_eq!(found.id, project_id);
+    assert_eq!(found.name, "Shared Proj");
 }
 
 // ──────────────────────────────────────────────────────────────

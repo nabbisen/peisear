@@ -722,6 +722,194 @@ async fn a_personal_projects_issue_is_not_in_the_team_backlog() {
     );
 }
 
+/// `DIA-005` §5: `backlog_for_team`'s `project_id`/`priority`/
+/// `assignee_id` filter marks are each bound twice (once for the
+/// `IS NULL` check, once for the comparison) -- `BacklogFilter::default()`
+/// in every other test here leaves all three `None`, so a filter bind
+/// out of order would never be noticed. Two projects, two priorities,
+/// two assignees: only one issue matches all three filters at once, so
+/// a scrambled bind either returns the wrong issue or none at all.
+#[tokio::test]
+async fn backlog_filter_matches_only_the_issue_satisfying_all_three_filters() {
+    let app = TestApp::spawn().await;
+    let admin = TestUser::new("alice");
+    let admin_id = register_and_login(&app, &admin).await;
+    let team_id = create_team_with_admin(&app.db, &admin_id, "Team").await;
+    let other_member = TestUser::new("bob");
+    let other_member_id = uuid::Uuid::new_v4().to_string();
+    peisear_storage::users::insert(
+        &app.db,
+        &other_member_id,
+        &other_member.email,
+        "x",
+        &other_member.display_name,
+    )
+    .await
+    .expect("insert other member");
+    peisear_storage::teams::add_member(&app.db, &team_id, &other_member_id, TeamRole::Member)
+        .await
+        .expect("add other member");
+
+    let project_a = create_team_project(&app.db, &admin_id, &team_id, "Project A").await;
+    let project_b = create_team_project(&app.db, &admin_id, &team_id, "Project B").await;
+
+    let target =
+        insert_open_issue(&app, &project_a, &admin_id, "Target", Priority::High, None).await;
+    peisear_storage::issues::update(
+        &app.db,
+        &target,
+        &project_a,
+        &admin_id,
+        issues::IssueFields {
+            title: "Target",
+            description: "Test issue body.",
+            status: IssueStatus::Open,
+            priority: Priority::High,
+            effort: None,
+            assignee_id: Some(&admin_id),
+            planned_start_at: None,
+            planned_end_at: None,
+        },
+    )
+    .await
+    .expect("assign target to admin");
+
+    // Wrong project, right priority/assignee.
+    let wrong_project = insert_open_issue(
+        &app,
+        &project_b,
+        &admin_id,
+        "Wrong project",
+        Priority::High,
+        None,
+    )
+    .await;
+    peisear_storage::issues::update(
+        &app.db,
+        &wrong_project,
+        &project_b,
+        &admin_id,
+        issues::IssueFields {
+            title: "Wrong project",
+            description: "Test issue body.",
+            status: IssueStatus::Open,
+            priority: Priority::High,
+            effort: None,
+            assignee_id: Some(&admin_id),
+            planned_start_at: None,
+            planned_end_at: None,
+        },
+    )
+    .await
+    .expect("assign wrong_project to admin");
+
+    // Right project, wrong priority.
+    let _wrong_priority = insert_open_issue(
+        &app,
+        &project_a,
+        &admin_id,
+        "Wrong priority",
+        Priority::Low,
+        None,
+    )
+    .await;
+
+    // Right project/priority, wrong assignee.
+    let wrong_assignee = insert_open_issue(
+        &app,
+        &project_a,
+        &admin_id,
+        "Wrong assignee",
+        Priority::High,
+        None,
+    )
+    .await;
+    peisear_storage::issues::update(
+        &app.db,
+        &wrong_assignee,
+        &project_a,
+        &admin_id,
+        issues::IssueFields {
+            title: "Wrong assignee",
+            description: "Test issue body.",
+            status: IssueStatus::Open,
+            priority: Priority::High,
+            effort: None,
+            assignee_id: Some(&other_member_id),
+            planned_start_at: None,
+            planned_end_at: None,
+        },
+    )
+    .await
+    .expect("assign wrong_assignee to other member");
+
+    let filter = sprints::BacklogFilter {
+        project_id: Some(project_a.clone()),
+        priority: Some(Priority::High),
+        assignee_id: Some(admin_id.clone()),
+    };
+    let rows = sprints::backlog_for_team(&app.db, &team_id, filter)
+        .await
+        .expect("filtered backlog");
+    let ids: Vec<&str> = rows.iter().map(|r| r.issue.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        vec![target.as_str()],
+        "exactly one issue satisfies project=A, priority=high, assignee=admin; got {ids:?}"
+    );
+}
+
+/// `DIA-005` §5: `sprints::update_guarded` binds `name`, `goal`,
+/// `starts_on`, `ends_on`, `id` in that order. No existing test reads
+/// a sprint back after a successful edit (only the stale-token 409
+/// path is covered elsewhere) -- four distinct new values, all read
+/// back, so any pairwise swap among them would be caught.
+#[tokio::test]
+async fn sprint_update_guarded_writes_all_four_fields_to_their_own_new_values() {
+    let app = TestApp::spawn().await;
+    let admin = TestUser::new("alice");
+    let admin_id = register_and_login(&app, &admin).await;
+    let team_id = create_team_with_admin(&app.db, &admin_id, "Team").await;
+    let sprint_id = create_planned_sprint(&app.db, &team_id, "Original name").await;
+
+    let new_starts = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
+    let new_ends = chrono::NaiveDate::from_ymd_opt(2027, 3, 20).unwrap();
+    let outcome = sprints::update_guarded(
+        &app.db,
+        &sprint_id,
+        "Renamed sprint",
+        Some("Ship the thing"),
+        new_starts,
+        new_ends,
+        None,
+    )
+    .await
+    .expect("update sprint");
+    assert!(
+        matches!(outcome, peisear_storage::Guarded::Written(())),
+        "expected an unconditional write to succeed"
+    );
+
+    let sprint = sprints::find_by_id(&app.db, &sprint_id)
+        .await
+        .expect("find sprint")
+        .expect("sprint exists");
+    assert_eq!(
+        sprint.name, "Renamed sprint",
+        "name must match the new value"
+    );
+    assert_eq!(
+        sprint.goal.as_deref(),
+        Some("Ship the thing"),
+        "goal must match the new value"
+    );
+    assert_eq!(
+        sprint.starts_on, new_starts,
+        "starts_on must match the new value"
+    );
+    assert_eq!(sprint.ends_on, new_ends, "ends_on must match the new value");
+}
+
 /// `LAYOUT-010` (`§10.25` shape A, on an input element): a `<select>`
 /// sizes to its longest `<option>`, and the project and assignee options
 /// are user text -- a project name with an unbroken run took the whole

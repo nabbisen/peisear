@@ -54,7 +54,7 @@ async fn active_estimation_skew(
     // issue in Rust because reconstructing dwell time across
     // multiple windows in pure SQL would be hard to reason about.
     let project_clause = if project_filter.is_some() {
-        "AND project_id = ?3"
+        "AND project_id = ?"
     } else {
         ""
     };
@@ -65,11 +65,11 @@ async fn active_estimation_skew(
         r#"
         SELECT id, effort, created_at, updated_at
         FROM issues
-        WHERE assignee_id = ?1
+        WHERE assignee_id = ?
           AND status = 'done'
           AND effort IS NOT NULL
           AND effort > 0
-          AND updated_at >= datetime('now', ?2)
+          AND updated_at >= datetime('now', ?)
           {project_clause}
         "#
     );
@@ -159,7 +159,7 @@ pub async fn for_user_in_project(
         r#"
         SELECT u.display_name, u.wip_limit
         FROM users u
-        WHERE u.id = ?1
+        WHERE u.id = ?
         "#,
     ))
     .bind(user_id.as_str())
@@ -176,7 +176,7 @@ pub async fn for_user_in_project(
 
     let project_default: Option<i64> = sqlx::query_scalar(&crate::dialect::sql(
         r#"
-        SELECT wip_limit_default FROM projects WHERE id = ?1
+        SELECT wip_limit_default FROM projects WHERE id = ?
         "#,
     ))
     .bind(project_id)
@@ -206,7 +206,7 @@ pub async fn for_user_in_project(
                 ELSE NULL
             END) AS in_flight_points,
             SUM(CASE
-                WHEN status = 'done' AND updated_at >= datetime('now', ?3)
+                WHEN status = 'done' AND updated_at >= datetime('now', ?)
                 THEN 1 ELSE 0
             END) AS recent_done_count,
             SUM(CASE
@@ -219,11 +219,11 @@ pub async fn for_user_in_project(
                              AND e.event_type = 'status_changed'),
                           updated_at
                       )
-                  ) >= ?4
+                  ) >= ?
                 THEN 1 ELSE 0
             END) AS long_stale_count
         FROM issues
-        WHERE assignee_id = ?1 AND project_id = ?2
+        WHERE assignee_id = ? AND project_id = ?
         "#;
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
     const WIP_QUERY: &str = r#"
@@ -235,7 +235,7 @@ pub async fn for_user_in_project(
                 ELSE NULL
             END) AS BIGINT) AS in_flight_points,
             SUM(CASE
-                WHEN status = 'done' AND updated_at >= now() + $3::interval
+                WHEN status = 'done' AND updated_at >= now() + $1::interval
                 THEN 1 ELSE 0
             END) AS recent_done_count,
             SUM(CASE
@@ -261,21 +261,21 @@ pub async fn for_user_in_project(
                              AND e.event_type = 'status_changed'),
                           updated_at
                       )
-                  )) / 86400.0 >= $4
+                  )) / 86400.0 >= $2
                 THEN 1 ELSE 0
             END) AS long_stale_count
         FROM issues
-        WHERE assignee_id = $1 AND project_id = $2
+        WHERE assignee_id = $3 AND project_id = $4
         "#;
     // `SUP-002`: see the identically-shaped query's own comment in
     // [`for_user_global`] above -- `SUM` over zero matching rows is
     // `NULL` on every backend, not only PostgreSQL.
     let row: (Option<i64>, Option<i64>, Option<i64>, Option<i64>) =
         sqlx::query_as(&crate::dialect::sql(WIP_QUERY))
-            .bind(user_id.as_str())
-            .bind(project_id)
             .bind(format!("-{} days", PERSONAL_ACTIVITY_WINDOW_DAYS))
             .bind(PERSONAL_ACTIVITY_WINDOW_DAYS)
+            .bind(user_id.as_str())
+            .bind(project_id)
             .fetch_one(pool)
             .await?;
 
@@ -324,7 +324,7 @@ pub async fn for_user_global(
         r#"
         SELECT u.display_name, u.wip_limit
         FROM users u
-        WHERE u.id = ?1
+        WHERE u.id = ?
         "#,
     ))
     .bind(user_id.as_str())
@@ -354,7 +354,7 @@ pub async fn for_user_global(
                 ELSE NULL
             END) AS in_flight_points,
             SUM(CASE
-                WHEN status = 'done' AND updated_at >= datetime('now', ?2)
+                WHEN status = 'done' AND updated_at >= datetime('now', ?)
                 THEN 1 ELSE 0
             END) AS recent_done_count,
             SUM(CASE
@@ -367,11 +367,11 @@ pub async fn for_user_global(
                              AND e.event_type = 'status_changed'),
                           updated_at
                       )
-                  ) >= ?3
+                  ) >= ?
                 THEN 1 ELSE 0
             END) AS long_stale_count
         FROM issues
-        WHERE assignee_id = ?1
+        WHERE assignee_id = ?
         "#;
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
     const WIP_QUERY: &str = r#"
@@ -383,7 +383,7 @@ pub async fn for_user_global(
                 ELSE NULL
             END) AS BIGINT) AS in_flight_points,
             SUM(CASE
-                WHEN status = 'done' AND updated_at >= now() + $2::interval
+                WHEN status = 'done' AND updated_at >= now() + $1::interval
                 THEN 1 ELSE 0
             END) AS recent_done_count,
             SUM(CASE
@@ -409,11 +409,11 @@ pub async fn for_user_global(
                              AND e.event_type = 'status_changed'),
                           updated_at
                       )
-                  )) / 86400.0 >= $3
+                  )) / 86400.0 >= $2
                 THEN 1 ELSE 0
             END) AS long_stale_count
         FROM issues
-        WHERE assignee_id = $1
+        WHERE assignee_id = $3
         "#;
     // `SUP-002`: all four columns are `SUM(...)` over `issues` rows
     // scoped to this user, and `SUM` over zero matching rows is SQL
@@ -424,11 +424,24 @@ pub async fn for_user_global(
     // to decode a `NULL` into a plain `i64` here regardless, which
     // masked the same defect `in_flight_points` (below) was already
     // written to expect.
+    //
+    // `$1`/`$2`/`$3` here are three distinct, ascending, non-repeated
+    // numbers -- found and fixed within `DIA-005` itself, not a
+    // pre-existing defect: an earlier pass in this same unit had
+    // collapsed `$1` and `$2` onto one shared number, reasoning (as
+    // if) they were "the same window-days value reused", when the
+    // interval cast and the `>=` numeric comparison need two
+    // different parameter types for that value and so need two
+    // separate bind calls, not one shared across two marks. A real
+    // `postgres:17` server rejects the collapsed form with `42846`,
+    // "cannot cast type bigint to interval" -- PostgreSQL infers one
+    // type per parameter number from every place it is used, and a
+    // `bigint` use and an `interval`-cast use cannot share one.
     let row: (Option<i64>, Option<i64>, Option<i64>, Option<i64>) =
         sqlx::query_as(&crate::dialect::sql(WIP_QUERY))
-            .bind(user_id.as_str())
             .bind(format!("-{} days", PERSONAL_ACTIVITY_WINDOW_DAYS))
             .bind(PERSONAL_ACTIVITY_WINDOW_DAYS)
+            .bind(user_id.as_str())
             .fetch_one(pool)
             .await?;
 

@@ -45,7 +45,7 @@ pub async fn get(
         r#"
         SELECT state_json
         FROM user_view_states
-        WHERE user_id = ?1 AND view_key = ?2
+        WHERE user_id = ? AND view_key = ?
         "#,
     ))
     .bind(user_id.as_str())
@@ -73,7 +73,7 @@ pub async fn upsert(
     sqlx::query(&crate::dialect::sql(
         r#"
         INSERT INTO user_view_states (user_id, view_key, state_json)
-        VALUES (?1, ?2, ?3)
+        VALUES (?, ?, ?)
         ON CONFLICT (user_id, view_key) DO UPDATE
         SET state_json = excluded.state_json
         "#,
@@ -94,7 +94,7 @@ pub async fn delete(pool: &Pool, user_id: &RequesterId, view_key: &str) -> Stora
     sqlx::query(&crate::dialect::sql(
         r#"
         DELETE FROM user_view_states
-        WHERE user_id = ?1 AND view_key = ?2
+        WHERE user_id = ? AND view_key = ?
         "#,
     ))
     .bind(user_id.as_str())

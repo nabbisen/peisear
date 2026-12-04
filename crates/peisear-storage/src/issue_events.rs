@@ -52,7 +52,7 @@ pub async fn insert_event(
         INSERT INTO issue_events
             (id, issue_id, project_id, actor_id, event_type,
              previous_value, new_value)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         "#,
     ))
     .bind(event_id)
@@ -102,7 +102,7 @@ pub async fn days_since_last_status_change_per_in_flight_issue(
         JOIN issue_events e
             ON e.issue_id = i.id
            AND e.event_type = 'status_changed'
-        WHERE i.project_id = ?1
+        WHERE i.project_id = ?
           AND i.status IN ('open', 'in_progress')
         GROUP BY i.id
         "#;
@@ -155,7 +155,7 @@ pub async fn in_progress_seconds_for_issue(
         r#"
         SELECT new_value AS status, occurred_at
         FROM issue_events
-        WHERE issue_id = ?1
+        WHERE issue_id = ?
           AND event_type = 'status_changed'
         ORDER BY occurred_at ASC, rowid ASC
         "#,
@@ -170,7 +170,7 @@ pub async fn in_progress_seconds_for_issue(
 
     // Pull current status to know whether we're still in_progress.
     let current_status: Option<String> = sqlx::query_scalar(&crate::dialect::sql(
-        r#"SELECT status FROM issues WHERE id = ?1"#,
+        r#"SELECT status FROM issues WHERE id = ?"#,
     ))
     .bind(issue_id)
     .fetch_optional(pool)

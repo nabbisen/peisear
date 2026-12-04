@@ -137,8 +137,8 @@ pub async fn recent_for_user(
             over_capacity, effective_wip_limit, over_wip_limit,
             captured_at
         FROM user_metrics_snapshots
-        WHERE user_id = ?1
-          AND captured_at >= datetime('now', ?2)
+        WHERE user_id = ?
+          AND captured_at >= datetime('now', ?)
         ORDER BY captured_at ASC, rowid ASC
         "#;
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]

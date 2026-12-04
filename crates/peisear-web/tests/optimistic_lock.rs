@@ -36,6 +36,73 @@ use common::server::{TestApp, ensure_distinct_timestamp};
 // Issue updates
 // -------------------------------------------------------------------
 
+/// `DIA-005` §5: `issues::update_guarded`'s `SET` clause binds eight
+/// distinct fields (title, description, status, priority, effort,
+/// assignee_id, planned_start_at, planned_end_at) plus `id`/
+/// `project_id` in its `WHERE`. Every other test in this file (and
+/// every other caller found) varies only `title`, holding the rest at
+/// fixed values -- that can't catch two fields swapped with each
+/// other. All eight get a new, distinct value here, read back after
+/// the write.
+#[tokio::test]
+async fn issue_update_guarded_writes_all_eight_fields_to_their_own_new_values() {
+    let app = TestApp::spawn().await;
+    let user = TestUser::new("alice");
+    let user_id = register_and_login(&app, &user).await;
+    let project_id = create_personal_project(&app.db, &user_id, "Test").await;
+    let other_user_id = {
+        let other = TestUser::new("bob");
+        let id = uuid::Uuid::new_v4().to_string();
+        peisear_storage::users::insert(&app.db, &id, &other.email, "x", &other.display_name)
+            .await
+            .expect("insert other user");
+        id
+    };
+    let issue_id = create_issue(&app.db, &project_id, &user_id, "Original title").await;
+
+    let new_start = DateTime::parse_from_rfc3339("2027-05-01T09:00:00Z")
+        .unwrap()
+        .with_timezone(&Utc);
+    let new_end = DateTime::parse_from_rfc3339("2027-05-02T17:00:00Z")
+        .unwrap()
+        .with_timezone(&Utc);
+    let outcome = peisear_storage::issues::update_guarded(
+        &app.db,
+        &issue_id,
+        &project_id,
+        &user_id,
+        peisear_storage::issues::IssueFields {
+            title: "New title",
+            description: "New description",
+            status: peisear_core::IssueStatus::InProgress,
+            priority: peisear_core::Priority::Urgent,
+            effort: Some(5),
+            assignee_id: Some(&other_user_id),
+            planned_start_at: Some(new_start),
+            planned_end_at: Some(new_end),
+        },
+        None,
+    )
+    .await
+    .expect("update issue");
+    assert!(
+        matches!(outcome, peisear_storage::Guarded::Written(())),
+        "expected an unconditional write to succeed"
+    );
+
+    let issue = peisear_storage::issues::find(&app.db, &issue_id, &project_id)
+        .await
+        .expect("find issue");
+    assert_eq!(issue.title, "New title");
+    assert_eq!(issue.description, "New description");
+    assert_eq!(issue.status, peisear_core::IssueStatus::InProgress);
+    assert_eq!(issue.priority, peisear_core::Priority::Urgent);
+    assert_eq!(issue.effort, Some(5));
+    assert_eq!(issue.assignee_id.as_deref(), Some(other_user_id.as_str()));
+    assert_eq!(issue.planned_start_at, Some(new_start));
+    assert_eq!(issue.planned_end_at, Some(new_end));
+}
+
 #[tokio::test]
 async fn issue_update_with_stale_timestamp_returns_409() {
     let app = TestApp::spawn().await;

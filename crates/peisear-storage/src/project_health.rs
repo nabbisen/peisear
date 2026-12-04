@@ -91,7 +91,7 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
                 )
             ) AS staleness_days
         FROM issues
-        WHERE project_id = ?1
+        WHERE project_id = ?
           AND status IN ('open', 'in_progress')
         "#;
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
@@ -153,7 +153,7 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
     let done_issue_ids: Vec<String> = sqlx::query_scalar(&crate::dialect::sql(
         r#"
         SELECT id FROM issues
-        WHERE project_id = ?1 AND status = 'done'
+        WHERE project_id = ? AND status = 'done'
         "#,
     ))
     .bind(project_id)
@@ -174,10 +174,10 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
     #[cfg(feature = "sqlite")]
     const RECENT_ACTIVITY_QUERY: &str = r#"
         SELECT id FROM issues
-        WHERE project_id = ?1
+        WHERE project_id = ?
           AND (
-              created_at >= datetime('now', ?2)
-              OR (status = 'done' AND updated_at >= datetime('now', ?2))
+              created_at >= datetime('now', ?)
+              OR (status = 'done' AND updated_at >= datetime('now', ?))
           )
         "#;
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
@@ -186,12 +186,13 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
         WHERE project_id = $1
           AND (
               created_at >= now() + $2::interval
-              OR (status = 'done' AND updated_at >= now() + $2::interval)
+              OR (status = 'done' AND updated_at >= now() + $3::interval)
           )
         "#;
     let recent_activity_issue_ids: Vec<String> =
         sqlx::query_scalar(&crate::dialect::sql(RECENT_ACTIVITY_QUERY))
             .bind(project_id)
+            .bind(format!("-{} days", ACTIVITY_WINDOW_DAYS))
             .bind(format!("-{} days", ACTIVITY_WINDOW_DAYS))
             .fetch_all(pool)
             .await?;
@@ -201,7 +202,7 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
         r#"
         SELECT COUNT(DISTINCT assignee_id)
         FROM issues
-        WHERE project_id = ?1
+        WHERE project_id = ?
           AND status IN ('open', 'in_progress')
           AND assignee_id IS NOT NULL
         "#,
@@ -240,6 +241,30 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
     // version this project runs against -- accepts it; whether an
     // earlier major would is unmeasured and out of scope while no
     // release declares a supported PostgreSQL version range at all.
+    // `DIA-005` §6's own named exception, covering every placeholder
+    // in this one query. The two `?2`s are the load-bearing reason:
+    // confirmed against a real `postgres:17` server that splitting
+    // the reused mark into two distinct parameters (even bound to the
+    // identical value) makes PostgreSQL reject the query with
+    // `42803`, "column \"p.wip_limit_default\" must appear in the
+    // GROUP BY clause or be used in an aggregate function": its
+    // planner only recognises the HAVING clause's `COALESCE(...)` as
+    // the same expression the `effective_limit` alias already covers
+    // when the two occurrences share the exact same parameter number,
+    // not merely the same bound value. The two `?1`s stay numbered
+    // alongside it rather than becoming bare marks because this
+    // crate's `?` translation (`dialect::sql`) assigns a bare mark the
+    // next sequential number independent of any explicit number
+    // already used in the same text, which is not how SQLite itself
+    // numbers a bare `?` relative to an explicit one (SQLite assigns
+    // one more than the highest explicit number already seen) --
+    // mixing the two forms in one query text is a second, narrower
+    // hazard this unit is not the place to resolve either. This query
+    // is therefore not yet MariaDB-shaped; restructuring it (e.g.
+    // moving the comparison to an outer query against
+    // `effective_limit` by name) changes what the query asks the
+    // database, which `DIA-005` §7 reserves for a report, not a step
+    // taken here.
     let wip_violators: i64 = sqlx::query_scalar(&crate::dialect::sql(
         r#"
         SELECT COUNT(*)
@@ -261,6 +286,7 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
         "#,
     ))
     .bind(project_id)
+    .bind(peisear_core::personal_metrics::DEFAULT_WIP_LIMIT)
     .bind(peisear_core::personal_metrics::DEFAULT_WIP_LIMIT)
     .fetch_one(pool)
     .await?;

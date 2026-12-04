@@ -152,9 +152,9 @@ pub async fn recent_for_project(
             wip_violators, active_assignees,
             score_value, captured_at
         FROM metrics_snapshots
-        WHERE project_id = ?1
-          AND captured_at <= datetime('now', ?2)
-          AND captured_at >= datetime('now', ?3)
+        WHERE project_id = ?
+          AND captured_at <= datetime('now', ?)
+          AND captured_at >= datetime('now', ?)
         ORDER BY captured_at ASC, rowid ASC
         "#;
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]

@@ -54,13 +54,15 @@ pub async fn list_for_user(pool: &Pool, user_id: &str) -> StorageResult<Vec<Proj
             p.wip_limit_default, p.team_id, p.created_at, p.updated_at
         FROM projects p
         LEFT JOIN team_memberships m
-               ON m.team_id = p.team_id AND m.user_id = ?1
+               ON m.team_id = p.team_id AND m.user_id = ?
         WHERE
-            (p.team_id IS NULL AND p.owner_id = ?1)
-         OR (p.team_id IS NOT NULL AND m.user_id = ?1)
+            (p.team_id IS NULL AND p.owner_id = ?)
+         OR (p.team_id IS NOT NULL AND m.user_id = ?)
         ORDER BY p.updated_at DESC, p.rowid DESC
         "#,
     ))
+    .bind(user_id)
+    .bind(user_id)
     .bind(user_id)
     .fetch_all(pool)
     .await?;
@@ -74,7 +76,7 @@ pub async fn list_for_team(pool: &Pool, team_id: &str) -> StorageResult<Vec<Proj
         SELECT id, owner_id, name, description,
             wip_limit_default, team_id, created_at, updated_at
         FROM projects
-        WHERE team_id = ?1
+        WHERE team_id = ?
         ORDER BY updated_at DESC, rowid DESC
         "#,
     ))
@@ -95,15 +97,17 @@ pub async fn find_accessible(
             p.wip_limit_default, p.team_id, p.created_at, p.updated_at
         FROM projects p
         LEFT JOIN team_memberships m
-               ON m.team_id = p.team_id AND m.user_id = ?2
-        WHERE p.id = ?1
+               ON m.team_id = p.team_id AND m.user_id = ?
+        WHERE p.id = ?
           AND (
-                (p.team_id IS NULL AND p.owner_id = ?2)
-             OR (p.team_id IS NOT NULL AND m.user_id = ?2)
+                (p.team_id IS NULL AND p.owner_id = ?)
+             OR (p.team_id IS NOT NULL AND m.user_id = ?)
           )
         "#,
     ))
+    .bind(user_id)
     .bind(project_id)
+    .bind(user_id)
     .bind(user_id)
     .fetch_optional(pool)
     .await?;
@@ -121,7 +125,7 @@ pub async fn insert(
     sqlx::query(&crate::dialect::sql(
         r#"
         INSERT INTO projects (id, owner_id, name, description, team_id)
-        VALUES (?1, ?2, ?3, ?4, ?5)
+        VALUES (?, ?, ?, ?, ?)
         "#,
     ))
     .bind(id)
@@ -166,18 +170,18 @@ pub async fn update_guarded(
     let query = format!(
         r#"
         UPDATE projects
-        SET name = ?3, description = ?4
-        WHERE id = ?1 AND owner_id = ?2
-          AND (?5 IS NULL OR {})
+        SET name = ?, description = ?
+        WHERE id = ? AND owner_id = ?
+          AND (? IS NULL OR {})
         "#,
         crate::dialect::stale_guard(5)
     );
     let sql = crate::dialect::sql(&query);
     let res = sqlx::query(&sql)
-        .bind(id)
-        .bind(owner_id)
         .bind(name)
         .bind(description)
+        .bind(id)
+        .bind(owner_id)
         .bind(expected)
         .execute(pool)
         .await?;
@@ -218,8 +222,8 @@ pub async fn delete_guarded(
     let query = format!(
         r#"
         DELETE FROM projects
-        WHERE id = ?1 AND owner_id = ?2
-          AND (?3 IS NULL OR {})
+        WHERE id = ? AND owner_id = ?
+          AND (? IS NULL OR {})
         "#,
         crate::dialect::stale_guard(3)
     );

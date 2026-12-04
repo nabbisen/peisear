@@ -92,19 +92,20 @@ pub async fn projects_by_name(
         r#"
         SELECT p.id, p.name
         FROM projects p
-        WHERE p.name LIKE ?1 ESCAPE '\'
+        WHERE p.name LIKE ? ESCAPE '\'
           AND (
-            (p.team_id IS NULL AND p.owner_id = ?2)
+            (p.team_id IS NULL AND p.owner_id = ?)
             OR EXISTS (
               SELECT 1 FROM team_memberships m
-              WHERE m.team_id = p.team_id AND m.user_id = ?2
+              WHERE m.team_id = p.team_id AND m.user_id = ?
             )
           )
         ORDER BY p.updated_at DESC, p.rowid DESC
-        LIMIT ?3
+        LIMIT ?
         "#,
     ))
     .bind(&pattern)
+    .bind(user_id)
     .bind(user_id)
     .bind(limit)
     .fetch_all(pool)
@@ -152,20 +153,21 @@ pub async fn open_issues_by_title(
         FROM issues i
         JOIN projects p ON p.id = i.project_id
         LEFT JOIN issues parent ON parent.id = i.parent_issue_id
-        WHERE i.title LIKE ?1 ESCAPE '\'
+        WHERE i.title LIKE ? ESCAPE '\'
           AND i.status != 'done'
           AND (
-            (p.team_id IS NULL AND p.owner_id = ?2)
+            (p.team_id IS NULL AND p.owner_id = ?)
             OR EXISTS (
               SELECT 1 FROM team_memberships m
-              WHERE m.team_id = p.team_id AND m.user_id = ?2
+              WHERE m.team_id = p.team_id AND m.user_id = ?
             )
           )
         ORDER BY i.updated_at DESC, i.rowid DESC
-        LIMIT ?3
+        LIMIT ?
         "#,
         ))
         .bind(&pattern)
+        .bind(user_id)
         .bind(user_id)
         .bind(limit)
         .fetch_all(pool)

@@ -76,7 +76,7 @@ pub async fn find_by_id(pool: &Pool, id: &str) -> StorageResult<Option<Team>> {
         r#"
             SELECT id, name, slug, description, created_at, updated_at
             FROM teams
-            WHERE id = ?1
+            WHERE id = ?
             "#,
     ))
     .bind(id)
@@ -91,7 +91,7 @@ pub async fn find_by_slug(pool: &Pool, slug: &str) -> StorageResult<Option<Team>
         r#"
             SELECT id, name, slug, description, created_at, updated_at
             FROM teams
-            WHERE slug = ?1
+            WHERE slug = ?
             "#,
     ))
     .bind(slug)
@@ -114,7 +114,7 @@ pub async fn teams_for_user(pool: &Pool, user_id: &str) -> StorageResult<Vec<(Te
         SELECT t.id, t.name, t.slug, t.description, t.created_at, t.updated_at, m.role
         FROM teams t
         JOIN team_memberships m ON m.team_id = t.id
-        WHERE m.user_id = ?1
+        WHERE m.user_id = ?
         ORDER BY LOWER(t.name) ASC
         "#,
     ))
@@ -159,7 +159,7 @@ pub async fn members_of_team(
         SELECT u.id, u.display_name, u.email, m.role, m.joined_at
         FROM team_memberships m
         JOIN users u ON u.id = m.user_id
-        WHERE m.team_id = ?1
+        WHERE m.team_id = ?
         ORDER BY
             CASE m.role
                 WHEN 'admin' THEN 0
@@ -208,7 +208,7 @@ where
     let row: Option<(String,)> = sqlx::query_as(&crate::dialect::sql(
         r#"
         SELECT role FROM team_memberships
-        WHERE team_id = ?1 AND user_id = ?2
+        WHERE team_id = ? AND user_id = ?
         "#,
     ))
     .bind(team_id)
@@ -228,7 +228,7 @@ pub async fn membership(
     let row: Option<(String, DateTime<Utc>, DateTime<Utc>)> = sqlx::query_as(&crate::dialect::sql(
         r#"
         SELECT role, joined_at, updated_at FROM team_memberships
-        WHERE team_id = ?1 AND user_id = ?2
+        WHERE team_id = ? AND user_id = ?
         "#,
     ))
     .bind(team_id)
@@ -316,13 +316,13 @@ pub async fn update_team(
 ) -> StorageResult<()> {
     let res = sqlx::query(&crate::dialect::sql(
         r#"
-        UPDATE teams SET name = ?2, description = ?3
-        WHERE id = ?1
+        UPDATE teams SET name = ?, description = ?
+        WHERE id = ?
         "#,
     ))
-    .bind(team_id)
     .bind(name)
     .bind(description)
+    .bind(team_id)
     .execute(pool)
     .await?;
     if res.rows_affected() == 0 {
@@ -422,13 +422,13 @@ pub async fn update_role(
     }
     let res = sqlx::query(&crate::dialect::sql(
         r#"
-        UPDATE team_memberships SET role = ?3
-        WHERE team_id = ?1 AND user_id = ?2
+        UPDATE team_memberships SET role = ?
+        WHERE team_id = ? AND user_id = ?
         "#,
     ))
+    .bind(new_role.as_str())
     .bind(team_id)
     .bind(user_id)
-    .bind(new_role.as_str())
     .execute(&mut *tx)
     .await?;
     if res.rows_affected() == 0 {
@@ -463,7 +463,7 @@ pub async fn remove_member(pool: &Pool, team_id: &str, user_id: &str) -> Storage
     let res = sqlx::query(&crate::dialect::sql(
         r#"
         DELETE FROM team_memberships
-        WHERE team_id = ?1 AND user_id = ?2
+        WHERE team_id = ? AND user_id = ?
         "#,
     ))
     .bind(team_id)
@@ -488,7 +488,7 @@ where
     let n: i64 = sqlx::query_scalar(&crate::dialect::sql(
         r#"
         SELECT COUNT(*) FROM team_memberships
-        WHERE team_id = ?1 AND role = 'admin'
+        WHERE team_id = ? AND role = 'admin'
         "#,
     ))
     .bind(team_id)
@@ -507,11 +507,11 @@ pub async fn assign_project_to_team(
 ) -> StorageResult<()> {
     let res = sqlx::query(&crate::dialect::sql(
         r#"
-        UPDATE projects SET team_id = ?2 WHERE id = ?1
+        UPDATE projects SET team_id = ? WHERE id = ?
         "#,
     ))
-    .bind(project_id)
     .bind(team_id)
+    .bind(project_id)
     .execute(pool)
     .await?;
     if res.rows_affected() == 0 {
@@ -525,7 +525,7 @@ pub async fn assign_project_to_team(
 pub async fn unassign_project(pool: &Pool, project_id: &str) -> StorageResult<()> {
     let res = sqlx::query(&crate::dialect::sql(
         r#"
-        UPDATE projects SET team_id = NULL WHERE id = ?1
+        UPDATE projects SET team_id = NULL WHERE id = ?
         "#,
     ))
     .bind(project_id)

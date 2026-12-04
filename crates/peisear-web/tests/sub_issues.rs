@@ -349,6 +349,36 @@ async fn demoting_an_issue_that_has_its_own_children_is_rejected() {
     }
 }
 
+/// `DIA-005` §5: `demote_to_sub_issue` binds `new_parent_id`, `id`,
+/// `project_id` in that order. Every test above this one only
+/// exercises a rejection path (self-parent, cross-project, has
+/// children); none demotes successfully and reads the result back.
+/// Two distinct top-level issues, so a swap between `new_parent_id`
+/// and `id` would either set the wrong issue's parent or set the
+/// child's own id as its own parent.
+#[tokio::test]
+async fn demoting_an_issue_sets_its_parent_to_the_named_target() {
+    let app = TestApp::spawn().await;
+    let user = TestUser::new("alice");
+    let user_id = register_and_login(&app, &user).await;
+    let project_id = create_personal_project(&app.db, &user_id, "Proj").await;
+    let child = create_issue(&app.db, &project_id, &user_id, "Will become a child").await;
+    let parent = create_issue(&app.db, &project_id, &user_id, "Will become the parent").await;
+
+    peisear_storage::issues::demote_to_sub_issue(&app.db, &child, &project_id, &parent)
+        .await
+        .expect("demote to sub-issue");
+
+    let child_row = peisear_storage::issues::find(&app.db, &child, &project_id)
+        .await
+        .expect("find child");
+    assert_eq!(
+        child_row.parent_issue_id.as_deref(),
+        Some(parent.as_str()),
+        "the demoted issue's parent must be the named target, not itself or none"
+    );
+}
+
 #[tokio::test]
 async fn sub_issue_inherits_parent_sprint() {
     // Parent in sprint S → sub-issue's `sprint_for_issue`

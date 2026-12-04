@@ -236,6 +236,46 @@ async fn results_page_with_blank_query_renders_help_text() {
 }
 
 #[tokio::test]
+async fn typeahead_does_not_leak_other_users_issues() {
+    // Mirrors `typeahead_does_not_leak_other_users_projects`, but for
+    // `search::open_issues_by_title` (`DIA-005` §5): Alice and Bob
+    // each have an issue whose title shares a search word. Alice's
+    // search must return only her own issue.
+    let alice_app = TestApp::spawn().await;
+    let alice = TestUser::new("alice");
+    let alice_id = register_and_login(&alice_app, &alice).await;
+    let alice_project = create_personal_project(&alice_app.db, &alice_id, "Alice Proj").await;
+    let _alice_issue = create_issue(
+        &alice_app.db,
+        &alice_project,
+        &alice_id,
+        "Shared word alpha",
+    )
+    .await;
+
+    common::auth::logout(&alice_app).await;
+    let bob = TestUser::new("bob");
+    let bob_id = register_and_login(&alice_app, &bob).await;
+    let bob_project = create_personal_project(&alice_app.db, &bob_id, "Bob Proj").await;
+    let _bob_issue = create_issue(&alice_app.db, &bob_project, &bob_id, "Shared word bravo").await;
+
+    common::auth::logout(&alice_app).await;
+    common::auth::login(&alice_app, &alice).await;
+
+    let resp = alice_app.server.get("/api/search?q=Shared%20word").await;
+    resp.assert_status(StatusCode::OK);
+    let body = resp.text();
+    assert!(
+        body.contains("Shared word alpha"),
+        "Alice should see her own issue: {body}"
+    );
+    assert!(
+        !body.contains("Shared word bravo"),
+        "Alice must NOT see Bob's issue in search results: {body}"
+    );
+}
+
+#[tokio::test]
 async fn search_endpoints_require_authentication() {
     let app = TestApp::spawn().await;
     // No login.

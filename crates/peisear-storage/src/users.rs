@@ -52,7 +52,7 @@ pub async fn find_by_email(pool: &Pool, email: &str) -> StorageResult<Option<Use
         r#"
         SELECT id, email, password_hash, display_name, wip_limit, session_generation, created_at
         FROM users
-        WHERE email = ?1
+        WHERE email = ?
         "#,
     ))
     .bind(email)
@@ -66,7 +66,7 @@ pub async fn find_by_id(pool: &Pool, id: &str) -> StorageResult<Option<User>> {
         r#"
         SELECT id, email, password_hash, display_name, wip_limit, session_generation, created_at
         FROM users
-        WHERE id = ?1
+        WHERE id = ?
         "#,
     ))
     .bind(id)
@@ -87,7 +87,7 @@ pub async fn advance_session_generation(pool: &Pool, user_id: &str) -> StorageRe
         r#"
         UPDATE users
         SET session_generation = session_generation + 1
-        WHERE id = ?1
+        WHERE id = ?
         "#,
     ))
     .bind(user_id)
@@ -126,13 +126,13 @@ pub async fn change_password(pool: &Pool, user_id: &str, new_hash: &str) -> Stor
     let new_generation: i64 = sqlx::query_scalar(&crate::dialect::sql(
         r#"
         UPDATE users
-        SET password_hash = ?2, session_generation = session_generation + 1
-        WHERE id = ?1
+        SET password_hash = ?, session_generation = session_generation + 1
+        WHERE id = ?
         RETURNING session_generation
         "#,
     ))
-    .bind(user_id)
     .bind(new_hash)
+    .bind(user_id)
     .fetch_one(pool)
     .await
     .map_err(|e| match e {
@@ -152,7 +152,7 @@ pub async fn insert(
     sqlx::query(&crate::dialect::sql(
         r#"
         INSERT INTO users (id, email, password_hash, display_name)
-        VALUES (?1, ?2, ?3, ?4)
+        VALUES (?, ?, ?, ?)
         "#,
     ))
     .bind(id)
@@ -175,12 +175,12 @@ pub async fn set_wip_limit(
     let res = sqlx::query(&crate::dialect::sql(
         r#"
         UPDATE users
-        SET wip_limit = ?2
-        WHERE id = ?1
+        SET wip_limit = ?
+        WHERE id = ?
         "#,
     ))
-    .bind(user_id)
     .bind(wip_limit)
+    .bind(user_id)
     .execute(pool)
     .await?;
     if res.rows_affected() == 0 {

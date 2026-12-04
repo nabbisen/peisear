@@ -63,12 +63,11 @@ pub async fn for_user(
 ) -> StorageResult<Option<UserBurnoutSignals>> {
     // Confirm the user exists (defensive — callers usually have
     // already done so via auth, but it's cheap to check).
-    let exists: Option<(String,)> = sqlx::query_as(&crate::dialect::sql(
-        r#"SELECT id FROM users WHERE id = ?1"#,
-    ))
-    .bind(user_id.as_str())
-    .fetch_optional(pool)
-    .await?;
+    let exists: Option<(String,)> =
+        sqlx::query_as(&crate::dialect::sql(r#"SELECT id FROM users WHERE id = ?"#))
+            .bind(user_id.as_str())
+            .fetch_optional(pool)
+            .await?;
     if exists.is_none() {
         return Ok(None);
     }
@@ -141,7 +140,7 @@ async fn oldest_assigned_stalled_days(pool: &Pool, user_id: &SubjectId) -> Stora
             )
         )
         FROM issues i
-        WHERE i.assignee_id = ?1
+        WHERE i.assignee_id = ?
           AND i.status IN ('open', 'in_progress')
         "#;
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
@@ -229,11 +228,11 @@ async fn estimation_drift_for_user(
                 i.updated_at
             ) AS closed_at
         FROM issues i
-        WHERE i.assignee_id = ?1
+        WHERE i.assignee_id = ?
           AND i.status = 'done'
           AND i.effort IS NOT NULL
           AND i.effort > 0
-          AND i.updated_at >= datetime('now', ?2)
+          AND i.updated_at >= datetime('now', ?)
         "#;
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
     const QUERY: &str = r#"
@@ -376,10 +375,10 @@ async fn cognitive_switching_for_user(
             DATE(e.occurred_at) AS day,
             COUNT(*) AS switches_on_day
         FROM issue_events e
-        WHERE e.actor_id = ?1
+        WHERE e.actor_id = ?
           AND e.event_type = 'status_changed'
           AND e.new_value = 'in_progress'
-          AND e.occurred_at >= datetime('now', ?2)
+          AND e.occurred_at >= datetime('now', ?)
         GROUP BY day
         ORDER BY day ASC
         "#;

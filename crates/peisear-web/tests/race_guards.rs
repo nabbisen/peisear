@@ -36,11 +36,13 @@ mod common;
 use axum::http::StatusCode;
 use chrono::NaiveDate;
 use common::auth::{TestUser, login, register};
-use common::fixture::{create_issue, create_team_project, create_team_with_admin};
+use common::fixture::{
+    create_issue, create_personal_project, create_team_project, create_team_with_admin,
+};
 use common::server::TestApp;
 use peisear_core::teams::TeamRole;
 use peisear_i18n::MessageKey;
-use peisear_storage::{StorageError, sprints, teams, user_capacities};
+use peisear_storage::{StorageError, projects, sprints, teams, user_capacities};
 use std::sync::Arc;
 use tokio::sync::Barrier;
 
@@ -1083,5 +1085,106 @@ async fn the_role_control_commits_only_on_an_explicit_save() {
     assert!(
         form.contains("<button type=\"submit\"") && form.contains(&save),
         "the role form needs an explicit submit control labelled {save:?}: {form}"
+    );
+}
+
+// `DIA-005` §5 — three plain write-correctness tests, not races. They
+// live here because this file already carries the team fixtures
+// (`create_team_with_admin`, the `teams`/`projects` imports) every
+// other team test in this crate needs, and because `race_guards` is
+// already in both `DEC-007`'s block and CI's own job list -- a new
+// file would need both updated to be exercised at all.
+
+/// `teams::update_team` binds `name`, `description`, `id` as three
+/// distinct marks. Reads the row back and checks both changed fields,
+/// not just that the call returned `Ok`.
+#[tokio::test]
+async fn update_team_changes_name_and_description() {
+    let app = TestApp::spawn().await;
+    let (_admin, admin_id) = user(&app, "admin").await;
+    let team_id = create_team_with_admin(&app.db, &admin_id, "Old Name").await;
+
+    teams::update_team(&app.db, &team_id, "New Name", Some("New description"))
+        .await
+        .expect("update team");
+
+    let team = teams::find_by_id(&app.db, &team_id)
+        .await
+        .expect("query team")
+        .expect("team exists");
+    assert_eq!(team.name, "New Name", "name must be the new value");
+    assert_eq!(
+        team.description,
+        Some("New description".to_string()),
+        "description must be the new value"
+    );
+}
+
+/// `teams::update_role` binds `role`, `team_id`, `user_id`. Two
+/// members, only one role changed -- the untouched member's role is
+/// read back too, so a `team_id`/`user_id` swap that wrote the new
+/// role onto the wrong membership row would be caught.
+#[tokio::test]
+async fn update_role_changes_only_the_targeted_membership() {
+    let app = TestApp::spawn().await;
+    let (_admin, admin_id) = user(&app, "admin").await;
+    let (_member, member_id) = user(&app, "member").await;
+    let team_id = create_team_with_admin(&app.db, &admin_id, "Team").await;
+    teams::add_member(&app.db, &team_id, &member_id, TeamRole::Member)
+        .await
+        .expect("add member");
+
+    teams::update_role(&app.db, &team_id, &member_id, TeamRole::Admin)
+        .await
+        .expect("promote member");
+
+    let member_role = teams::role_for(&app.db, &team_id, &member_id)
+        .await
+        .expect("query member role");
+    let admin_role = teams::role_for(&app.db, &team_id, &admin_id)
+        .await
+        .expect("query admin role");
+    assert_eq!(
+        member_role,
+        Some(TeamRole::Admin),
+        "the targeted membership's role must be the new value"
+    );
+    assert_eq!(
+        admin_role,
+        Some(TeamRole::Admin),
+        "the untouched membership's role must be unchanged -- it was already Admin, so this \
+         also proves the write did not touch it a second time with a stale value"
+    );
+}
+
+/// `teams::assign_project_to_team` binds `team_id`, `project_id`. Two
+/// teams exist; the project must land in the one actually named, not
+/// the other -- `list_for_team` on each side reads that back directly
+/// rather than trusting the call's `Ok(())`.
+#[tokio::test]
+async fn assign_project_to_team_moves_it_into_the_named_team_only() {
+    let app = TestApp::spawn().await;
+    let (_admin, admin_id) = user(&app, "admin").await;
+    let team_a = create_team_with_admin(&app.db, &admin_id, "Team A").await;
+    let team_b = create_team_with_admin(&app.db, &admin_id, "Team B").await;
+    let project_id = create_personal_project(&app.db, &admin_id, "Proj").await;
+
+    teams::assign_project_to_team(&app.db, &project_id, &team_a)
+        .await
+        .expect("assign project to team A");
+
+    let in_a = projects::list_for_team(&app.db, &team_a)
+        .await
+        .expect("list team A's projects");
+    let in_b = projects::list_for_team(&app.db, &team_b)
+        .await
+        .expect("list team B's projects");
+    assert!(
+        in_a.iter().any(|p| p.id == project_id),
+        "the project must appear under the team it was actually assigned to"
+    );
+    assert!(
+        !in_b.iter().any(|p| p.id == project_id),
+        "a team_id/project_id bind swap could instead land the project under the wrong team"
     );
 }

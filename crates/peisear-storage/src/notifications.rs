@@ -135,9 +135,9 @@ pub async fn recent_for_user(
         SELECT id, user_id, kind, severity, title, body, payload_json,
                created_at, read_at, dispatched_via
         FROM notifications
-        WHERE user_id = ?1
+        WHERE user_id = ?
         ORDER BY created_at DESC, rowid DESC
-        LIMIT ?2
+        LIMIT ?
         "#,
     ))
     .bind(user_id.as_str())
@@ -154,7 +154,7 @@ pub async fn unread_count_for_user(pool: &Pool, user_id: &RequesterId) -> Storag
         r#"
         SELECT COUNT(*)
         FROM notifications
-        WHERE user_id = ?1 AND read_at IS NULL
+        WHERE user_id = ? AND read_at IS NULL
         "#,
     ))
     .bind(user_id.as_str())
@@ -171,7 +171,7 @@ pub async fn mark_read(pool: &Pool, user_id: &RequesterId, id: &str) -> StorageR
         r#"
         UPDATE notifications
         SET read_at = CURRENT_TIMESTAMP
-        WHERE id = ?1 AND user_id = ?2 AND read_at IS NULL
+        WHERE id = ? AND user_id = ? AND read_at IS NULL
         "#,
     ))
     .bind(id)
@@ -185,7 +185,7 @@ pub async fn mark_read(pool: &Pool, user_id: &RequesterId, id: &str) -> StorageR
         // We still verify the row exists at all so a typo
         // doesn't silently succeed.
         let exists: i64 = sqlx::query_scalar(&crate::dialect::sql(
-            r#"SELECT COUNT(*) FROM notifications WHERE id = ?1 AND user_id = ?2"#,
+            r#"SELECT COUNT(*) FROM notifications WHERE id = ? AND user_id = ?"#,
         ))
         .bind(id)
         .bind(user_id.as_str())
@@ -205,7 +205,7 @@ pub async fn mark_all_read(pool: &Pool, user_id: &RequesterId) -> StorageResult<
         r#"
         UPDATE notifications
         SET read_at = CURRENT_TIMESTAMP
-        WHERE user_id = ?1 AND read_at IS NULL
+        WHERE user_id = ? AND read_at IS NULL
         "#,
     ))
     .bind(user_id.as_str())
@@ -229,7 +229,7 @@ pub async fn last_dispatched_at_for_user_kind(
         r#"
         SELECT MAX(created_at)
         FROM notifications
-        WHERE user_id = ?1 AND kind = ?2
+        WHERE user_id = ? AND kind = ?
         "#,
     ))
     .bind(user_id.as_str())
@@ -250,7 +250,7 @@ pub async fn preferences_for_user(
         r#"
         SELECT user_id, kind, channels, min_severity
         FROM notification_preferences
-        WHERE user_id = ?1
+        WHERE user_id = ?
         "#,
     ))
     .bind(user_id.as_str())
@@ -287,7 +287,7 @@ pub async fn preference_for_user_kind(
         r#"
         SELECT user_id, kind, channels, min_severity
         FROM notification_preferences
-        WHERE user_id = ?1 AND kind = ?2
+        WHERE user_id = ? AND kind = ?
         "#,
     ))
     .bind(user_id.as_str())
@@ -353,7 +353,7 @@ pub async fn delete_user_facing_preferences(
         sqlx::query(&crate::dialect::sql(
             r#"
             DELETE FROM notification_preferences
-            WHERE user_id = ?1 AND kind = ?2
+            WHERE user_id = ? AND kind = ?
             "#,
         ))
         .bind(user_id.as_str())
@@ -385,7 +385,7 @@ pub async fn upsert_preference(
     sqlx::query(&crate::dialect::sql(
         r#"
         INSERT INTO notification_preferences (user_id, kind, channels, min_severity)
-        VALUES (?1, ?2, ?3, ?4)
+        VALUES (?, ?, ?, ?)
         ON CONFLICT(user_id, kind) DO UPDATE SET
             channels = excluded.channels,
             min_severity = excluded.min_severity
@@ -408,7 +408,7 @@ pub async fn global_acknowledged(pool: &Pool, user_id: &RequesterId) -> StorageR
         r#"
         SELECT COUNT(*)
         FROM notification_preferences
-        WHERE user_id = ?1 AND kind = ?2
+        WHERE user_id = ? AND kind = ?
         "#,
     ))
     .bind(user_id.as_str())
@@ -438,7 +438,7 @@ pub async fn set_global_acknowledged(
     sqlx::query(&crate::dialect::sql(
         r#"
         INSERT INTO notification_preferences (user_id, kind, channels, min_severity)
-        VALUES (?1, ?2, ?3, 'info')
+        VALUES (?, ?, ?, 'info')
         ON CONFLICT(user_id, kind) DO UPDATE SET
             channels = excluded.channels
         "#,

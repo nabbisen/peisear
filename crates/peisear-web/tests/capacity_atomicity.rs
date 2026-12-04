@@ -235,3 +235,151 @@ async fn sequential_overlap_is_refused_naming_the_conflicting_row() {
         .len();
     assert_eq!(stored, 1, "a refused save must store nothing");
 }
+
+/// `DIA-005` §5: `effective_row_for_user` binds `today` twice, once for
+/// each half of `(period_start IS NULL OR period_start <= ?) AND
+/// (period_end IS NULL OR period_end >= ?)`. Two non-overlapping rows,
+/// only one of which covers today, discriminates that the same date
+/// value reaches both halves of the comparison correctly rather than,
+/// say, a swapped bind excluding the covering row or admitting the
+/// non-covering one.
+#[tokio::test]
+async fn effective_row_for_user_picks_the_row_whose_period_covers_today() {
+    let app = TestApp::spawn().await;
+    let user_id = new_user(&app).await;
+
+    let today = chrono::Utc::now().date_naive();
+    let non_covering_start = today - chrono::Duration::days(60);
+    let non_covering_end = today - chrono::Duration::days(30);
+    let covering_start = today - chrono::Duration::days(10);
+    let covering_end = today + chrono::Duration::days(10);
+
+    user_capacities::insert(
+        &app.db,
+        &user_id,
+        3,
+        Some(non_covering_start),
+        Some(non_covering_end),
+        None,
+    )
+    .await
+    .expect("insert non-covering row");
+    let covering_id = user_capacities::insert(
+        &app.db,
+        &user_id,
+        8,
+        Some(covering_start),
+        Some(covering_end),
+        None,
+    )
+    .await
+    .expect("insert covering row");
+
+    let row = user_capacities::effective_row_for_user(&app.db, &user_id)
+        .await
+        .expect("query effective row")
+        .expect("one row covers today");
+    assert_eq!(
+        row.id, covering_id,
+        "must pick the row whose period covers today, not the non-covering one"
+    );
+    assert_eq!(
+        row.points, 8,
+        "must read back the covering row's own points, not the other row's"
+    );
+}
+
+/// `DIA-005` §5: `effective_for_user_on_date` is the same shape as
+/// [`effective_row_for_user`] but for an explicit date rather than
+/// "today" -- same two-bind discriminating risk, proved the same way.
+#[tokio::test]
+async fn effective_for_user_on_date_picks_the_row_whose_period_covers_the_given_date() {
+    let app = TestApp::spawn().await;
+    let user_id = new_user(&app).await;
+    let subject_id = peisear_storage::subjects::SubjectId::from(&user_id);
+
+    let target_date = day(2025, 6, 15);
+    user_capacities::insert(
+        &app.db,
+        &user_id,
+        3,
+        Some(day(2025, 1, 1)),
+        Some(day(2025, 3, 1)),
+        None,
+    )
+    .await
+    .expect("insert non-covering row");
+    user_capacities::insert(
+        &app.db,
+        &user_id,
+        8,
+        Some(day(2025, 6, 1)),
+        Some(day(2025, 6, 30)),
+        None,
+    )
+    .await
+    .expect("insert covering row");
+
+    let points = user_capacities::effective_for_user_on_date(&app.db, &subject_id, target_date)
+        .await
+        .expect("query effective points")
+        .expect("one row covers the target date");
+    assert_eq!(
+        points, 8,
+        "must read back the covering row's points for the given date, not the other row's"
+    );
+}
+
+/// `DIA-005` §5: `update`/`update_in_tx` binds `points`, `period_start`,
+/// `period_end` and `note` -- four distinct values with no prior test
+/// reading all four back after a successful edit (only overlap/stale
+/// paths were checked before this).
+#[tokio::test]
+async fn update_overwrites_points_period_and_note_and_reads_back_the_new_values() {
+    let app = TestApp::spawn().await;
+    let user_id = new_user(&app).await;
+
+    let id = user_capacities::insert(
+        &app.db,
+        &user_id,
+        5,
+        Some(day(2026, 1, 1)),
+        Some(day(2026, 1, 31)),
+        Some("original note"),
+    )
+    .await
+    .expect("insert row");
+
+    user_capacities::update(
+        &app.db,
+        &user_id,
+        &id,
+        9,
+        Some(day(2026, 2, 1)),
+        Some(day(2026, 2, 28)),
+        Some("updated note"),
+    )
+    .await
+    .expect("update row");
+
+    let row = user_capacities::find(&app.db, &user_id, &id)
+        .await
+        .expect("query row")
+        .expect("row exists");
+    assert_eq!(row.points, 9, "points must reflect the new value");
+    assert_eq!(
+        row.period_start,
+        Some(day(2026, 2, 1)),
+        "period_start must reflect the new value"
+    );
+    assert_eq!(
+        row.period_end,
+        Some(day(2026, 2, 28)),
+        "period_end must reflect the new value"
+    );
+    assert_eq!(
+        row.note.as_deref(),
+        Some("updated note"),
+        "note must reflect the new value"
+    );
+}

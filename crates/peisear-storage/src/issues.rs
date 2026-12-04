@@ -93,7 +93,7 @@ pub async fn list_in_project(pool: &Pool, project_id: &str) -> StorageResult<Vec
                planned_start_at, planned_end_at,
                created_at, updated_at
         FROM issues
-        WHERE project_id = ?1
+        WHERE project_id = ?
           AND parent_issue_id IS NULL
         ORDER BY created_at DESC, rowid DESC
         "#,
@@ -117,7 +117,7 @@ pub async fn list_all_in_project(pool: &Pool, project_id: &str) -> StorageResult
                planned_start_at, planned_end_at,
                created_at, updated_at
         FROM issues
-        WHERE project_id = ?1
+        WHERE project_id = ?
         ORDER BY created_at DESC, rowid DESC
         "#,
     ))
@@ -142,7 +142,7 @@ pub async fn list_sub_issues_of(pool: &Pool, parent_issue_id: &str) -> StorageRe
                planned_start_at, planned_end_at,
                created_at, updated_at
         FROM issues
-        WHERE parent_issue_id = ?1
+        WHERE parent_issue_id = ?
         ORDER BY created_at ASC, rowid ASC
         "#,
     ))
@@ -160,7 +160,7 @@ pub async fn find(pool: &Pool, issue_id: &str, project_id: &str) -> StorageResul
                planned_start_at, planned_end_at,
                created_at, updated_at
         FROM issues
-        WHERE id = ?1 AND project_id = ?2
+        WHERE id = ? AND project_id = ?
         "#,
     ))
     .bind(issue_id)
@@ -208,7 +208,7 @@ pub async fn insert(
         INSERT INTO issues
             (id, project_id, author_id, title, description, status, priority,
              effort, assignee_id, planned_start_at, planned_end_at)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         "#,
     ))
     .bind(id)
@@ -284,7 +284,7 @@ pub async fn insert_sub_issue(
         INSERT INTO issues
             (id, project_id, author_id, title, description, status, priority,
              effort, assignee_id, parent_issue_id)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         "#,
     ))
     .bind(id)
@@ -334,7 +334,7 @@ pub async fn promote_to_top_level(pool: &Pool, id: &str, project_id: &str) -> St
         r#"
         UPDATE issues
         SET parent_issue_id = NULL
-        WHERE id = ?1 AND project_id = ?2
+        WHERE id = ? AND project_id = ?
         "#,
     ))
     .bind(id)
@@ -357,13 +357,13 @@ pub async fn demote_to_sub_issue(
     let res = sqlx::query(&crate::dialect::sql(
         r#"
         UPDATE issues
-        SET parent_issue_id = ?3
-        WHERE id = ?1 AND project_id = ?2
+        SET parent_issue_id = ?
+        WHERE id = ? AND project_id = ?
         "#,
     ))
+    .bind(new_parent_id)
     .bind(id)
     .bind(project_id)
-    .bind(new_parent_id)
     .execute(pool)
     .await;
 
@@ -426,7 +426,7 @@ pub async fn update_guarded(
         r#"
         SELECT status, effort, assignee_id, updated_at
         FROM issues
-        WHERE id = ?1 AND project_id = ?2
+        WHERE id = ? AND project_id = ?
         {}
         "#,
         crate::dialect::for_update()
@@ -456,16 +456,14 @@ pub async fn update_guarded(
     let res = sqlx::query(&crate::dialect::sql(
         r#"
         UPDATE issues
-        SET title = ?3, description = ?4, status = ?5, priority = ?6,
-            effort = ?7,
-            assignee_id = ?8,
-            planned_start_at = ?9,
-            planned_end_at = ?10
-        WHERE id = ?1 AND project_id = ?2
+        SET title = ?, description = ?, status = ?, priority = ?,
+            effort = ?,
+            assignee_id = ?,
+            planned_start_at = ?,
+            planned_end_at = ?
+        WHERE id = ? AND project_id = ?
         "#,
     ))
-    .bind(id)
-    .bind(project_id)
     .bind(fields.title)
     .bind(fields.description)
     .bind(fields.status.as_str())
@@ -474,6 +472,8 @@ pub async fn update_guarded(
     .bind(fields.assignee_id)
     .bind(fields.planned_start_at)
     .bind(fields.planned_end_at)
+    .bind(id)
+    .bind(project_id)
     .execute(&mut *tx)
     .await;
 
@@ -565,7 +565,7 @@ pub async fn update_status_guarded(
     let query = format!(
         r#"
         SELECT status, updated_at FROM issues
-        WHERE id = ?1 AND project_id = ?2
+        WHERE id = ? AND project_id = ?
         {}
         "#,
         crate::dialect::for_update()
@@ -586,13 +586,13 @@ pub async fn update_status_guarded(
     sqlx::query(&crate::dialect::sql(
         r#"
         UPDATE issues
-        SET status = ?3
-        WHERE id = ?1 AND project_id = ?2
+        SET status = ?
+        WHERE id = ? AND project_id = ?
         "#,
     ))
+    .bind(status.as_str())
     .bind(id)
     .bind(project_id)
-    .bind(status.as_str())
     .execute(&mut *tx)
     .await?;
 
@@ -611,7 +611,7 @@ pub async fn update_status_guarded(
     let new_updated_at: DateTime<Utc> = sqlx::query_scalar(&crate::dialect::sql(
         r#"
         SELECT updated_at FROM issues
-        WHERE id = ?1 AND project_id = ?2
+        WHERE id = ? AND project_id = ?
         "#,
     ))
     .bind(id)
@@ -681,7 +681,7 @@ pub async fn update_schedule_guarded(
     let query = format!(
         r#"
         SELECT updated_at FROM issues
-        WHERE id = ?1 AND project_id = ?2
+        WHERE id = ? AND project_id = ?
         {}
         "#,
         crate::dialect::for_update()
@@ -699,14 +699,14 @@ pub async fn update_schedule_guarded(
     let res = sqlx::query(&crate::dialect::sql(
         r#"
         UPDATE issues
-        SET planned_start_at = ?3, planned_end_at = ?4
-        WHERE id = ?1 AND project_id = ?2
+        SET planned_start_at = ?, planned_end_at = ?
+        WHERE id = ? AND project_id = ?
         "#,
     ))
-    .bind(id)
-    .bind(project_id)
     .bind(planned_start_at)
     .bind(planned_end_at)
+    .bind(id)
+    .bind(project_id)
     .execute(&mut *tx)
     .await;
 
@@ -724,7 +724,7 @@ pub async fn update_schedule_guarded(
     let new_updated_at: DateTime<Utc> = sqlx::query_scalar(&crate::dialect::sql(
         r#"
         SELECT updated_at FROM issues
-        WHERE id = ?1 AND project_id = ?2
+        WHERE id = ? AND project_id = ?
         "#,
     ))
     .bind(id)
@@ -762,7 +762,7 @@ pub async fn delete_guarded(
     // event metadata still tell the story. `CON-005` Group A, same
     // reasoning as `update_guarded`.
     let query = format!(
-        "SELECT status, updated_at FROM issues WHERE id = ?1 AND project_id = ?2 {}",
+        "SELECT status, updated_at FROM issues WHERE id = ? AND project_id = ? {}",
         crate::dialect::for_update()
     );
     let prev: Option<(String, DateTime<Utc>)> = sqlx::query_as(&crate::dialect::sql(&query))
@@ -798,7 +798,7 @@ pub async fn delete_guarded(
     let res = sqlx::query(&crate::dialect::sql(
         r#"
         DELETE FROM issues
-        WHERE id = ?1 AND project_id = ?2
+        WHERE id = ? AND project_id = ?
         "#,
     ))
     .bind(id)
@@ -863,7 +863,7 @@ const CANDIDATE_SET_CTE: &str = r#"
     candidates AS (
         SELECT DISTINCT u.id, u.display_name
         FROM users u
-        JOIN projects p ON p.id = ?1
+        JOIN projects p ON p.id = ?
         LEFT JOIN team_memberships tm
                ON tm.team_id = p.team_id AND tm.role IN ('admin', 'member')
         WHERE u.id = p.owner_id OR u.id = tm.user_id
@@ -954,12 +954,12 @@ pub async fn project_workload(
                 ELSE 0
             END), 0) AS in_flight_issues
         FROM users u
-        LEFT JOIN issues i ON i.assignee_id = u.id AND i.project_id = ?1
+        LEFT JOIN issues i ON i.assignee_id = u.id AND i.project_id = ?
         WHERE u.id IN (SELECT id FROM candidates)
            OR EXISTS (
                 SELECT 1 FROM issues i2
                 WHERE i2.assignee_id = u.id
-                  AND i2.project_id = ?1
+                  AND i2.project_id = ?
                   AND i2.status IN ('open', 'in_progress')
               )
         GROUP BY u.id, u.display_name
@@ -967,6 +967,8 @@ pub async fn project_workload(
         "#,
         ),
     ))
+    .bind(project_id)
+    .bind(project_id)
     .bind(project_id)
     .fetch_all(pool)
     .await?
@@ -992,12 +994,13 @@ pub async fn project_workload(
 /// The overlap predicate RFC 002 §Design specifies, as a `WHERE`
 /// fragment shared by [`planned_for_user`] and [`planned_for_project`]
 /// — one definition, not two independently-written copies of the
-/// same three-way NULL-handling logic. `?2`/`?3` (`from`/`to`) are
-/// hardcoded because both callers bind their scope value first (`?1`
-/// — assignee or project) and `from`/`to` second and third, in that
-/// order, so the positions are identical in both queries; this is
-/// the same `?N`-reuse-via-shared-const-`&str`-embedded-with-`format!`
-/// mechanism `TEAM-001`'s `CANDIDATE_SET_CTE` established.
+/// same three-way NULL-handling logic. Both callers bind their scope
+/// value first (assignee or project), then `from` twice (once for
+/// each `OR` arm below) and `to` once, in that order — `DIA-005` §6
+/// ended the `?N`-reuse-via-shared-const-`&str`-embedded-with-`format!`
+/// mechanism this once shared with `TEAM-001`'s `CANDIDATE_SET_CTE`:
+/// every mark here is now a bare, distinct `?`, so `from`'s second use
+/// is a second `.bind()` call, not a repeated placeholder number.
 ///
 /// A `NULL` `planned_end_at` is treated as a half-hour anchor at
 /// `planned_start_at` (must-have 5) — the second arm of the `OR`
@@ -1007,10 +1010,10 @@ pub async fn project_workload(
 const PLANNED_WINDOW_OVERLAP_PREDICATE: &str = r#"
     planned_start_at IS NOT NULL
     AND (
-        (planned_end_at IS NOT NULL AND planned_end_at >= ?2)
-        OR (planned_end_at IS NULL AND planned_start_at >= ?2)
+        (planned_end_at IS NOT NULL AND planned_end_at >= ?)
+        OR (planned_end_at IS NULL AND planned_start_at >= ?)
     )
-    AND planned_start_at <= ?3
+    AND planned_start_at <= ?
 "#;
 
 /// Issues planned to overlap `[from, to]` for the given assignee.
@@ -1040,13 +1043,14 @@ pub async fn planned_for_user(
                planned_start_at, planned_end_at,
                created_at, updated_at
         FROM issues
-        WHERE assignee_id = ?1
+        WHERE assignee_id = ?
           AND parent_issue_id IS NULL
           AND {PLANNED_WINDOW_OVERLAP_PREDICATE}
         ORDER BY planned_start_at ASC, rowid ASC
         "#,
     )))
     .bind(user_id)
+    .bind(from)
     .bind(from)
     .bind(to)
     .fetch_all(pool)
@@ -1072,13 +1076,14 @@ pub async fn planned_for_project(
                planned_start_at, planned_end_at,
                created_at, updated_at
         FROM issues
-        WHERE project_id = ?1
+        WHERE project_id = ?
           AND parent_issue_id IS NULL
           AND {PLANNED_WINDOW_OVERLAP_PREDICATE}
         ORDER BY planned_start_at ASC, rowid ASC
         "#,
     )))
     .bind(project_id)
+    .bind(from)
     .bind(from)
     .bind(to)
     .fetch_all(pool)

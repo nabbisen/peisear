@@ -76,6 +76,8 @@ pub mod notifications;
 #[cfg(test)]
 mod optimistic_lock_guards;
 pub mod personal_metrics;
+#[cfg(test)]
+mod placeholder_order;
 pub mod pool;
 pub mod project_health;
 pub mod projects;
@@ -203,8 +205,8 @@ where
     E: sqlx::Executor<'e, Database = dialect::Database>,
 {
     let sql = match scope {
-        Some((col, _)) => format!("SELECT updated_at FROM {table} WHERE id = ?1 AND {col} = ?2"),
-        None => format!("SELECT updated_at FROM {table} WHERE id = ?1"),
+        Some((col, _)) => format!("SELECT updated_at FROM {table} WHERE id = ? AND {col} = ?"),
+        None => format!("SELECT updated_at FROM {table} WHERE id = ?"),
     };
     let sql = dialect::sql(&sql);
     let mut q = sqlx::query_scalar::<_, chrono::DateTime<chrono::Utc>>(&sql).bind(id);

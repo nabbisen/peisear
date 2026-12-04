@@ -155,14 +155,15 @@ pub async fn effective_row_for_user(
         r#"
         SELECT id, user_id, points, period_start, period_end, note, created_at, updated_at
         FROM user_capacities
-        WHERE user_id = ?1
-          AND (period_start IS NULL OR period_start <= ?2)
-          AND (period_end   IS NULL OR period_end   >= ?2)
+        WHERE user_id = ?
+          AND (period_start IS NULL OR period_start <= ?)
+          AND (period_end   IS NULL OR period_end   >= ?)
         ORDER BY created_at DESC, rowid DESC
         LIMIT 1
         "#,
     ))
     .bind(user_id.as_str())
+    .bind(today)
     .bind(today)
     .fetch_optional(pool)
     .await?;
@@ -185,14 +186,15 @@ pub async fn effective_for_user_on_date(
     let rows: Vec<(i64,)> = sqlx::query_as(&crate::dialect::sql(
         r#"
         SELECT points FROM user_capacities
-        WHERE user_id = ?1
-          AND (period_start IS NULL OR period_start <= ?2)
-          AND (period_end   IS NULL OR period_end   >= ?2)
+        WHERE user_id = ?
+          AND (period_start IS NULL OR period_start <= ?)
+          AND (period_end   IS NULL OR period_end   >= ?)
         ORDER BY created_at DESC, rowid DESC
         LIMIT 1
         "#,
     ))
     .bind(user_id.as_str())
+    .bind(on_date)
     .bind(on_date)
     .fetch_all(pool)
     .await?;
@@ -208,7 +210,7 @@ pub async fn list_for_user(pool: &Pool, user_id: &RequesterId) -> StorageResult<
         r#"
         SELECT id, user_id, points, period_start, period_end, note, created_at, updated_at
         FROM user_capacities
-        WHERE user_id = ?1
+        WHERE user_id = ?
         ORDER BY
             CASE WHEN period_start IS NULL THEN 0 ELSE 1 END,
             period_start ASC,
@@ -237,7 +239,7 @@ where
         r#"
         SELECT id, user_id, points, period_start, period_end, note, created_at, updated_at
         FROM user_capacities
-        WHERE id = ?1 AND user_id = ?2
+        WHERE id = ? AND user_id = ?
         "#,
     ))
     .bind(id)
@@ -300,11 +302,11 @@ where
             r#"
         SELECT id, period_start, period_end, points
         FROM user_capacities
-        WHERE user_id = ?1
-          AND id != ?2
+        WHERE user_id = ?
+          AND id != ?
           AND NOT (
-              (period_end   IS NOT NULL AND ?3 IS NOT NULL AND period_end   < ?3)
-           OR (period_start IS NOT NULL AND ?4 IS NOT NULL AND period_start > ?4)
+              (period_end   IS NOT NULL AND ? IS NOT NULL AND period_end   < ?)
+           OR (period_start IS NOT NULL AND ? IS NOT NULL AND period_start > ?)
           )
         ORDER BY created_at ASC, rowid ASC
         LIMIT 1
@@ -313,6 +315,8 @@ where
         .bind(user_id.as_str())
         .bind(exclude_id)
         .bind(period_start)
+        .bind(period_start)
+        .bind(period_end)
         .bind(period_end)
         .fetch_optional(executor)
         .await?;
@@ -486,16 +490,16 @@ async fn update_in_tx(
     let res = sqlx::query(&crate::dialect::sql(
         r#"
         UPDATE user_capacities
-        SET points = ?3, period_start = ?4, period_end = ?5, note = ?6
-        WHERE id = ?1 AND user_id = ?2
+        SET points = ?, period_start = ?, period_end = ?, note = ?
+        WHERE id = ? AND user_id = ?
         "#,
     ))
-    .bind(id)
-    .bind(user_id.as_str())
     .bind(points)
     .bind(period_start)
     .bind(period_end)
     .bind(note)
+    .bind(id)
+    .bind(user_id.as_str())
     .execute(&mut **tx)
     .await?;
 
@@ -523,8 +527,8 @@ pub async fn delete_guarded(
     let query = format!(
         r#"
         DELETE FROM user_capacities
-        WHERE id = ?1 AND user_id = ?2
-          AND (?3 IS NULL OR {})
+        WHERE id = ? AND user_id = ?
+          AND (? IS NULL OR {})
         "#,
         crate::dialect::stale_guard(3)
     );

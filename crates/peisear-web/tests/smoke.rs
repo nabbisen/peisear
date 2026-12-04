@@ -930,3 +930,39 @@ async fn a_distinctive_new_password_never_reaches_storage_or_logs_and_is_argon2(
          having changed nothing"
     );
 }
+
+/// `DIA-005` §5: `users::set_wip_limit` binds `wip_limit` and `user_id`
+/// as two distinct marks. Two users, one target -- the only way a
+/// scrambled bind order would pass is if nobody read back the
+/// *other* user's row, so this does.
+#[tokio::test]
+async fn set_wip_limit_changes_only_the_targeted_user() {
+    let app = TestApp::spawn().await;
+    let alice_id = register_and_login(&app, &TestUser::new("alice-wip")).await;
+    let bob_id = register_and_login(&app, &TestUser::new("bob-wip")).await;
+
+    peisear_storage::users::set_wip_limit(&app.db, &alice_id, Some(7))
+        .await
+        .expect("set alice's wip limit");
+
+    let alice = peisear_storage::users::find_by_id(&app.db, &alice_id)
+        .await
+        .expect("query alice")
+        .expect("alice exists");
+    let bob = peisear_storage::users::find_by_id(&app.db, &bob_id)
+        .await
+        .expect("query bob")
+        .expect("bob exists");
+
+    assert_eq!(
+        alice.wip_limit,
+        Some(7),
+        "the targeted user's wip_limit must be the new value"
+    );
+    assert_eq!(
+        bob.wip_limit, None,
+        "a user never targeted must keep their original (unset) wip_limit -- a scrambled \
+         user_id/wip_limit bind order could instead write alice's value onto bob's row, or \
+         vice versa"
+    );
+}

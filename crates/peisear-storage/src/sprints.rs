@@ -87,7 +87,7 @@ where
         SELECT id, team_id, name, goal, starts_on, ends_on,
                status, started_at, completed_at, created_at, updated_at
         FROM sprints
-        WHERE id = ?1
+        WHERE id = ?
         "#,
     ))
     .bind(id)
@@ -102,7 +102,7 @@ pub async fn list_for_team(pool: &Pool, team_id: &str) -> StorageResult<Vec<Spri
         SELECT id, team_id, name, goal, starts_on, ends_on,
                status, started_at, completed_at, created_at, updated_at
         FROM sprints
-        WHERE team_id = ?1
+        WHERE team_id = ?
         ORDER BY starts_on DESC, created_at DESC, rowid DESC
         "#,
     ))
@@ -124,7 +124,7 @@ where
         SELECT id, team_id, name, goal, starts_on, ends_on,
                status, started_at, completed_at, created_at, updated_at
         FROM sprints
-        WHERE team_id = ?1 AND status = 'active'
+        WHERE team_id = ? AND status = 'active'
         ORDER BY started_at DESC, rowid DESC
         LIMIT 1
         "#,
@@ -203,19 +203,19 @@ pub async fn update_guarded(
     let query = format!(
         r#"
         UPDATE sprints
-        SET name = ?2, goal = ?3, starts_on = ?4, ends_on = ?5
-        WHERE id = ?1
-          AND (?6 IS NULL OR {})
+        SET name = ?, goal = ?, starts_on = ?, ends_on = ?
+        WHERE id = ?
+          AND (? IS NULL OR {})
         "#,
         crate::dialect::stale_guard(6)
     );
     let sql = crate::dialect::sql(&query);
     let res = sqlx::query(&sql)
-        .bind(id)
         .bind(name)
         .bind(goal)
         .bind(starts_on)
         .bind(ends_on)
+        .bind(id)
         .bind(expected)
         .execute(pool)
         .await?;
@@ -243,8 +243,8 @@ pub async fn delete_guarded(
     let query = format!(
         r#"
         DELETE FROM sprints
-        WHERE id = ?1
-          AND (?2 IS NULL OR {})
+        WHERE id = ?
+          AND (? IS NULL OR {})
         "#,
         crate::dialect::stale_guard(2)
     );
@@ -335,7 +335,7 @@ pub async fn start_guarded(
         r#"
         UPDATE sprints
         SET status = 'active', started_at = CURRENT_TIMESTAMP
-        WHERE id = ?1
+        WHERE id = ?
         "#,
     ))
     .bind(sprint_id)
@@ -403,7 +403,7 @@ pub async fn complete_guarded(
         r#"
         UPDATE sprints
         SET status = 'completed', completed_at = CURRENT_TIMESTAMP
-        WHERE id = ?1
+        WHERE id = ?
         "#,
     ))
     .bind(sprint_id)
@@ -439,7 +439,7 @@ async fn find_by_id_for_update(
         SELECT id, team_id, name, goal, starts_on, ends_on,
                status, started_at, completed_at, created_at, updated_at
         FROM sprints
-        WHERE id = ?1
+        WHERE id = ?
         {}
         "#,
         crate::dialect::for_update()
@@ -509,7 +509,7 @@ pub(crate) async fn capture_record(
     // A stale record cannot be here (`reopen` deletes it), but replacing is
     // the right answer if one were: the record is what the sprint reports *now*.
     sqlx::query(&crate::dialect::sql(
-        "DELETE FROM sprint_burndown_points WHERE sprint_id = ?1",
+        "DELETE FROM sprint_burndown_points WHERE sprint_id = ?",
     ))
     .bind(sprint_id)
     .execute(&mut **tx)
@@ -531,7 +531,7 @@ pub(crate) async fn capture_record(
         INSERT OR REPLACE INTO sprint_records
             (sprint_id, committed_points, completed_points, committed_count, completed_count,
              contributor_count, had_unassigned_contributor)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         "#;
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
     const QUERY: &str = r#"
@@ -563,7 +563,7 @@ pub(crate) async fn capture_record(
             r#"
             INSERT INTO sprint_burndown_points
                 (sprint_id, day, cumulative_committed, cumulative_completed)
-            VALUES (?1, ?2, ?3, ?4)
+            VALUES (?, ?, ?, ?)
             "#,
         ))
         .bind(sprint_id)
@@ -630,20 +630,20 @@ pub async fn reopen_guarded(
         r#"
         UPDATE sprints
         SET status = 'active', completed_at = NULL
-        WHERE id = ?1
+        WHERE id = ?
         "#,
     ))
     .bind(sprint_id)
     .execute(&mut *tx)
     .await?;
     sqlx::query(&crate::dialect::sql(
-        "DELETE FROM sprint_burndown_points WHERE sprint_id = ?1",
+        "DELETE FROM sprint_burndown_points WHERE sprint_id = ?",
     ))
     .bind(sprint_id)
     .execute(&mut *tx)
     .await?;
     sqlx::query(&crate::dialect::sql(
-        "DELETE FROM sprint_records WHERE sprint_id = ?1",
+        "DELETE FROM sprint_records WHERE sprint_id = ?",
     ))
     .bind(sprint_id)
     .execute(&mut *tx)
@@ -680,7 +680,7 @@ pub async fn add_issue_if_status(
     // (both of which also lock this sprint's own row), so this reads
     // directly rather than through `find_by_id`.
     let query = format!(
-        "SELECT status FROM sprints WHERE id = ?1 {}",
+        "SELECT status FROM sprints WHERE id = ? {}",
         crate::dialect::for_update()
     );
     let status: Option<String> = sqlx::query_scalar(&crate::dialect::sql(&query))
@@ -694,7 +694,7 @@ pub async fn add_issue_if_status(
     sqlx::query(&crate::dialect::sql(
         r#"
         INSERT INTO sprint_issues (issue_id, sprint_id)
-        VALUES (?1, ?2)
+        VALUES (?, ?)
         ON CONFLICT(issue_id) DO UPDATE SET
             sprint_id = excluded.sprint_id,
             assigned_at = CURRENT_TIMESTAMP
@@ -716,7 +716,7 @@ pub async fn add_issue(pool: &Pool, sprint_id: &str, issue_id: &str) -> StorageR
     sqlx::query(&crate::dialect::sql(
         r#"
         INSERT INTO sprint_issues (issue_id, sprint_id)
-        VALUES (?1, ?2)
+        VALUES (?, ?)
         ON CONFLICT(issue_id) DO UPDATE SET
             sprint_id = excluded.sprint_id,
             assigned_at = CURRENT_TIMESTAMP
@@ -755,7 +755,7 @@ pub async fn remove_issue_if_status(
         SELECT s.status
         FROM sprint_issues si
         JOIN sprints s ON s.id = si.sprint_id
-        WHERE si.issue_id = ?1
+        WHERE si.issue_id = ?
         {}
         "#,
         crate::dialect::for_update()
@@ -771,7 +771,7 @@ pub async fn remove_issue_if_status(
         return Err(StorageError::Conflict(refusal));
     }
     sqlx::query(&crate::dialect::sql(
-        r#"DELETE FROM sprint_issues WHERE issue_id = ?1"#,
+        r#"DELETE FROM sprint_issues WHERE issue_id = ?"#,
     ))
     .bind(issue_id)
     .execute(&mut *tx)
@@ -791,7 +791,7 @@ pub async fn remove_issue_if_status(
 /// [`remove_issue_if_status`] because a plan is only editable while planned.
 pub async fn remove_issue(pool: &Pool, issue_id: &str) -> StorageResult<()> {
     sqlx::query(&crate::dialect::sql(
-        r#"DELETE FROM sprint_issues WHERE issue_id = ?1"#,
+        r#"DELETE FROM sprint_issues WHERE issue_id = ?"#,
     ))
     .bind(issue_id)
     .execute(pool)
@@ -817,14 +817,15 @@ pub async fn sprint_for_issue(pool: &Pool, issue_id: &str) -> StorageResult<Opti
     let row: Option<(String,)> = sqlx::query_as(&crate::dialect::sql(
         r#"
         SELECT sprint_id FROM sprint_issues
-        WHERE issue_id = ?1
+        WHERE issue_id = ?
            OR issue_id = (
                SELECT parent_issue_id FROM issues
-               WHERE id = ?1 AND parent_issue_id IS NOT NULL
+               WHERE id = ? AND parent_issue_id IS NOT NULL
            )
         LIMIT 1
         "#,
     ))
+    .bind(issue_id)
     .bind(issue_id)
     .fetch_optional(pool)
     .await?;
@@ -854,7 +855,7 @@ pub async fn issues_in_sprint(
         SELECT i.id, i.project_id, i.title, i.effort, i.status
         FROM sprint_issues si
         JOIN issues i ON i.id = si.issue_id
-        WHERE si.sprint_id = ?1
+        WHERE si.sprint_id = ?
           AND i.parent_issue_id IS NULL
         -- Status is deliberately absent from this ORDER BY: it is a TEXT
         -- column, so `status ASC` sorts alphabetically (done, in_progress,
@@ -900,7 +901,7 @@ async fn live_totals(
                 AS completed_count
         FROM sprint_issues si
         JOIN issues i ON i.id = si.issue_id
-        WHERE si.sprint_id = ?1
+        WHERE si.sprint_id = ?
         "#,
     ))
     .bind(sprint_id)
@@ -935,7 +936,7 @@ pub async fn summary(pool: &Pool, sprint_id: &str) -> StorageResult<SprintSummar
                 r#"
                 SELECT committed_points, completed_points, committed_count, completed_count
                 FROM sprint_records
-                WHERE sprint_id = ?1
+                WHERE sprint_id = ?
                 "#,
             ))
             .bind(sprint_id)
@@ -1009,7 +1010,7 @@ pub async fn burndown(pool: &Pool, sprint_id: &str) -> StorageResult<Vec<Burndow
     // distinction and accepted either width, which is why this was
     // never seen until a real server read it.
     let has_record: Option<i32> = sqlx::query_scalar(&crate::dialect::sql(
-        "SELECT 1 FROM sprint_records WHERE sprint_id = ?1",
+        "SELECT 1 FROM sprint_records WHERE sprint_id = ?",
     ))
     .bind(sprint_id)
     .fetch_optional(pool)
@@ -1021,7 +1022,7 @@ pub async fn burndown(pool: &Pool, sprint_id: &str) -> StorageResult<Vec<Burndow
         r#"
         SELECT day, cumulative_committed, cumulative_completed
         FROM sprint_burndown_points
-        WHERE sprint_id = ?1
+        WHERE sprint_id = ?
         ORDER BY day ASC
         "#,
     ))
@@ -1072,7 +1073,7 @@ async fn burndown_live(
             SELECT i.id, i.effort, i.status, si.assigned_at, i.updated_at
             FROM sprint_issues si
             JOIN issues i ON i.id = si.issue_id
-            WHERE si.sprint_id = ?1
+            WHERE si.sprint_id = ?
             ORDER BY si.assigned_at ASC, si.rowid ASC
             "#,
     ))
@@ -1237,7 +1238,7 @@ pub async fn distinct_contributors(
                     r#"
                     SELECT contributor_count, had_unassigned_contributor
                     FROM sprint_records
-                    WHERE sprint_id = ?1
+                    WHERE sprint_id = ?
                     "#,
                 ))
                 .bind(id)
@@ -1274,7 +1275,7 @@ async fn live_contributor_basis(
                 AS unassigned
         FROM sprint_issues si
         JOIN issues i ON i.id = si.issue_id
-        WHERE si.sprint_id = ?1
+        WHERE si.sprint_id = ?
           AND i.status = 'done'
         "#,
     ))
@@ -1298,9 +1299,9 @@ pub async fn recent_completed_for_team(
             SELECT id, team_id, name, goal, starts_on, ends_on,
                    status, started_at, completed_at, created_at, updated_at
             FROM sprints
-            WHERE team_id = ?1 AND status = 'completed'
+            WHERE team_id = ? AND status = 'completed'
             ORDER BY completed_at DESC, rowid DESC
-            LIMIT ?2
+            LIMIT ?
             "#,
         ))
         .bind(team_id)
@@ -1451,7 +1452,7 @@ pub async fn backlog_for_team(
                p.name AS project_name
         FROM issues i
         JOIN projects p ON p.id = i.project_id
-        WHERE p.team_id = ?1
+        WHERE p.team_id = ?
           AND i.parent_issue_id IS NULL
           AND i.status = 'open'
           AND NOT EXISTS (
@@ -1459,12 +1460,12 @@ pub async fn backlog_for_team(
               JOIN sprints s ON s.id = si.sprint_id
               WHERE si.issue_id = i.id AND s.status = 'active'
           )
-          AND (?2 IS NULL OR i.project_id = ?2)
-          AND (?3 IS NULL OR i.priority = ?3)
+          AND (? IS NULL OR i.project_id = ?)
+          AND (? IS NULL OR i.priority = ?)
           AND (
-              ?4 IS NULL
-              OR (?4 = 'unassigned' AND i.assignee_id IS NULL)
-              OR i.assignee_id = ?4
+              ? IS NULL
+              OR (? = 'unassigned' AND i.assignee_id IS NULL)
+              OR i.assignee_id = ?
           )
         -- Priority is deliberately absent from this ORDER BY: it is a TEXT
         -- column, so `priority DESC` sorts alphabetically (urgent, medium,
@@ -1475,7 +1476,11 @@ pub async fn backlog_for_team(
     ))
     .bind(team_id)
     .bind(filter.project_id.as_deref())
+    .bind(filter.project_id.as_deref())
     .bind(filter.priority.map(|p| p.as_str()))
+    .bind(filter.priority.map(|p| p.as_str()))
+    .bind(filter.assignee_id.as_deref())
+    .bind(filter.assignee_id.as_deref())
     .bind(filter.assignee_id.as_deref())
     .fetch_all(pool)
     .await?;
@@ -1528,7 +1533,7 @@ pub async fn active_sprints_overlapping(
     to: DateTime<Utc>,
 ) -> StorageResult<Vec<Sprint>> {
     let team_id: Option<Option<String>> = sqlx::query_scalar(&crate::dialect::sql(
-        r#"SELECT team_id FROM projects WHERE id = ?1"#,
+        r#"SELECT team_id FROM projects WHERE id = ?"#,
     ))
     .bind(project_id)
     .fetch_optional(pool)

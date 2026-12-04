@@ -319,3 +319,147 @@ async fn sustainability_panel_stays_closed_below_the_watch_threshold() {
          streak is below its watch threshold; opening tag: {tag:?}"
     );
 }
+
+/// `DIA-005` §5: `personal_metrics::for_user_in_project`'s `WIP_QUERY`
+/// binds the activity-window interval string and the long-stale
+/// numeric threshold as two distinct marks (the real bug this unit
+/// found and fixed had them sharing one PostgreSQL parameter number,
+/// which a real server rejects outright -- `42846`, "cannot cast type
+/// bigint to interval" -- but a silent scramble of either value would
+/// only be caught by actually reading both counts back). One
+/// recently-done issue and one long-stalled issue, each contributing
+/// to exactly one of the two counts, discriminates the pair.
+#[tokio::test]
+async fn for_user_in_project_reports_recent_done_and_long_stale_as_distinct_counts() {
+    let app = TestApp::spawn().await;
+    let user = TestUser::new("alice");
+    let user_id = register_and_login(&app, &user).await;
+    let project_id = common::fixture::create_personal_project(&app.db, &user_id, "Proj").await;
+
+    // Recently done: moved to `done` just now, well inside the
+    // activity window.
+    let done_id = uuid::Uuid::new_v4().to_string();
+    peisear_storage::issues::insert(
+        &app.db,
+        &done_id,
+        &project_id,
+        &user_id,
+        peisear_storage::issues::IssueFields {
+            title: "Done recently",
+            description: "",
+            status: peisear_core::IssueStatus::Open,
+            priority: peisear_core::Priority::Medium,
+            effort: None,
+            assignee_id: Some(&user_id),
+            planned_start_at: None,
+            planned_end_at: None,
+        },
+    )
+    .await
+    .expect("insert done-to-be issue");
+    let issue = peisear_storage::issues::find(&app.db, &done_id, &project_id)
+        .await
+        .expect("query issue");
+    match peisear_storage::issues::update_status_guarded(
+        &app.db,
+        &done_id,
+        &project_id,
+        &user_id,
+        peisear_core::IssueStatus::Done,
+        Some(issue.updated_at),
+    )
+    .await
+    .expect("mark done")
+    {
+        peisear_storage::Guarded::Written(_) => {}
+        other => panic!("expected a fresh write to land, got {other:?}"),
+    }
+
+    // Long-stale: in progress, untouched well past the window.
+    insert_issue_stalled_for_days(&app, &project_id, &user_id, "Stalled one", 30).await;
+
+    let subject_id =
+        peisear_storage::subjects::SubjectId::from(&common::auth::requester_id_for(&user_id));
+    let metrics =
+        peisear_storage::personal_metrics::for_user_in_project(&app.db, &subject_id, &project_id)
+            .await
+            .expect("query personal metrics")
+            .expect("user exists");
+
+    assert_eq!(
+        metrics.recent_done_count, 1,
+        "exactly one issue was moved to done inside the activity window"
+    );
+    assert_eq!(
+        metrics.long_stale_count, 1,
+        "exactly one in-flight issue is long-stale"
+    );
+}
+
+/// `DIA-005` §5: the global (no-project) sibling of the test above,
+/// same discriminating shape -- this is the exact query a real
+/// `postgres:17` server rejected earlier in this unit when the
+/// interval-cast and the numeric comparison shared one parameter
+/// number.
+#[tokio::test]
+async fn for_user_global_reports_recent_done_and_long_stale_as_distinct_counts() {
+    let app = TestApp::spawn().await;
+    let user = TestUser::new("alice");
+    let user_id = register_and_login(&app, &user).await;
+    let project_id = common::fixture::create_personal_project(&app.db, &user_id, "Proj").await;
+
+    let done_id = uuid::Uuid::new_v4().to_string();
+    peisear_storage::issues::insert(
+        &app.db,
+        &done_id,
+        &project_id,
+        &user_id,
+        peisear_storage::issues::IssueFields {
+            title: "Done recently",
+            description: "",
+            status: peisear_core::IssueStatus::Open,
+            priority: peisear_core::Priority::Medium,
+            effort: None,
+            assignee_id: Some(&user_id),
+            planned_start_at: None,
+            planned_end_at: None,
+        },
+    )
+    .await
+    .expect("insert done-to-be issue");
+    let issue = peisear_storage::issues::find(&app.db, &done_id, &project_id)
+        .await
+        .expect("query issue");
+    match peisear_storage::issues::update_status_guarded(
+        &app.db,
+        &done_id,
+        &project_id,
+        &user_id,
+        peisear_core::IssueStatus::Done,
+        Some(issue.updated_at),
+    )
+    .await
+    .expect("mark done")
+    {
+        peisear_storage::Guarded::Written(_) => {}
+        other => panic!("expected a fresh write to land, got {other:?}"),
+    }
+
+    insert_issue_stalled_for_days(&app, &project_id, &user_id, "Stalled one", 30).await;
+
+    let subject_id =
+        peisear_storage::subjects::SubjectId::from(&common::auth::requester_id_for(&user_id));
+    let metrics = peisear_storage::personal_metrics::for_user_global(&app.db, &subject_id)
+        .await
+        .expect("query personal metrics")
+        .expect("user exists");
+
+    assert_eq!(
+        metrics.recent_done_count, 1,
+        "exactly one issue was moved to done inside the activity window"
+    );
+    assert_eq!(
+        metrics.long_stale_count, 1,
+        "exactly one in-flight issue is long-stale"
+    );
+}
