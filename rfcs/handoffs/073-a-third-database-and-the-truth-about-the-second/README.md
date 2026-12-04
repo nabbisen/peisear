@@ -19,7 +19,11 @@ unit was inserted. A handoff index that miscounts its own units is the defect
 this very series exists to fix, in the architect's own file.*
 **Release**: `0.75.0` — row **authorized 2026-12-03**, **re-scoped and
 re-authorized the same day**; `RFC 028` **accepted 2026-12-03**. **The cut is
-the owner's and has not been asked for.**
+the owner's.** *Corrected 2026-12-05: this read “has not been asked for”,
+true when the series opened. The candidate was built on 2026-12-04, held its
+own criterion 7 for `DOC-009`, and the recommendation to cut was put to the
+owner on 2026-12-05. **The release is awaiting that decision and nothing
+else** — no unit in this series owes anything.*
 
 ---
 
