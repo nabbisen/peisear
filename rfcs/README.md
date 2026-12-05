@@ -60,8 +60,12 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today** — `RFC 029` was proposed 2026-12-05 and accepted the same day,
-and is listed above.
+| ID | Title | Target |
+|----|-------|--------|
+| 030 | [The population no one has to remember](./proposed/030-the-population-no-one-has-to-remember.md) — **proposed 2026-12-05**, companion to `RFC 028` `§7`'s deferred conformance leg and the mechanism for `RFC 021` `§3` condition 3. Decides that the per-backend `--test` enumeration **stays explicit** — a filter matching nothing exits 0, and `cargo test` stops at the first failing target — and that **a check owns its completeness** instead of a person remembering to extend it, with no exclusion list. **35 of 35** targets are named today, so this is a maintenance risk and not a defect; what has already drifted is the comment describing the list, which says *“34”* and *“33”* four lines apart. Names `peisear-notify` as a condition 3 gap it does **not** close. **Awaiting the owner's acceptance** | 0.77.0 |
+
+`RFC 029` was proposed 2026-12-05 and accepted the same day, and is listed
+above.
 
 **`RFC 026`** was proposed 2026-12-01 and accepted the same day, and is
 listed above.
@@ -187,7 +191,7 @@ because nothing contradicts it.
 - Moving a file between folders is what changes its state. Update the
   `Status` field and this index in the same change, and sweep inbound
   links (`grep -rn 'NNN-slug' rfcs ROADMAP.md docs`).
-- Take the next free number when opening an RFC: **030**. *(Re-derive it from the folders rather than trusting this line — it has gone stale twice, once by sixteen numbers, and that is how `RFC 024` came to be filed first as `023`, a number spent on the branching policy withdrawn into `DEC-060` on 2026-11-11. Taken today: `000`–`022` and `024`–`029`; `023` is spent with no file anywhere. `014`, `016`–`022` and `024`–`029` are in `accepted/`, `000`–`013` and `015` in `done/`, and `proposed/` is empty.)*
+- Take the next free number when opening an RFC: **031**. *(Re-derive it from the folders rather than trusting this line — it has gone stale twice, once by sixteen numbers, and that is how `RFC 024` came to be filed first as `023`, a number spent on the branching policy withdrawn into `DEC-060` on 2026-11-11. Taken today: `000`–`022` and `024`–`029`; `023` is spent with no file anywhere. `014`, `016`–`022` and `024`–`029` are in `accepted/`, `000`–`013` and `015` in `done/`, and `030` is in `proposed/`.)*
 
 ## What an RFC is for
 
