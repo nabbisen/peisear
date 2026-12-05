@@ -13,6 +13,9 @@ fn real_input() -> Input {
         doc_comments: published_doc_comments(),
         requirements: fs::read_to_string(root.join("docs/specification/requirements.md"))
             .expect("read requirements.md"),
+        external_design: fs::read_to_string(root.join("docs/specification/external-design.md"))
+            .expect("read external-design.md"),
+        workspace_version: workspace_version(),
     }
 }
 
@@ -56,6 +59,8 @@ fn a_dangling_citation_is_caught() {
         )],
         doc_comments: vec![],
         requirements: "### 10.1 Real heading\n".into(),
+        external_design: String::new(),
+        workspace_version: String::new(),
     };
     let v = only(violations(&input), "rule 1");
     assert_eq!(
@@ -75,6 +80,8 @@ fn a_citation_with_a_real_heading_is_not_flagged() {
         )],
         doc_comments: vec![],
         requirements: "### 10.1 Real heading\n".into(),
+        external_design: String::new(),
+        workspace_version: String::new(),
     };
     assert!(only(violations(&input), "rule 1").is_empty());
 }
@@ -254,6 +261,8 @@ fn a_four_digit_reference_in_a_maintained_doc_is_caught() {
         )],
         doc_comments: vec![],
         requirements: String::new(),
+        external_design: String::new(),
+        workspace_version: String::new(),
     };
     let v = only(violations(&input), "rule 2");
     assert_eq!(
@@ -273,6 +282,8 @@ fn a_four_digit_reference_in_a_published_doc_comment_is_caught() {
             "//! See RFC 0017.\n".into(),
         )],
         requirements: String::new(),
+        external_design: String::new(),
+        workspace_version: String::new(),
     };
     let v = only(violations(&input), "rule 2");
     assert_eq!(
@@ -659,6 +670,8 @@ fn rule_3_reports_rather_than_silently_skips_when_its_anchor_breaks() {
         maintained_docs: vec![],
         doc_comments: vec![],
         requirements: "No entry markers anywhere in this text at all.\n".to_string(),
+        external_design: String::new(),
+        workspace_version: String::new(),
     };
     let v = only(violations(&input), "rule 3");
     assert!(
@@ -777,4 +790,113 @@ fn print_test_count_citations_for_ci() {
     for (name, n) in test_count_citations(&input.requirements) {
         println!("SPEC-005-CITATION {name} {n}");
     }
+}
+
+// ---------- SPEC-006: rule 4, external-design.md's first reader ----------
+
+#[test]
+fn covers_release_reads_the_first_backtick_quoted_token() {
+    let text = "**Document status**: Baseline\n**Covers release**: `0.75.0` (amended)\n";
+    assert_eq!(covers_release(text), Some("0.75.0"));
+}
+
+#[test]
+fn covers_release_is_none_without_the_field() {
+    assert_eq!(covers_release("No such field here.\n"), None);
+}
+
+#[test]
+fn covers_release_is_none_when_the_value_is_not_backtick_quoted() {
+    let text = "**Covers release**: 0.75.0 (not quoted)\n";
+    assert_eq!(covers_release(text), None);
+}
+
+#[test]
+fn a_mismatched_covers_release_is_caught() {
+    let v = covers_release_violations(
+        "docs/some-doc.md",
+        "**Covers release**: `0.72.0` (stale)\n",
+        "0.75.0",
+    );
+    assert_eq!(v.len(), 1);
+    assert!(v[0].contains("docs/some-doc.md"));
+    assert!(v[0].contains("`0.72.0`"));
+    assert!(v[0].contains("`0.75.0`"));
+}
+
+#[test]
+fn a_missing_covers_release_field_is_caught() {
+    let v = covers_release_violations("docs/some-doc.md", "Nothing here.\n", "0.75.0");
+    assert_eq!(v.len(), 1);
+    assert!(v[0].contains("has no Covers release field"));
+}
+
+#[test]
+fn a_matching_covers_release_is_not_flagged() {
+    let v = covers_release_violations(
+        "docs/some-doc.md",
+        "**Covers release**: `0.75.0` (current)\n",
+        "0.75.0",
+    );
+    assert!(v.is_empty());
+}
+
+/// The historical catch record `SPEC-006` §2 reports, re-derived here
+/// rather than taken on trust: `requirements.md` drifted to `0.72.0` for
+/// two releases running while `external-design.md` stayed correct. Reads
+/// each file from its own tag with `git show <tag>:<path>`, the same
+/// local, no-network read every other scan in this module already makes.
+#[test]
+fn rule_4_catch_record_matches_real_history() {
+    fn at_tag(tag: &str, path: &str) -> String {
+        let out = std::process::Command::new("git")
+            .arg("show")
+            .arg(format!("{tag}:{path}"))
+            .current_dir(repo_root())
+            .output()
+            .expect("run git show");
+        assert!(out.status.success(), "git show {tag}:{path} failed");
+        String::from_utf8(out.stdout).expect("utf8")
+    }
+    let cases = [
+        ("0.72.0", "0.72.0", "0.72.0", true, true),
+        ("0.73.0", "0.73.0", "0.72.0", false, true),
+        ("0.74.0", "0.74.0", "0.72.0", false, true),
+        ("0.75.0", "0.75.0", "0.75.0", true, true),
+    ];
+    for (tag, workspace, expected_req, req_pass, design_pass) in cases {
+        let req = at_tag(tag, "docs/specification/requirements.md");
+        let design = at_tag(tag, "docs/specification/external-design.md");
+        assert_eq!(
+            covers_release(&req),
+            Some(expected_req),
+            "tag {tag}: requirements.md's own Covers release"
+        );
+        assert_eq!(
+            covers_release_violations("requirements.md", &req, workspace).is_empty(),
+            req_pass,
+            "tag {tag}: requirements.md rule 4 pass/fail"
+        );
+        assert_eq!(
+            covers_release_violations("external-design.md", &design, workspace).is_empty(),
+            design_pass,
+            "tag {tag}: external-design.md rule 4 pass/fail"
+        );
+    }
+}
+
+#[test]
+fn rule_4_is_clean_on_the_real_tree() {
+    let input = real_input();
+    let v = only(violations(&input), "rule 4");
+    assert!(v.is_empty(), "got {v:?}");
+}
+
+#[test]
+fn workspace_version_reads_the_real_cargo_toml() {
+    let v = workspace_version();
+    assert!(
+        v.split('.').count() == 3 && v.chars().all(|c| c.is_ascii_digit() || c == '.'),
+        "got {v:?}"
+    );
 }

@@ -214,6 +214,33 @@
 //! needs no phrase in the status at all; it stays a by-hand method, and
 //! the architect ran it on 2026-11-03 over every requirement ID cited in
 //! a test file, finding no instance this list does not already hold.
+//!
+//! **`SPEC-006` adds rule 4, and it reads a document this module never
+//! has: `external-design.md`.** Both specifications' own `**Covers
+//! release**:` field must equal the workspace version in `Cargo.toml`'s
+//! `[workspace.package]` table. Measured against real history (`git show
+//! <tag>:<path>` for each of `0.72.0`-`0.75.0`): `requirements.md`
+//! drifted to `0.72.0` for two releases running (`0.73.0`, `0.74.0`)
+//! before `DOC-009`/`REL-0.75.0` corrected it by hand, while
+//! `external-design.md` passed at every one of those tags -- the field
+//! this rule reads is the one place in that document any check has ever
+//! looked, and the field's own written discipline (a sentence recording
+//! when and why it last moved) is what makes the field worth reading at
+//! all; this rule is what makes it binding rather than advisory.
+//!
+//! **The limit is deliberate, and stated here as well as in
+//! [`covers_release`]'s own doc comment.** Rule 4 reads one header field
+//! and nothing else. It says nothing about whether either document's
+//! *body* is current -- that is still a person's job, same as before
+//! this rule existed. `Amended` is a different field making a different
+//! claim ("this was touched", not "this document covers release X") and
+//! stays out of scope (`RFC 029` §4 item 3, revisitable later, not
+//! inside this rule). **Appendix C's per-release row is out of scope on
+//! purpose, not by oversight**: measured across `0.71.0`-`0.75.0`, both
+//! specifications hold a row for the workspace version at every single
+//! tag -- a check with a zero-catch record over 69 releases is cost with
+//! a story attached, and `RFC 029` §3.2 declined it on exactly that
+//! evidence.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -221,6 +248,25 @@ use std::path::{Path, PathBuf};
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The version string `Cargo.toml`'s `[workspace.package]` table
+/// declares, read as plain text -- the same anchor-then-line-scan
+/// `changelog_scan::workspace_version` already uses, duplicated rather
+/// than shared because each module wants a different return shape (this
+/// one a bare string for rule 4's own exact-text comparison, that one a
+/// parsed `(u32, u32, u32)` for its own series arithmetic) and both
+/// halves are a few straight lines, not a parser worth consolidating.
+pub(crate) fn workspace_version() -> String {
+    let toml = fs::read_to_string(repo_root().join("Cargo.toml")).expect("read Cargo.toml");
+    let after = &toml[toml
+        .find("[workspace.package]")
+        .expect("[workspace.package] in Cargo.toml")..];
+    let line = after
+        .lines()
+        .find(|l| l.trim_start().starts_with("version"))
+        .expect("workspace version line");
+    line.split('"').nth(1).expect("quoted version").to_string()
 }
 
 /// Every `### 10.N` heading's own `N`, read from `requirements.md`'s own
@@ -420,6 +466,18 @@ pub(crate) struct Input {
     /// separately rather than found by path inside `maintained_docs`,
     /// so a planted `Input` never has to fake a path match to be valid.
     pub requirements: String,
+    /// `external-design.md`'s own text, for rule 4 -- named separately
+    /// for the same reason `requirements` is: a planted `Input` states
+    /// exactly the field rule 4 reads, not a whole file standing in for
+    /// a path match.
+    pub external_design: String,
+    /// The workspace version `Cargo.toml`'s `[workspace.package]` table
+    /// declares, as the literal string rule 4 compares each `Covers
+    /// release` field against -- no numeric parsing, since both sides
+    /// are already written as plain `X.Y.Z` text and a parse-then-
+    /// reformat step would be a second place for the two to silently
+    /// disagree about padding or form.
+    pub workspace_version: String,
 }
 
 /// Every rule breach, each a sentence saying which rule, which file,
@@ -453,7 +511,48 @@ pub(crate) fn violations(input: &Input) -> Vec<String> {
     out.extend(absence_claim_violations(&requirement_entries(
         &input.requirements,
     )));
+    out.extend(covers_release_violations(
+        "docs/specification/requirements.md",
+        &input.requirements,
+        &input.workspace_version,
+    ));
+    out.extend(covers_release_violations(
+        "docs/specification/external-design.md",
+        &input.external_design,
+        &input.workspace_version,
+    ));
     out
+}
+
+// =====================================================================
+// `SPEC-006`: both specifications' own `Covers release` field against
+// the workspace version -- `external-design.md`'s first reader other
+// than a person.
+// =====================================================================
+
+/// The value inside the first backtick-quoted token after `**Covers
+/// release**:` in a specification document's own header. `None` when
+/// the field is missing or malformed, which [`covers_release_violations`]
+/// reports as its own finding rather than silently treating as a pass.
+fn covers_release(text: &str) -> Option<&str> {
+    let after = text.split_once("**Covers release**:")?.1.trim_start();
+    let quoted = after.strip_prefix('`')?;
+    let end = quoted.find('`')?;
+    Some(&quoted[..end])
+}
+
+/// Rule 4: `path`'s `Covers release` field must read `workspace_version`,
+/// exactly. Reads one header field and nothing else -- not `Amended`, not
+/// Appendix C's per-release row, both out of scope for the reasons in this
+/// module's own doc comment above.
+fn covers_release_violations(path: &str, text: &str, workspace_version: &str) -> Vec<String> {
+    match covers_release(text) {
+        None => vec![format!("rule 4: {path} has no Covers release field")],
+        Some(cr) if cr != workspace_version => vec![format!(
+            "rule 4: {path}'s Covers release reads `{cr}` but the workspace version is `{workspace_version}`"
+        )],
+        Some(_) => vec![],
+    }
 }
 
 // =====================================================================
