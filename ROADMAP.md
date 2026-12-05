@@ -2262,14 +2262,9 @@ Phase 1 ships in **0.7.0** (composite project-health score, three
 new health indicators, personal dashboard, WIP limits,
 accessibility uplift). Phase 2 and beyond:
 
-*Reviewed against the shipped product 2026-12-05, at the `0.77.0`
-scoping, because this is the only section of this file marked
-**(active)** and nothing reads this file: of its seven bullets,
-**five** were already marked shipped, **one** (Sprints) described as
-future work a feature that shipped at `0.15.0` with a different
-design, and **one** (Roles) is genuinely unshipped but names a
-prerequisite that shipped and proposes a capability another section
-of this file declines. Each is corrected or flagged in place below.*
+*Reviewed against the shipped product 2026-12-05: of the seven bullets
+below, five were already marked shipped, Sprints had shipped and was
+not marked, and Roles remains open.*
 
 - **`issue_events` table** for precise transition history.
   *Shipped in 0.8.0.* Append-only log written transactionally
@@ -2303,53 +2298,29 @@ of this file declines. Each is corrected or flagged in place below.*
   Load chip on `/me` shows a "(this period)" hint when the
   active row has period bounds. Migration is destructive: the
   old column is dropped after data is moved into the new table.
-- **Sprints**: *Shipped in 0.15.0.* **Corrected 2026-12-05 at the
-  `0.77.0` scoping, where this bullet still described it as future
-  work — sixty-one minor versions after it shipped.**
-  `0012_sprints.sql`'s own header reads *“Sprint feature (0.15.0)”*;
-  the migration was added 2026-05-07 and is first contained in the
-  `0.16.0` tag. Two integration suites exercise it (`sprint_plan`,
-  `sprint_record`) and 22 files under `crates/peisear-web/src/`
-  reference it.
-  **The design that shipped is not the one this bullet described**,
-  which is why the correction states both: the bullet said
-  `(project_id, name, starts_at, ends_at)`, and the table is
-  **`team_id`-scoped** (`REFERENCES teams(id)`), with `name` and
-  `goal`, plus an issue–sprint join table. The migration documents
-  the choice under its own heading *“Why team_id-scoped, not
-  project_id-scoped”*: a sprint is a **team's** time-boxed unit of
-  planning. Phase 1 is Jira-style variable-length sprints;
-  auto-rolling cadence is deferred to Phase 2 by that file's note.
-  **Of the three dependents this bullet named, two have code and two
-  do not**, measured over `crates/*/src/`: `velocity` in 7 files and
-  `burndown` in 7; `stddev` in **0** and *completion ratio* in **0**.
-  So velocity-stddev and per-sprint completion ratios remain real
-  pending work — named here precisely rather than left inside a
-  bullet that was wrong about everything around them.
+- **Sprints**. *Shipped in 0.15.0.* Team-scoped and variable-length
+  (Jira-style): a sprint carries a name, a goal and start/end dates,
+  issues attach through a join table, and an admin marks it complete.
+  Auto-rolling cadence is deferred to Phase 2. `0012_sprints.sql`
+  records why the scope is the team and not the project: a sprint is a
+  **team's** time-boxed unit of planning.
+  Of what this bullet originally anticipated, **velocity-stddev** and
+  **per-sprint completion ratios** are still to come; burndown and
+  velocity have code.
+  *Corrected 2026-12-05: this bullet described sprints as future work,
+  and as project-scoped.*
 - **Roles**: manager / neutral-third-party scopes with their own
-  `/me/{user_id}` (or aggregated dashboard) views.
-  **Still unshipped, and that part of this bullet is correct**: a
-  search for `/me/` over `crates/peisear-web/src/` finds no
-  `/me/{user_id}` route (measured 2026-12-05).
-  **But its stated prerequisite already shipped, and the bullet was
-  not updated.** *“These arrive alongside the planned Team /
-  organisation feature”* — teams are not planned, they are
-  `0011_teams.sql`, with a `team_members.role` column constrained to
-  `('admin', 'member', 'viewer')`, read from **50** places in
-  `crates/peisear-storage/src/`. The permission model did not land
-  once alongside this item; it landed without it.
-  **And this bullet contradicts another section of this same file —
-  flagged, not resolved, because it is a product-philosophy question
-  and the owner's.** *Privacy & access control evolution* below
-  records the boundary `0.14.0` ships: per-user signals (the burnout
-  panel, the personal dashboard) are visible **to that user only**,
-  and the team admin role is *“**political** (manage members,
-  configure team settings), not **surveilling** (read other people's
-  burnout / dwell time / streak data)”*. A manager scope reading
-  `/me/{user_id}` — `/me` being that personal dashboard — **is** the
-  surveilling capability that sentence says this project declines.
-  One of the two sections has to give, and which one is not the
-  architect's to choose.
+  `/me/{user_id}` (or aggregated dashboard) views. **Not shipped** — no
+  such route exists. The permission model this was to arrive beside
+  already did: teams and a `team_members.role` column
+  (`admin`/`member`/`viewer`) shipped in **0.14.0**, the same release as
+  the privacy floor below.
+  **Which of the two shapes this takes is the open question** — per-user
+  views or aggregate-only. *Privacy & access control evolution* sets the
+  floor it may not cross, and already lists an **Anonymous aggregation
+  surface** among the decisions to make as the team feature matures;
+  that is this bullet's aggregated reading.
+  *Corrected 2026-12-05: this bullet said teams were planned.*
 - **Notification surfaces**. *Shipped in 0.13.0 (Phase 1).
   Real email delivery shipped in 0.16.0.*
   `notifications` and `notification_preferences` tables back
