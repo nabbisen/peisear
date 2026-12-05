@@ -1411,8 +1411,9 @@ jobs:
   # pinned anywhere else in this project.
   #
   # `SUP-006` (`RFC 030` §3, `RFC 021` §4 condition 3): this job now
-  # also attempts `peisear-web`'s 35-target conformance leg, the same
-  # derived-population step `test-postgres-connection` runs (below).
+  # also attempts `peisear-web`'s integration conformance leg, the
+  # same derived-population step `test-postgres-connection` runs
+  # (below).
   # **Measured 2026-12-05, this is new red, not a dialect defect**:
   # every target fails to *compile*, not to pass -- `peisear-web`'s
   # own `TestApp::spawn` (`tests/common/server.rs`) has a `sqlite`
@@ -1454,7 +1455,7 @@ jobs:
       # unlike the postgres job: `peisear-web`'s own `TestApp::spawn`
       # (`tests/common/server.rs`) has a `sqlite` body and a
       # `postgres` body, no `mariadb` one -- the step below attempts
-      # the 35-target conformance leg anyway (`SUP-006`) and every
+      # the integration conformance leg anyway (`SUP-006`) and every
       # target fails to compile for exactly this reason, which
       # `--all-targets` here would hit identically. Originally found
       # by this job itself failing on the first real push
