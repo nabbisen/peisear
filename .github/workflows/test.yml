@@ -1255,54 +1255,51 @@ jobs:
       # into no build this step runs, named in their own doc comments
       # rather than silently excluded.
       - run: "cargo test -p peisear-storage --no-default-features --features postgres --lib -- --test-threads=1"
-      # `SUP-002` (`RFC 021` §4 condition 3): all 34 `peisear-web`
-      # integration binaries, not the three `CON-003` scoped as "the
-      # lock tests" -- that scoping was itself the finding this round
-      # closes. `§10.46`'s own reason governs the shape, unchanged: a
-      # name filter that matches nothing exits 0, so this is 33
-      # explicit `--test <target>` selectors, not a filter, and each
-      # its own step for the reason `CON-003` already measured --
-      # `cargo test` stops at the first target that fails
-      # (deliberately, no `--no-fail-fast`), so one step's failure
-      # must not silently skip the rest of the population. No name
-      # here is a SQLite-only exception: every one of the 30 binaries
-      # this round newly ran found either a real, now-fixed defect or
-      # nothing at all -- none needed gating out.
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test aggregate_privacy -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test assignee_candidates -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test auth_boundary -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test basis_route -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test board_card_lock_value -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test board_keyboard -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test breadcrumb -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test calendar -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test calendar_surfaces -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test capacity_atomicity -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test chart_equivalence -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test confirmation -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test health_explainability -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test inbox_refinements -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test issue_edit_url -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test nav_destination_naming -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test navbar -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test optimistic_lock -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test optimistic_lock_atomicity -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test ordering -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test race_guards -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test response_outcomes -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test search -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test smoke -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test sprint_plan -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test sprint_record -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test status_control -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test status_segment -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test sub_issues -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test today_panel -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test touch_target -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test undo_toast_attachment_scan -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test updated_at_authority -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test view_state -- --test-threads=1"
-      - run: "cargo test -p peisear-web --no-default-features --features postgres --test workload_privacy -- --test-threads=1"
+      # `SUP-006` (`RFC 030` §3, `RFC 021` §4 condition 3): the
+      # population is derived from `cargo metadata`, not hand-written
+      # -- the hand-written list this replaced had never gone stale
+      # (measured 2026-12-05: 35 named, 35 derived, 0 missing, 0
+      # stale), but its own *description* had, twice, which is what a
+      # number written in a sentence does. No count appears below.
+      # `§10.46`'s own reason still governs the shape: a name filter
+      # that matches nothing exits 0, so each target is still invoked
+      # by its exact name, one at a time, never a pattern. `cargo
+      # test` stops at the first target that fails (deliberately, no
+      # `--no-fail-fast`), so the loop itself records a failure and
+      # continues rather than letting one target's exit stop it;
+      # `CON-003` already measured that this is the one way `cargo
+      # test` will not do this for you. Every failure is named at the
+      # end and as its own `::error::` annotation, because the GitHub
+      # job view loses its one-row-per-target view once this is a
+      # loop instead of 35 steps -- `RFC 030` §3.5's own stated cost,
+      # not an accident of refactoring.
+      - name: peisear-web's integration targets, derived from cargo metadata, against PostgreSQL
+        run: |
+          set -uo pipefail
+          mapfile -t targets < <(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "peisear-web") | .targets[] | select(.kind[0] == "test") | .name')
+          echo "derived ${#targets[@]} peisear-web integration targets"
+          if [ "${#targets[@]}" -eq 0 ]; then
+            echo "::error::derived population of peisear-web integration targets is empty"
+            exit 1
+          fi
+          failed=()
+          for t in "${targets[@]}"; do
+            echo "::group::$t"
+            if cargo test -p peisear-web --no-default-features --features postgres --test "$t" -- --test-threads=1; then
+              :
+            else
+              failed+=("$t")
+            fi
+            echo "::endgroup::"
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "failed targets (${#failed[@]}/${#targets[@]}): ${failed[*]}"
+            for t in "${failed[@]}"; do
+              echo "::error::peisear-web integration target failed under postgres: $t"
+            done
+            exit 1
+          fi
+          echo "all ${#targets[@]} peisear-web integration targets passed under postgres"
       # `SUP-003` (`NFR-REL-011`): the installed artefact, not a debug
       # build in place -- `cargo install --path`, the same mechanism
       # `test-install-walk`'s own SQLite walk uses, with
@@ -1402,12 +1399,9 @@ jobs:
           echo "restored row: $result"
           [ "$(echo "$result" | tr -d '[:space:]')" = "42" ] || { echo "::error::restored row did not read back 42"; exit 1; }
 
-  # `MDB-001`'s own minimal MariaDB job -- deliberately **not** this
-  # file's `test-postgres-connection` job: no install-walk, no
-  # backup/restore proof, no `peisear-web` 35-target conformance leg.
-  # This unit's own handoff bounds it to proving the two things a
-  # real server, and only a real server, can prove for this backend:
-  # the full `migrations-mariadb/` directory applies cleanly
+  # `MDB-001`'s own minimal MariaDB job proved the two things a real
+  # server, and only a real server, can prove for this backend: the
+  # full `migrations-mariadb/` directory applies cleanly
   # (`sqlx::migrate!`, inside `cargo test`'s own `--lib` run below),
   # and the eleven trigger-rule assertions
   # (`dialect::mariadb_tests::eleven_triggers_exist_in_this_schema`
@@ -1415,6 +1409,20 @@ jobs:
   # `mariadb:11` is the version this round's own empirical work
   # measured everything against (`mdb001-probe`); no other version is
   # pinned anywhere else in this project.
+  #
+  # `SUP-006` (`RFC 030` §3, `RFC 021` §4 condition 3): this job now
+  # also attempts `peisear-web`'s 35-target conformance leg, the same
+  # derived-population step `test-postgres-connection` runs (below).
+  # **Measured 2026-12-05, this is new red, not a dialect defect**:
+  # every target fails to *compile*, not to pass -- `peisear-web`'s
+  # own `TestApp::spawn` (`tests/common/server.rs`) has a `sqlite`
+  # body and a `postgres` body, no `mariadb` one
+  # (`error[E0599]: no associated function or constant named 'spawn'
+  # found`, confirmed locally with `cargo check -p peisear-web
+  # --no-default-features --features mariadb --test smoke`). This is
+  # the gap named in the review request this unit reports against,
+  # not a defect this unit's own files can fix -- `tests/common/
+  # server.rs` is not in `SUP-006`'s scope.
   test-mariadb-connection:
     name: peisear-storage (mariadb feature, real server)
     runs-on: ubuntu-latest
@@ -1445,10 +1453,11 @@ jobs:
       # only clippy invocation that does. **Not `--all-targets`**,
       # unlike the postgres job: `peisear-web`'s own `TestApp::spawn`
       # (`tests/common/server.rs`) has a `sqlite` body and a
-      # `postgres` body, no `mariadb` one -- the 35-target
-      # conformance leg this job deliberately excludes (above) is
-      # exactly what `--all-targets` would try to build. Found by
-      # this job itself failing on the first real push
+      # `postgres` body, no `mariadb` one -- the step below attempts
+      # the 35-target conformance leg anyway (`SUP-006`) and every
+      # target fails to compile for exactly this reason, which
+      # `--all-targets` here would hit identically. Originally found
+      # by this job itself failing on the first real push
       # (`error[E0599]: no associated function or constant named
       # `spawn` found`, 32 instances across every `peisear-web`
       # integration test file) -- a local run of this same line
@@ -1463,6 +1472,42 @@ jobs:
       # trigger rules hold, rather than proving that some chosen
       # subset's names still exist.
       - run: "cargo test -p peisear-storage --no-default-features --features mariadb --lib -- --test-threads=1"
+      # `SUP-006` (`RFC 030` §3, `RFC 021` §4 condition 3): the same
+      # derived-population mechanism as `test-postgres-connection`'s
+      # own step above, pointed at this backend. Expected, measured
+      # red, named rather than absorbed -- see this job's own opening
+      # comment: every target fails to compile today, not to pass.
+      # That is a finding for this unit's review request, not a
+      # reason to special-case this backend out of the loop; the loop
+      # itself must still name every failure and exit non-zero,
+      # proving the mechanism even when what it finds is this large.
+      - name: peisear-web's integration targets, derived from cargo metadata, against MariaDB
+        run: |
+          set -uo pipefail
+          mapfile -t targets < <(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "peisear-web") | .targets[] | select(.kind[0] == "test") | .name')
+          echo "derived ${#targets[@]} peisear-web integration targets"
+          if [ "${#targets[@]}" -eq 0 ]; then
+            echo "::error::derived population of peisear-web integration targets is empty"
+            exit 1
+          fi
+          failed=()
+          for t in "${targets[@]}"; do
+            echo "::group::$t"
+            if cargo test -p peisear-web --no-default-features --features mariadb --test "$t" -- --test-threads=1; then
+              :
+            else
+              failed+=("$t")
+            fi
+            echo "::endgroup::"
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "failed targets (${#failed[@]}/${#targets[@]}): ${failed[*]}"
+            for t in "${failed[@]}"; do
+              echo "::error::peisear-web integration target failed under mariadb: $t"
+            done
+            exit 1
+          fi
+          echo "all ${#targets[@]} peisear-web integration targets passed under mariadb"
 
   build:
     name: cargo build (release-lite)
