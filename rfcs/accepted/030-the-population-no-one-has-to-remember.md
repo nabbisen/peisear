@@ -1,11 +1,16 @@
 # RFC 030: The population no one has to remember
 
-**Status**: proposed 2026-12-05. **`§3` was rewritten the same day**, before
-acceptance, after the owner asked for a review against his philosophy — the
-first version decided to *check* a hand-written list and is recorded as the
-refused alternative it became (`§5`), because the review found it added
-machinery to guard a failure that has never happened while declining to fix
-the one that has.
+**Status**: **accepted 2026-12-05** by the owner, without amendment — proposed
+the same day. **`§3` was rewritten before acceptance**, after the owner asked for
+a review against his philosophy: the first version decided to *check* a
+hand-written list, and is kept as the refused alternative it became (`§5`),
+because the review found it added machinery to guard a failure that has never
+happened while declining to fix the one that has.
+**The acceptance confirms `§4`**, which is recorded because a bare *“Accepted.”*
+answers the document as written and this document declines two things: the
+`peisear-notify` condition 3 gap stays open and unclosed by this RFC, and **no
+new check is added in `crates/`** — so a later round must not read `§3` as owing
+a guard. Its `§6` decision is the whole of what was accepted.
 **Tracks.** `0.77.0`'s conformance leg. Companion to
 [`RFC 028`](../accepted/028-a-third-database-and-the-truth-about-the-second.md),
 whose `§7` recommends that leg as a separate release, and to
