@@ -1,11 +1,18 @@
 # RFC 029: Only a check keeps a document honest
 
-**Status**: **proposed 2026-12-05** by the architect. Not accepted.
+**Status**: **accepted 2026-12-05** by the owner, without amendment — proposed
+the same day. **The acceptance confirms `§3.2`**: the owner was asked in `§6.2`
+to say so if the Appendix C row check was wanted anyway, and did not, so
+accepting this RFC as written adopts its own recommendation — **that check is
+NOT adopted**, on the measurement that it would have caught nothing in 69
+releases. This reading is recorded because a bare *"Accepted."* answers the
+document as written, and this document declines something.
 **Author**: the architect.
 **Origin**: not an owner's direction. This comes from the `0.75.0` cut's own
 findings and from the `ROADMAP.md` row the owner authorized on 2026-12-05.
-**That row is authorized; this RFC is not accepted, and accepting it is a
-separate decision from authorizing a cut.**
+**That row is authorized and this RFC is now accepted. Those were two
+decisions; the third — approving the cut — is taken at exit criterion 7 and is
+not implied by either.**
 
 ---
 
@@ -164,6 +171,18 @@ is in the documented procedure, not in anyone's carelessness.
 
 (a), (b) and (c) from `§1.4`. **The decisions are already made**; what is
 missing is the code and its tests. This unit writes no new policy.
+
+*Amended 2026-12-05, when series `074` was opened: **this became two units, so
+the series has four and not three.** Grouping (a), (b) and (c) as one unit
+groups them by **when they were decided**, and `ROADMAP.md` already records the
+better split, reached when the first guard scoping was reviewed and reversed —
+these are "three small rounds … **split by what they actually are rather than
+by when they were decided**": `changelog_scan` and `DEC-055` finished, entry
+criterion 1's own scan, and the flash-role check. So (b) and (c) are `DOCS-010`
+and (a) is `DOCS-011`, while the flash-role check stays outside this series by
+that same ruling. **The scope of this RFC is unchanged**; unit granularity is
+the architect's. Recorded here rather than left standing, because an accepted
+RFC that miscounts its own units is the defect this RFC exists to prevent.*
 
 ## §4 — alternatives considered and refused
 
