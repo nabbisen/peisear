@@ -40,13 +40,19 @@ nothing in this file anticipates it.
 > restored by copy with a matching checksum. `ISSUE-007` is closed by
 > `DOCS-009`.
 >
-> **Two things carried out of the series, neither blocking.** `DOCS-010`
+> **One thing carried out of the series, and it is closed.** `DOCS-010`
 > pinned five archive links to a **commit** rather than a tag, because
-> `0.10.1` was never tagged — the unit flagged it rather than deciding it,
-> which was right; the implementation is accepted and **whether the owner's
-> decided form should read “pinned to a tag *or a commit*” is his one-line
-> call**, not the dev team's and not the architect's. And rule 6's widened
-> clause carries the residual it was required to name, in its own doc
+> `0.10.1` was never tagged. The unit flagged it rather than deciding it,
+> which was right. **The architect then put it to the owner as an open
+> question, which was wrong**: the rule's own paragraph in
+> `docs/development/changelog-and-releases.md` already provides for *“the
+> commit”* where a 0.16.0-era batch predates this project tagging every
+> release — `DOCS-010` recorded that clause in the same commit as the repair.
+> The headline bullet says *“pinned to a tag”* and the architect stopped
+> reading there. **Nothing is owed by anyone**; all 11 pinned URLs were
+> verified to resolve, each ref genuinely containing the path it cites, and
+> `e59f796` is an ancestor of `main` so a `blob/<sha>/` URL works. Rule 6's
+> widened clause carries the residual it was required to name, in its own doc
 > comment.
 >
 > **One figure is corrected.** `DOCS-010`'s package reports the suite as
