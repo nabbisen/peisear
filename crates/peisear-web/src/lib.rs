@@ -37,6 +37,8 @@ mod dec_007_scan;
 mod dm_fallback_boundary_scan;
 #[cfg(test)]
 mod docs_scan;
+#[cfg(test)]
+mod entry_criterion_scan;
 pub mod error;
 pub mod extractors;
 pub mod handlers;
