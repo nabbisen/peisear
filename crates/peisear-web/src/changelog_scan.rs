@@ -34,6 +34,22 @@
 //!    both places, so widening where releases are recorded needs no
 //!    change here.
 //!
+//!    **`DOCS-009`/`ISSUE-007`: a queued CI run can execute after a tag
+//!    it does not contain.** `0.75.0` was tagged and pushed while an
+//!    earlier commit's own CI run sat queued; by the time that run
+//!    reached this rule, 46 minutes later, the tag already existed, and
+//!    the rule failed a tree that was never meant to carry that
+//!    section. **Rule 7 now skips a tag only when that tag's own commit
+//!    is a strict descendant of the commit under test** — a release
+//!    that had not happened yet as of this tree. A tag whose commit is
+//!    an ancestor, is the same commit, or is unrelated (`0.2.0`, on
+//!    early history unreachable from `main`, whose notes exist only in
+//!    `changelog/0.1-0.9.md`) is still checked; only a genuinely future
+//!    tag is skipped. **The limit stated plainly**: this rule reads the
+//!    working tree's own changelog, never the tag's — a later commit
+//!    that deletes an archive section still fails this rule for every
+//!    tag whose notes lived there, exactly as before.
+//!
 //! **Every rule above is about the arrangement being self-consistent**, not
 //! about how a section is written. A rule requiring a section to open with a
 //! particular heading was removed before it took effect -- see the note above
@@ -251,10 +267,14 @@ pub(crate) struct Input<'a> {
     /// Every version this repository has tagged as released (`git tag`,
     /// not a hand-maintained list — `REL-0.55.0` round 2, `§10`: a tag is
     /// the fact that a release happened, and a list is a second place to
-    /// forget one). Read by [`real`], outside this pure function, so a
-    /// test can plant any list without touching the real repository's
-    /// own tags.
-    pub released_versions: Vec<Version>,
+    /// forget one), paired with whether that tag's own commit is a
+    /// **strict descendant** of the commit under test — a release that
+    /// had not happened yet as of this tree (`DOCS-009`/`ISSUE-007`).
+    /// The ancestry check is a `git merge-base` read, done by [`real`]
+    /// outside this pure function, so a test can plant either shape —
+    /// a future tag, or an ordinary one with a missing section —
+    /// without touching real git state.
+    pub released_versions: Vec<(Version, bool)>,
 }
 
 /// Every rule breach, each a sentence saying which rule and where.
@@ -406,8 +426,14 @@ pub(crate) fn violations(input: &Input) -> Vec<String> {
     // Rule 7: every released version (a real tag) has a section somewhere —
     // CHANGELOG.md or an archive. `homes` (rule 1, above) already maps every
     // version either file names to where it lives; a released version
-    // missing from it is a version that lost its notes.
-    for v in &input.released_versions {
+    // missing from it is a version that lost its notes. A tag whose own
+    // commit is a strict descendant of the tree under test is a release
+    // that had not happened yet as of this tree (`DOCS-009`/`ISSUE-007`)
+    // and is skipped, not checked.
+    for (v, is_future) in &input.released_versions {
+        if *is_future {
+            continue;
+        }
         if !homes.contains_key(v) {
             out.push(format!(
                 "rule 7: tag {}.{}.{} has no section in CHANGELOG.md or an archive",
@@ -480,42 +506,95 @@ struct Real {
     archives: Vec<(String, String)>,
     docs: Vec<(String, String)>,
     version: Version,
-    released_versions: Vec<Version>,
+    released_versions: Vec<(Version, bool)>,
 }
 
 /// Every tag this repository carries that parses as a bare `X.Y.Z` (every
-/// release tag this project has ever cut has; nothing else does). Local
-/// `git tag`, not the network — the same class of read as this module's own
-/// file reads, and the honest source `REL-0.55.0` round 2 asked for: the tag
-/// is the fact a release happened, so a hand-maintained list is a second
-/// place to forget one.
-fn released_tags() -> Vec<Version> {
+/// release tag this project has ever cut has; nothing else does), paired
+/// with the commit it points to. Local `git for-each-ref`, not the network —
+/// the same class of read as this module's own file reads, and the honest
+/// source `REL-0.55.0` round 2 asked for: the tag is the fact a release
+/// happened, so a hand-maintained list is a second place to forget one.
+/// `%(*objectname)` is the commit a signed or annotated tag dereferences to
+/// (every tag this project has cut since `DEC-056`); `%(objectname)` is used
+/// instead when that is empty, which is a lightweight tag pointing at the
+/// commit directly.
+fn released_tags() -> Vec<(Version, String)> {
     let output = std::process::Command::new("git")
-        .arg("tag")
-        .arg("--list")
+        .arg("for-each-ref")
+        .arg("--format=%(refname:short) %(objectname) %(*objectname)")
+        .arg("refs/tags")
         .current_dir(repo_root())
         .output()
-        .expect("run git tag --list");
-    assert!(output.status.success(), "git tag --list failed");
-    let versions: Vec<Version> = String::from_utf8(output.stdout)
-        .expect("git tag --list output is UTF-8")
-        .lines()
-        .filter_map(parse_version)
-        .collect();
+        .expect("run git for-each-ref refs/tags");
+    assert!(output.status.success(), "git for-each-ref refs/tags failed");
+    let text = String::from_utf8(output.stdout).expect("git for-each-ref output is UTF-8");
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let mut parts = line.split_whitespace();
+        let Some(name) = parts.next() else { continue };
+        let Some(v) = parse_version(name) else {
+            continue;
+        };
+        let object = parts.next().expect("tag has an objectname");
+        let commit = match parts.next() {
+            Some(deref) if !deref.is_empty() => deref.to_string(),
+            _ => object.to_string(),
+        };
+        out.push((v, commit));
+    }
     // A shallow checkout (`actions/checkout`'s own default) sees no tags at
-    // all and `git tag --list` still exits 0 with empty output -- rule 7
+    // all and `git for-each-ref` still exits 0 with empty output -- rule 7
     // would then silently check nothing, exactly the gap this round found
     // in CI (`test.yml`'s own job now requests `fetch-depth: 0` for
     // this reason). This project has released far more than zero
     // versions, so an empty list here means the checkout, not reality --
     // panic loudly rather than let the rule pass by proving nothing.
     assert!(
-        !versions.is_empty(),
-        "git tag --list returned no parseable version tags -- this checkout \
+        !out.is_empty(),
+        "git for-each-ref returned no parseable version tags -- this checkout \
          is almost certainly shallow (needs fetch-depth: 0), not a repository \
          with zero releases"
     );
-    versions
+    out
+}
+
+/// The commit the checked-out tree under test is at. Local `git rev-parse`,
+/// the reference point [`tag_commit_is_strict_descendant`] measures every
+/// tag's own commit against.
+fn head_commit() -> String {
+    let output = std::process::Command::new("git")
+        .arg("rev-parse")
+        .arg("HEAD")
+        .current_dir(repo_root())
+        .output()
+        .expect("run git rev-parse HEAD");
+    assert!(output.status.success(), "git rev-parse HEAD failed");
+    String::from_utf8(output.stdout)
+        .expect("git rev-parse output is UTF-8")
+        .trim()
+        .to_string()
+}
+
+/// True when `tag_commit` is a **strict** descendant of `head` — `head` is
+/// an ancestor of `tag_commit`, and the two are not the same commit. This is
+/// the `DOCS-009`/`ISSUE-007` test: a tag whose own commit had not happened
+/// yet as of the tree under test. An ancestor, the same commit, or an
+/// unrelated commit (`0.2.0`, on early history unreachable from `main`) is
+/// `false` — still checked by rule 7, not skipped.
+fn tag_commit_is_strict_descendant(head: &str, tag_commit: &str) -> bool {
+    if head == tag_commit {
+        return false;
+    }
+    std::process::Command::new("git")
+        .arg("merge-base")
+        .arg("--is-ancestor")
+        .arg(head)
+        .arg(tag_commit)
+        .current_dir(repo_root())
+        .status()
+        .expect("run git merge-base --is-ancestor")
+        .success()
 }
 
 fn real() -> Real {
@@ -532,12 +611,17 @@ fn real() -> Real {
         }
     }
     archives.sort();
+    let head = head_commit();
+    let released_versions = released_tags()
+        .into_iter()
+        .map(|(v, commit)| (v, tag_commit_is_strict_descendant(&head, &commit)))
+        .collect();
     Real {
         changelog,
         archives,
         docs: other_markdown(),
         version: workspace_version(),
-        released_versions: released_tags(),
+        released_versions,
     }
 }
 

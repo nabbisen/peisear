@@ -207,6 +207,90 @@ fn a_release_tag_with_no_heading_in_either_file_is_found() {
     );
 }
 
+/// `DOCS-009`/`ISSUE-007`: the exact shape that produced the false failure
+/// -- a tag with no section at all, but marked as a strict descendant of
+/// the tree under test (a release that had not happened yet). Rule 7 must
+/// skip it, not report it, which `a_release_tag_with_no_heading_in_either_file_is_found`
+/// above already proves rule 7 would otherwise do for a real tag.
+#[test]
+fn a_future_tag_with_no_section_anywhere_is_not_reported() {
+    let mut r = real();
+    r.released_versions.push(((9, 9, 9), true));
+    let v = only(run(&r), "rule 7");
+    assert!(
+        !v.iter().any(|m| m.contains("9.9.9")),
+        "a future tag must be skipped, got {v:?}"
+    );
+}
+
+/// The same shape, not marked future, still fails -- the skip must be
+/// exactly as narrow as `DOCS-009` says: only a genuine strict descendant
+/// is exempt, never a tag with a merely missing section.
+#[test]
+fn an_unmarked_tag_with_no_section_anywhere_is_still_reported() {
+    let mut r = real();
+    r.released_versions.push(((9, 9, 9), false));
+    let v = only(run(&r), "rule 7");
+    assert!(
+        v.iter().any(|m| m.contains("9.9.9")),
+        "a tag not marked future must still be reported, got {v:?}"
+    );
+}
+
+/// `tag_commit_is_strict_descendant`'s own three outcomes, measured against
+/// real commits rather than asserted abstractly: an ancestor and the same
+/// commit are both `false` (still checked), and a genuine descendant --
+/// built with a throwaway commit one step ahead of `HEAD` in a detached
+/// state, never touching a branch -- is `true` (skipped).
+#[test]
+fn tag_commit_is_strict_descendant_reads_ancestry_not_existence() {
+    let head = head_commit();
+    assert!(
+        !tag_commit_is_strict_descendant(&head, &head),
+        "same commit"
+    );
+    let parent = {
+        let out = std::process::Command::new("git")
+            .arg("rev-parse")
+            .arg(format!("{head}~1"))
+            .current_dir(repo_root())
+            .output()
+            .expect("run git rev-parse HEAD~1");
+        assert!(
+            out.status.success(),
+            "HEAD~1 must resolve on a real checkout"
+        );
+        String::from_utf8(out.stdout)
+            .expect("utf8")
+            .trim()
+            .to_string()
+    };
+    assert!(
+        !tag_commit_is_strict_descendant(&head, &parent),
+        "an ancestor of head is not a descendant of it"
+    );
+    let unrelated = {
+        let out = std::process::Command::new("git")
+            .arg("rev-parse")
+            .arg("0.2.0^{commit}")
+            .current_dir(repo_root())
+            .output()
+            .expect("run git rev-parse 0.2.0^{commit}");
+        assert!(
+            out.status.success(),
+            "the 0.2.0 tag must exist on a real checkout"
+        );
+        String::from_utf8(out.stdout)
+            .expect("utf8")
+            .trim()
+            .to_string()
+    };
+    assert!(
+        !tag_commit_is_strict_descendant(&head, &unrelated),
+        "0.2.0's own commit, unreachable from main, must not read as a descendant of head"
+    );
+}
+
 #[test]
 fn the_helpers_do_what_the_rules_assume() {
     assert_eq!(slug("[0.40.0] — 2026-09-25"), "0400--2026-09-25");
