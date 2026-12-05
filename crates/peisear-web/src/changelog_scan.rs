@@ -14,13 +14,15 @@
 //!    (0.1-0.9, 0.10-0.19, ...); from 1.0.0 it is one major version.
 //! 3. **Each archive file holds one whole series**, the one its name says, and
 //!    no `[Unreleased]`.
-//! 4. **Every archive is linked from `CHANGELOG.md`, and every relative link in
-//!    `CHANGELOG.md` resolves.**
+//! 4. **Every archive is linked from `CHANGELOG.md`, and every relative link
+//!    in `CHANGELOG.md` or inside an archive itself resolves** (`DOCS-010`
+//!    widened this from `CHANGELOG.md`'s own links only).
 //! 5. **No markdown file links to a section that has moved**: a link into
 //!    `CHANGELOG.md` or `changelog/*.md` with a `#fragment` must name a section
 //!    that is in that file.
-//! 6. **The workspace version has a section in `CHANGELOG.md` and it is
-//!    dated.**
+//! 6. **The workspace version has a dated section in `CHANGELOG.md` --
+//!    or in a linked archive, when that version is already released**
+//!    (`DOCS-010` widened this from `CHANGELOG.md` only).
 //! 7. **Every released version — every real `git tag` — has a section
 //!    somewhere**, `CHANGELOG.md` or an archive (`REL-0.55.0` round 2,
 //!    `§10`: `b002284` removed `## [0.54.0]`'s heading while rewriting the
@@ -56,16 +58,34 @@
 //! [`violations`] -- because that is a format decision and format decisions are
 //! the owner's.
 //!
-//! **Two widenings were decided by the owner on 2026-11-26 and are not
-//! implemented here yet** -- recorded so a green run is not read as covering
-//! them: **rule 4 does not look at an archive's own links at all** (17 are
-//! dead on the tree today, every relative link the `DEC-055` moves carried),
-//! and **rule 6 accepts the workspace version's section only in
-//! `CHANGELOG.md`**, which is what makes `DEC-055`'s *"in its own commit"*
-//! impossible to keep green; the decided clause also accepts the linked
-//! archive when that version is already released. Both are scheduled with a
-//! plant each -- `docs/development/changelog-and-releases.md` and `ROADMAP.md`'s
-//! *Unscheduled work*.
+//! **Two widenings the owner decided on 2026-11-26, written here by
+//! `DOCS-010`.** Rule 4 now follows an archive's own links, not only
+//! `CHANGELOG.md`'s -- measured **18** dead on the tree before this round
+//! (by occurrence, not unique target; the module's own prior figure of
+//! **17** was itself stale, confirmed against the archive's unchanged
+//! history), repaired per `docs/development/changelog-and-releases.md`'s
+//! own decided form: a sibling archive file under `changelog/`, or an
+//! absolute URL pinned to a tag. Five of those eighteen named
+//! `docs/spec/peisear-feature-spec-v2.1.md`, which `git log --all` shows
+//! this repository has never contained at any path -- de-linked rather
+//! than repointed, since there is nothing to point at. One pre-`0.16.0`
+//! batch of five has no tag to pin to at all (tagging started later in
+//! this project's life); pinned instead to the commit that both wrote
+//! that record and first added the pages it cites, which is a more
+//! precise anchor than any tag would be.
+//!
+//! Rule 6 now also accepts the workspace version's dated section in a
+//! **linked archive, when that version is already released** (a real
+//! tag, read the same way rule 7 already does -- no new input, no
+//! network). This is what makes `DEC-055`'s *"in its own commit"*
+//! achievable for the first time: move first, and the version is still
+//! untagged, so this clause does not yet apply and rule 6 keeps its full
+//! force; move after tagging, and the archive now satisfies it. **The
+//! residual this clause carries, named rather than discovered later**:
+//! between a tag and the next version bump it would also accept a
+//! premature rollover of the live series into an archive -- a smaller
+//! window than the one it closes, since the previous state failed
+//! `DEC-055`'s own move every ten releases without exception.
 //!
 //! **What this does not check**, so nobody reads more into a green run: that an
 //! external URL (including the release-notes link in a tag message) resolves --
@@ -349,7 +369,12 @@ pub(crate) fn violations(input: &Input) -> Vec<String> {
         }
     }
 
-    // Rule 4: every archive linked from CHANGELOG.md; every relative link resolves.
+    // Rule 4: every archive linked from CHANGELOG.md; every relative link in
+    // CHANGELOG.md **or in an archive** resolves. Widened to the archives'
+    // own links by `DOCS-010` (the owner settled this 2026-11-26) -- until
+    // then rule 4 read only CHANGELOG.md's own text, so a dead link inside
+    // an archive (every one `DEC-055`'s own moves carried, measured at 18)
+    // was invisible to it.
     let targets = link_targets(input.changelog);
     let resolved: Vec<(String, Option<String>)> = targets
         .iter()
@@ -363,11 +388,21 @@ pub(crate) fn violations(input: &Input) -> Vec<String> {
             ));
         }
     }
-    for (path, _) in &resolved {
-        if !(input.exists)(path) {
-            out.push(format!(
-                "rule 4: CHANGELOG.md links {path}, which does not exist"
-            ));
+    let mut rule_4_sources: Vec<(String, &str)> =
+        vec![("CHANGELOG.md".to_string(), input.changelog)];
+    for (name, text) in &input.archives {
+        rule_4_sources.push((format!("changelog/{name}"), text.as_str()));
+    }
+    for (from, text) in &rule_4_sources {
+        for target in link_targets(text) {
+            let Some((path, _)) = resolve(from, &target) else {
+                continue;
+            };
+            if !(input.exists)(&path) {
+                out.push(format!(
+                    "rule 4: {from} links {target}, resolved to {path}, which does not exist"
+                ));
+            }
         }
     }
 
@@ -407,18 +442,33 @@ pub(crate) fn violations(input: &Input) -> Vec<String> {
         }
     }
 
-    // Rule 6: the released version has a section and that section is dated.
-    // The Highlights half of this rule was removed with the mandate above, and
-    // `HIGHLIGHTS_FROM` went with it -- this comment named it for two releases
-    // after it stopped existing.
+    // Rule 6: the released version has a section and that section is dated,
+    // in CHANGELOG.md -- or, widened by `DOCS-010` (the owner settled this
+    // 2026-11-26), in a linked archive **provided the version is already
+    // released**. The Highlights half of this rule was removed with the
+    // mandate above, and `HIGHLIGHTS_FROM` went with it -- this comment
+    // named it for two releases after it stopped existing.
     match main_sections
         .iter()
         .find(|s| s.version == Some(input.workspace_version))
     {
-        None => out.push(format!(
-            "rule 6: no section for the workspace version {}.{}.{} in CHANGELOG.md",
-            input.workspace_version.0, input.workspace_version.1, input.workspace_version.2
-        )),
+        None => {
+            let in_a_released_archive = input
+                .released_versions
+                .iter()
+                .any(|(v, _)| *v == input.workspace_version)
+                && input.archives.iter().any(|(_, text)| {
+                    sections(text)
+                        .iter()
+                        .any(|s| s.version == Some(input.workspace_version) && s.dated)
+                });
+            if !in_a_released_archive {
+                out.push(format!(
+                    "rule 6: no section for the workspace version {}.{}.{} in CHANGELOG.md or a released archive",
+                    input.workspace_version.0, input.workspace_version.1, input.workspace_version.2
+                ));
+            }
+        }
         Some(s) if !s.dated => out.push(format!("rule 6: the section for {} has no date", s.label)),
         Some(_) => {}
     }

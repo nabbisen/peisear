@@ -94,6 +94,32 @@ fn an_unlinked_archive_and_a_dead_link_are_found() {
     );
 }
 
+/// `DOCS-010` §1: rule 4 widened to follow an archive's **own** links, not
+/// only `CHANGELOG.md`'s -- the exact shape the 18-link repair found (a
+/// relative path that resolved before the section moved into `changelog/`,
+/// never adjusted). Planted inside an archive that otherwise has no dead
+/// links, so this failure is attributable to the widening, not to the
+/// pre-existing real ones this round already repaired.
+#[test]
+fn a_dead_link_inside_an_archive_itself_is_found() {
+    let mut r = real();
+    let i = r
+        .archives
+        .iter()
+        .position(|(n, _)| n == "0.40-0.49.md")
+        .expect("the 0.40-0.49 archive");
+    r.archives[i]
+        .1
+        .push_str("\n\nSee [a page](docs/does-not-exist.md) for detail.\n");
+    let v = only(run(&r), "rule 4");
+    assert!(
+        v.iter().any(|m| m.contains("changelog/0.40-0.49.md")
+            && m.contains("docs/does-not-exist.md")
+            && m.contains("does not exist")),
+        "a dead link inside an archive must name the archive, the link and the resolved path: {v:?}"
+    );
+}
+
 #[test]
 fn a_link_to_a_moved_section_is_found() {
     let mut r = real();
@@ -176,6 +202,61 @@ fn the_released_version_must_have_a_dated_section() {
         only(run(&r), "rule 6")
             .iter()
             .any(|m| m.contains("no section"))
+    );
+}
+
+/// `DOCS-010` §3: rule 6's new clause -- the exact `DEC-055` move-first shape
+/// this was written for. `next` (one patch ahead of the live workspace
+/// version, so it exists nowhere real) has no section in `CHANGELOG.md`, but
+/// a dated section for it exists in an archive, **and** it is already
+/// released (a real tag). That must pass.
+#[test]
+fn a_moved_first_section_in_an_already_released_archive_is_accepted() {
+    let mut r = real();
+    let (maj, min, pat) = r.version;
+    let next = (maj, min, pat + 1);
+    r.version = next;
+    let i = r
+        .archives
+        .iter()
+        .position(|(n, _)| n == "0.40-0.49.md")
+        .expect("the 0.40-0.49 archive");
+    r.archives[i].1.push_str(&format!(
+        "\n\n## [{}.{}.{}] — 2026-01-01\n\n### Added\n\n- moved here first.\n",
+        next.0, next.1, next.2
+    ));
+    r.released_versions.push((next, false));
+    assert!(
+        only(run(&r), "rule 6").is_empty(),
+        "an already-released version's dated section in an archive must satisfy rule 6"
+    );
+}
+
+/// The same shape, but **not yet released** -- the residual `DOCS-010` §3
+/// and `docs/development/changelog-and-releases.md` both name: between a tag
+/// and the next version bump, an unreleased version's section must still be
+/// in `CHANGELOG.md`, not an archive, or this clause would let a premature
+/// rollover of the live series pass.
+#[test]
+fn a_moved_first_section_in_an_unreleased_archive_is_still_rejected() {
+    let mut r = real();
+    let (maj, min, pat) = r.version;
+    let next = (maj, min, pat + 1);
+    r.version = next;
+    let i = r
+        .archives
+        .iter()
+        .position(|(n, _)| n == "0.40-0.49.md")
+        .expect("the 0.40-0.49 archive");
+    r.archives[i].1.push_str(&format!(
+        "\n\n## [{}.{}.{}] — 2026-01-01\n\n### Added\n\n- moved here first.\n",
+        next.0, next.1, next.2
+    ));
+    // Deliberately not pushed into r.released_versions.
+    let v = only(run(&r), "rule 6");
+    assert!(
+        v.iter().any(|m| m.contains("no section")),
+        "an unreleased version's section moved to an archive must still fail rule 6: {v:?}"
     );
 }
 

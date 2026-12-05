@@ -184,11 +184,18 @@ never copied, into one file each under [`changelog/`](https://github.com/nabbise
   moves one directory deeper, so *verbatim* and *written once* would otherwise
   guarantee dead links at every rollover. **Measured at `0.70.0`'s own
   rollover: of 24 relative links under `changelog/`, 7 are each archive's own
-  `../CHANGELOG.md` back-link and the other 17 — every one of them moved
-  text — are dead.** Twelve resolve from the repository root but not from
-  `changelog/`; five name `docs/spec/peisear-feature-spec-v2.1.md`, a path
-  `git log --all` shows this repository has never contained, so those were
-  dead the day they were written.
+  `../CHANGELOG.md` back-link and the other 18 — every one of them moved
+  text — were dead.** (The figure recorded at the time read 17; re-derived
+  by `DOCS-010`, by occurrence rather than unique target, and the one missed
+  was always there, not a later addition — confirmed against the archive's
+  own unchanged history.) Twelve resolve from the repository root but not
+  from `changelog/`, and were repointed to an absolute URL pinned to the tag
+  (or, for a 0.16.0-era batch cut before this project tagged every release,
+  the commit) whose entry cites them; six name
+  `docs/spec/peisear-feature-spec-v2.1.md`, a path `git log --all` shows this
+  repository has never contained, so those were dead the day they were
+  written and were de-linked rather than repointed. **All eighteen are
+  repaired as of `DOCS-010`.**
 - **The move is done with the release that starts the new series**, in its own
   commit, by moving the old sections verbatim.
 
@@ -243,10 +250,8 @@ would also permit a premature rollover of the live series. That is a smaller
 hole than the one it closes, which forced the rule to be broken every ten
 releases.
 
-**The check is not written yet.** The decision above is the owner's and is
-made; the rule-6 clause, rule 4's widening to archives and the 17-link repair
-are scheduled as their own round, with a plant each — see `ROADMAP.md`'s
-*Unscheduled work*.
+**The check is written, by `DOCS-010`.** The rule-6 clause, rule 4's widening
+to archives and the 18-link repair landed together, each with its own plant.
 
 **Known limit:** a link someone outside the project made to a section of
 `CHANGELOG.md` on `main` stops working when its series moves. Links pinned to a
@@ -263,11 +268,11 @@ in CI's `peisear-web --lib` step). Each rule has a test that breaks it.
 | Each version appears in exactly one file across `CHANGELOG.md` and `changelog/` | `changelog_scan` | in place |
 | `CHANGELOG.md` holds only the current series (the workspace version's) | same | in place |
 | Each archive holds one whole series, the one its name says, and no `[Unreleased]` | same | in place |
-| Every archive is linked from `CHANGELOG.md`, and every relative link there resolves | same | in place — **`CHANGELOG.md`'s own links only** |
-| **Every link in an archive resolves, or is an absolute URL pinned to a real tag** | **nothing yet — rule 4's widening, decided 2026-11-26, scheduled** | **not checked: 17 dead links on the tree today** |
+| Every archive is linked from `CHANGELOG.md`, and every relative link there resolves | same | in place |
+| **Every link inside an archive itself resolves too, widened by `DOCS-010`** | same | in place — 18 dead links repaired |
 | No markdown file links to a changelog section that is not in the file it names | same | in place |
-| The workspace version has a dated section | same | in place — **in `CHANGELOG.md` only**, which is what made *"in its own commit"* unachievable |
-| **…or in the linked archive, when that version is already released** | **nothing yet — rule 6's new clause, decided 2026-11-26, scheduled** | **not checked** |
+| The workspace version has a dated section | same | in place |
+| **…or in the linked archive, when that version is already released, widened by `DOCS-010`** | same | in place |
 | Every released version (a real `git tag`) has a section somewhere | same | in place, since `REL-0.55.0` round 2 |
 | ~~From 0.41.0, a dated section opens with `### Highlights`~~ | **nothing — withdrawn 2026-09-25 before it took effect** | **not a rule** |
 | **A released version's section is dated the day its tag was made** | **nobody — by hand, and it diverged for the first time at `0.60.0`** | **not checked** |
