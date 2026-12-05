@@ -29,7 +29,34 @@ nothing in this file anticipates it.
 
 ---
 
-> **All four entry criteria are met; no unit has started.**
+> **✓ Series `074` is closed.** All four units are accepted and closed —
+> `SPEC-006` (`88356ef`), `DOCS-009` (`c9c7503`), `DOCS-010` (`6572231`) and
+> `DOCS-011` (`4416c8e`), each one round, reviewed 2026-12-05. **Nothing is
+> outstanding against any unit and no further round is expected of the dev
+> team for this series.** Each check was verified by the architect's own
+> plant on the real tree, not from the reports: a wrong `Covers release`,
+> a dead archive link, and `074`'s own README repointed at a nonexistent
+> accepted RFC — each produced a precise red failure and each file was
+> restored by copy with a matching checksum. `ISSUE-007` is closed by
+> `DOCS-009`.
+>
+> **Two things carried out of the series, neither blocking.** `DOCS-010`
+> pinned five archive links to a **commit** rather than a tag, because
+> `0.10.1` was never tagged — the unit flagged it rather than deciding it,
+> which was right; the implementation is accepted and **whether the owner's
+> decided form should read “pinned to a tag *or a commit*” is his one-line
+> call**, not the dev team's and not the architect's. And rule 6's widened
+> clause carries the residual it was required to name, in its own doc
+> comment.
+>
+> **One figure is corrected.** `DOCS-010`'s package reports the suite as
+> **296** for commit `6572231`; the figure at that commit is **287**,
+> measured with the runner on a clean `git worktree`. 296 is the count
+> after `DOCS-011` landed. The suite was green at both points and no
+> re-work is asked for — recorded because this series is about documents
+> that assert something false about themselves.
+>
+> All four entry criteria were met before any unit started.
 > Criterion 1: `RFC 029` is in `rfcs/accepted/` — the path is named at the top
 > of this file, which is the form the criterion's own check will read **once
 > `DOCS-011` writes it**. That is this series' own recursion and `DOCS-011`
@@ -119,7 +146,7 @@ These reach you only through this file, so they are stated rather than assumed:
 
 | Unit | What it is | Status |
 |---|---|---|
-| [`SPEC-006`](./SPEC-006-the-document-nothing-reads.md) | `external-design.md` gets its first reader: both specifications' `Covers release` must equal the workspace version. Two measured catches, zero false alarms. | **Open** |
-| [`DOCS-009`](./DOCS-009-a-tag-that-outran-its-own-commit.md) | `ISSUE-007`: rule 7 skips a tag only when that tag's commit is a **strict descendant** of the tree under test. The ancestry filter is refused, and the measurement says why. | **Open** |
-| [`DOCS-010`](./DOCS-010-two-widenings-and-the-links-they-leave-dead.md) | `changelog_scan` rules 4 and 6 widened as the owner settled on 2026-11-26, the dead archive links rule 4 cannot see, and rule 6's **named residual**. | **Open** |
-| [`DOCS-011`](./DOCS-011-the-criterion-that-checks-itself.md) | Entry criterion 1 gets a scan: a series README must name an existing path under `rfcs/accepted/`. | **Open** |
+| [`SPEC-006`](./SPEC-006-the-document-nothing-reads.md) | `external-design.md` gets its first reader: both specifications' `Covers release` must equal the workspace version. Two measured catches, zero false alarms. | **Closed** — 1 round |
+| [`DOCS-009`](./DOCS-009-a-tag-that-outran-its-own-commit.md) | `ISSUE-007`: rule 7 skips a tag only when that tag's commit is a **strict descendant** of the tree under test. The ancestry filter is refused, and the measurement says why. | **Closed** — 1 round |
+| [`DOCS-010`](./DOCS-010-two-widenings-and-the-links-they-leave-dead.md) | `changelog_scan` rules 4 and 6 widened as the owner settled on 2026-11-26, the dead archive links rule 4 cannot see, and rule 6's **named residual**. | **Closed** — 1 round |
+| [`DOCS-011`](./DOCS-011-the-criterion-that-checks-itself.md) | Entry criterion 1 gets a scan: a series README must name an existing path under `rfcs/accepted/`. | **Closed** — 1 round |
