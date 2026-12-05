@@ -341,14 +341,16 @@ pub async fn migrate(pool: &Pool) -> StorageResult<()> {
 }
 
 /// `MDB-001`'s own mirror of PostgreSQL's [`TestDatabase`] (below) --
-/// a database per test on a real MariaDB server, for the one test
-/// that needs it on this backend: `session_generation_write_race.rs`'s
-/// race test, which the handoff requires stay green on every backend.
-/// **Not** the scaffolding `peisear-web`'s own 35-target integration
-/// suite uses — that suite is explicitly out of this unit's scope
-/// (`§9`'s "minimal CI job... not the 35-target conformance leg");
-/// this is `peisear-storage`'s own narrower fixture, used only by its
-/// own crate-internal tests.
+/// a database per test on a real MariaDB server. Originally written
+/// only for the one test that needed it then on this backend
+/// (`session_generation_write_race.rs`'s race test), with a doc
+/// comment that read *"not the scaffolding `peisear-web`'s own
+/// 35-target integration suite uses — that suite is explicitly out
+/// of this unit's scope"*. **`MDB-003` makes that false**: this is
+/// now exactly the fixture `TestApp::spawn`'s own MariaDB body
+/// (`tests/common/server.rs`) calls, the same function
+/// `peisear-web`'s whole derived integration-test population runs
+/// through on this backend, reused rather than reimplemented.
 #[cfg(all(
     feature = "mariadb",
     not(any(feature = "sqlite", feature = "postgres"))

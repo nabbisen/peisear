@@ -40,15 +40,21 @@ pub const JWT_SECRET: &str = "test-jwt-secret-must-not-be-used-in-production";
 /// backing isolation handle so it lives exactly as long as the
 /// `TestApp` does and is cleaned up when it drops — a `TempDir` on
 /// SQLite (free per-test isolation from a unique temp file) or a
-/// `peisear_storage::pool::TestDatabase` on PostgreSQL (`CON-003`:
-/// one server, so isolation is a database created and migrated for
-/// this test alone, not something a temp file gives for free there).
+/// `peisear_storage::pool::TestDatabase` on PostgreSQL (`CON-003`) or
+/// MariaDB (`MDB-003`): one server, so isolation is a database
+/// created and migrated for this test alone, not something a temp
+/// file gives for free there.
 pub struct TestApp {
     pub server: TestServer,
     pub db: Pool,
     #[cfg(feature = "sqlite")]
     _temp_dir: TempDir,
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+    _test_database: pool::TestDatabase,
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
     _test_database: pool::TestDatabase,
 }
 
@@ -137,6 +143,38 @@ impl TestApp {
         // guessed from the response body. `try_init` because
         // `cargo test`'s own process can call `spawn` more than once;
         // a second global-subscriber install would panic otherwise.
+        let _ = tracing_subscriber::fmt()
+            .with_env_filter("error")
+            .try_init();
+        let test_database = pool::connect_isolated_test_database().await;
+        let db = test_database.pool().clone();
+
+        let state = AppState {
+            db: db.clone(),
+            jwt_secret: JWT_SECRET.into(),
+            cookie_secure: false,
+        };
+
+        let router = build_router(state);
+        let server = TestServer::builder().save_cookies().build(router);
+
+        Self {
+            server,
+            db,
+            _test_database: test_database,
+        }
+    }
+
+    /// `MDB-003`'s own mirror of the PostgreSQL body above: the same
+    /// `pool::connect_isolated_test_database` fixture, reused rather
+    /// than reimplemented — only the `cfg` gate and the backend it
+    /// resolves to at that call site differ. Everything from
+    /// `AppState` down is identical to both other bodies.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    pub async fn spawn() -> Self {
         let _ = tracing_subscriber::fmt()
             .with_env_filter("error")
             .try_init();

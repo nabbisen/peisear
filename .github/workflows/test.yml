@@ -1413,17 +1413,27 @@ jobs:
   # `SUP-006` (`RFC 030` §3, `RFC 021` §4 condition 3): this job now
   # also attempts `peisear-web`'s integration conformance leg, the
   # same derived-population step `test-postgres-connection` runs
-  # (below).
-  # **Measured 2026-12-05, this is new red, not a dialect defect**:
-  # every target fails to *compile*, not to pass -- `peisear-web`'s
-  # own `TestApp::spawn` (`tests/common/server.rs`) has a `sqlite`
-  # body and a `postgres` body, no `mariadb` one
-  # (`error[E0599]: no associated function or constant named 'spawn'
-  # found`, confirmed locally with `cargo check -p peisear-web
-  # --no-default-features --features mariadb --test smoke`). This is
-  # the gap named in the review request this unit reports against,
-  # not a defect this unit's own files can fix -- `tests/common/
-  # server.rs` is not in `SUP-006`'s scope.
+  # (below). `SUP-006` itself (2026-12-05) could not make this
+  # compile -- `TestApp::spawn` had no `mariadb` body -- and reported
+  # that wall rather than widening its own scope to fix it.
+  #
+  # `MDB-003` gave `TestApp::spawn` a `mariadb` body (reusing
+  # `peisear_storage::pool::connect_isolated_test_database`, the same
+  # fixture the PostgreSQL body already used). **Measured 2026-12-06,
+  # against a real `mariadb:11`**: this is `peisear-web`'s suites
+  # meeting MariaDB for the first time, and most of them meet it
+  # badly -- 20 of 35 targets pass; the rest fail for one of four
+  # distinct, named reasons (not 15 unrelated ones): `ON CONFLICT`
+  # upsert syntax (PostgreSQL/SQLite only; MariaDB needs `ON
+  # DUPLICATE KEY UPDATE`), `CAST(x AS TEXT)` (MariaDB has no `TEXT`
+  # cast target; needs `CHAR`), a `LIKE` clause MariaDB's parser
+  # rejects outright, and one raw back-dating `UPDATE` MariaDB's
+  # prepared-statement protocol rejects as "incorrect arguments".
+  # One target, `calendar`, fails to *compile*: its own `COLUMN_QUERY`
+  # has a `sqlite` and a `postgres` branch, no `mariadb` one -- a
+  # test-file gap, not this job's. None of these four categories are
+  # `MDB-003`'s to fix; each is reported, with its own measurement, in
+  # that unit's own review request.
   test-mariadb-connection:
     name: peisear-storage (mariadb feature, real server)
     runs-on: ubuntu-latest
@@ -1451,15 +1461,14 @@ jobs:
       # Same reasoning as `test-postgres-connection`'s own postgres-
       # feature clippy step: the default-features `clippy` job never
       # compiles this crate's `mariadb`-only bodies, so this is the
-      # only clippy invocation that does. **Not `--all-targets`**,
-      # unlike the postgres job: `peisear-web`'s own `TestApp::spawn`
-      # (`tests/common/server.rs`) has a `sqlite` body and a
-      # `postgres` body, no `mariadb` one -- the step below attempts
-      # the integration conformance leg anyway (`SUP-006`) and every
-      # target fails to compile for exactly this reason, which
-      # `--all-targets` here would hit identically. Originally found
-      # by this job itself failing on the first real push
-      # (`error[E0599]: no associated function or constant named
+      # only clippy invocation that does. **Not `--all-targets`**:
+      # `TestApp::spawn` gained a `mariadb` body in `MDB-003`, but
+      # `calendar.rs`'s own `COLUMN_QUERY` still has only a `sqlite`
+      # and a `postgres` branch, so `--all-targets` here would still
+      # fail on that one file -- a test-file dialect gap, reported
+      # rather than fixed, same as the step below's own findings.
+      # Originally found by this job itself failing on the first real
+      # push (`error[E0599]: no associated function or constant named
       # `spawn` found`, 32 instances across every `peisear-web`
       # integration test file) -- a local run of this same line
       # with `--all-targets` dropped had been clean, which is what
@@ -1477,11 +1486,14 @@ jobs:
       # derived-population mechanism as `test-postgres-connection`'s
       # own step above, pointed at this backend. Expected, measured
       # red, named rather than absorbed -- see this job's own opening
-      # comment: every target fails to compile today, not to pass.
-      # That is a finding for this unit's review request, not a
-      # reason to special-case this backend out of the loop; the loop
-      # itself must still name every failure and exit non-zero,
-      # proving the mechanism even when what it finds is this large.
+      # comment for the real, current breakdown (20/35 pass; the rest
+      # fail for one of four named reasons). Each is a finding for
+      # `MDB-003`'s own review request, not a reason to special-case
+      # this backend out of the loop; the loop itself must still name
+      # every failure and exit non-zero, proving the mechanism even
+      # when what it finds is this large. **`main` stays red here
+      # until those findings are resolved, deliberately** -- the
+      # series README's own decision, not an oversight.
       - name: peisear-web's integration targets, derived from cargo metadata, against MariaDB
         run: |
           set -uo pipefail
