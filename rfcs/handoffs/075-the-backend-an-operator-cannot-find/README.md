@@ -36,8 +36,16 @@ because the reader meets it already believing they are running the thing.
 
 | Unit | What | Status |
 |---|---|---|
-| [`SUP-006`](SUP-006-the-population-no-one-has-to-remember.md) | `RFC 030` `§3`: derive the test population, on both non-default backends | **Open** |
-| [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Open — starts after `SUP-006` is green** |
+| [`SUP-006`](SUP-006-the-population-no-one-has-to-remember.md) | `RFC 030` `§3`: derive the test population, on both non-default backends | **Accepted 2026-12-06.** One minor correction asked (two new undated `35-target` figures in comments). It did what it was told; what it told us is that the leg is wider than this unit — see `MDB-003` |
+| [`MDB-003`](MDB-003-the-harness-that-cannot-reach-the-third-backend.md) | The conformance leg's missing half: `TestApp::spawn` has no `mariadb` body, so 34 of 35 targets fail to **compile** | **Open — added 2026-12-06, after `SUP-006` ran for real** |
+| [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Blocked — starts after `MDB-003` is green, not merely `SUP-006`** |
+
+**`main` is red until `MDB-003` lands, and that is a decision rather than an
+accident.** `SUP-006` made the MariaDB job attempt all 35 targets; they fail to
+compile until `MDB-003` gives `TestApp::spawn` a `mariadb` body. The step is
+**not** being reverted to hide that: the failure is honest, its own output names
+the cause, and a red gate holds the release until the leg is finished instead of
+leaving exit criterion 7 to catch it by hand. Nothing else is blocked by it.
 
 **The order is a constraint, not a preference.** `MDB-002` writes the sentence
 that says MariaDB can be run. That sentence is false until condition 3 is
@@ -58,8 +66,12 @@ ignoring it cost a round.
    first act had to verify; this leg is the same shape one layer up.
 2. **Plant the defect by copying files. Never `git checkout --`, `git stash`,
    or `git restore` a tree you do not solely own.** This happened in this
-   project twice: a `git stash` over 19 uncommitted amendments, and
-   `MDB-001`'s own `git checkout --` on two shared changelog files. Rebuild the
+   project twice: a `git stash` over 19 uncommitted amendments, and a
+   `git checkout --` on two shared changelog files during `DOCS-010` (series
+   `074`) — **corrected 2026-12-06: this document first attributed the second
+   to `MDB-001`, which touched no changelog file at all. The dev team reported
+   the misattribution against its own disclosure rather than let it stand.**
+   Rebuild the
    binary the check actually reads, or use `git worktree add` for a clean-tree
    baseline.
 3. **Editing a gate means running that gate.** `SUP-006` edits
