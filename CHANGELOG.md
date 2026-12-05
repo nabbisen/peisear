@@ -9,6 +9,91 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.76.0] — 2026-12-05
+
+**Only a check keeps a document honest.** The previous release's own final
+sweep found four documents asserting something false about themselves. None of
+them was careless work, and every one had survived every earlier release. What
+they had in common is that **no check read any of them**, so each had exactly
+one reader — a person going through it by hand at a release — and that reader
+missed all four.
+
+This release gives three of those documents a reader, and fixes a fourth check
+that was reading the wrong thing.
+
+### Added
+
+- **The external design specification is now read by something.** Until this
+  release nothing in the source tree referenced it at all: a search of every
+  Rust file returned **zero** mentions, against **79** for the requirements
+  register. Three separate defects had come from that silence — a field frozen
+  for three releases, a release candidate claiming in three places that the
+  document owed nothing, and a sentence describing *“the two backends”* while a
+  third was being added. The new check asserts that both specifications say
+  which release they cover and that it is the version actually being built.
+  Tried against history, it fails at exactly the two releases where that went
+  wrong, and raises no false alarm on the releases where it did not.
+- **The rule that a series may not start work before its governing design
+  document is accepted is now checked.** It had been stated in prose, met by
+  hand, and asserted by the same person it constrains. Its first subject is the
+  file that introduced it, and it is not exempt from itself.
+
+### Fixed
+
+- **A release tag could fail the build of a commit that came before it.** The
+  changelog check listed every tag in the repository and required each to have
+  notes, without asking whether a tag was even reachable from the commit under
+  test. When a queued job started running after a new release had been tagged,
+  it checked a future tag against an older tree and failed a commit that was
+  never wrong. This was **found and reported by the implementing team**,
+  including the confirmation that no tag had been moved — which is the first
+  thing a reader fears. A tag is now skipped only when it genuinely descends
+  from the commit being tested.
+  The narrower repair matters: simply ignoring unreachable tags would have
+  stopped checking `0.2.0`, which sits on early history and whose notes exist
+  only in an archive file — leaving that archive free to be deleted silently.
+- **Eighteen dead links inside the changelog archives.** The link check read
+  the main changelog's own links but never followed the links *inside* an
+  archive, so every relative path carried along when a section was archived
+  pointed nowhere. All eighteen are repaired, pinned so they cannot rot again;
+  six cited a document this repository has never contained and are now plain
+  text rather than links to nothing.
+- **A dependency that had been withdrawn by its author** was carried in the
+  lockfile through three releases, recorded each time and fixed by none of
+  them. It is transitive — nothing here asks for it directly.
+
+### Changed
+
+- The changelog check now accepts a release's notes in an archive once that
+  release is out, which is what makes the project's own archiving rule
+  satisfiable. The one case this newly permits, and the window it leaves, is
+  written down beside the rule rather than left for a later reader to discover.
+
+### Documentation
+
+- The requirements register's record of its own checking machinery was wrong,
+  and wrong **because of this release**: it described the specification scanner
+  as four rules with 39 tests, where this release's own work makes it five and
+  51. Both figures were re-counted by running the tests, not by searching the
+  source. A third figure in the same sentence was re-measured and left alone —
+  it was already right, and checking only the obvious file would have reported
+  it as stale.
+
+### What this release does not do
+
+- **Nothing here changes anything a user can see.** No screen, route, status
+  code, copy string or API contract is touched. That is a real cost and it is
+  recorded rather than argued away: a release of checks is justified here by
+  four measured failures in a single release and one that reached the main
+  branch, not by a general preference for guards.
+- **One proposed check was deliberately not written.** Requiring each
+  specification's change history to carry a row for the current release was the
+  obvious companion to the check that was added. Measured across five releases,
+  both documents already had that row every single time, so it would have
+  caught nothing in 69 releases and was declined on that evidence.
+- **MariaDB remains implemented and unsupported**, unchanged from the previous
+  release and by the same four conditions.
+
 ## [0.75.0] — 2026-12-05
 
 **A third database, and the truth about the second.** peisear has been able to

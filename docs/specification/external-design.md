@@ -2,18 +2,30 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.75.0` (**`§1.1` is amended** — one sentence, and the
-smallest kind of amendment this field records: a count. That section said no
-screen, route, status code or copy string differs *“between the two
-backends”*; series `073` added a third (`MDB-001`, MariaDB behind
-`--features mariadb`), so the sentence named a population that had stopped
-being complete. **The substance it asserts is unchanged and was re-checked,
-not assumed**: no screen, route, status code or copy string differs between
-any of the three. **Nothing else in this document is amended.** A build-time
-storage backend with no published artefact and no getting-started path
-reaches none of what `§0.4` puts in scope — the screen inventory and
-transitions, URL design, form contracts, the JSON API contract, HTTP status
-semantics, the message catalogue, per-screen accessibility. **And MariaDB is
+**Covers release**: `0.76.0` (**Nothing in this document is amended.**
+Series `074`'s four units; `RFC 029`. No screen, route, status code, copy
+string or API contract changed — the release's whole subject is checks over
+documents, and `§0.4`'s scope reaches none of it.
+
+**What did change is that this document is read by something.** Until
+`0.76.0` **nothing in `crates/` referenced it at all** — measured
+2026-12-05, `grep -rn 'external-design' crates/ --include='*.rs'` returned
+**0**, against **79** for `requirements.md`. `SPEC-006` ended that:
+`spec_scan` rule 4 now asserts this document's *Covers release* equals the
+workspace version in `Cargo.toml`, and a plant proved it fails on the real
+tree rather than only in its own tests. **Three defects had come from the
+absence** — the *Amended* field frozen through three cuts, the `0.73.0`
+candidate claiming in three places that this document owed nothing, and
+`§1.1` asserting a two-backend population while a third was being added.
+That third one was caught by a person at the `0.75.0` cut, one sweep away
+from shipping. **This field passed at every tag from `0.72.0` to `0.75.0`
+while `requirements.md`'s drifted two releases** — the difference was that
+this one carried a written statement of its discipline, which is the
+evidence that the sentence helps and the check is what makes it binding.
+`RFC 029` `§3.2` **declines** an Appendix C row check for this document's
+own table, measured to have caught nothing in 69 releases.
+
+**And MariaDB is
 deliberately absent from `§1.1`'s own system-context box**, unlike
 PostgreSQL, which entered it at `0.59.0` on the stated condition that *“a
 reader who follows this project's own getting-started documentation can now
@@ -26,7 +38,9 @@ names the one thing that **would** otherwise reach this document — a version
 line in the authenticated interface — and `RFC 027` `§7` restates that it is
 not proposed. **This field is updated at every cut, amendment or not, and
 the neighbouring *Amended* field only when something is amended**; this cut
-moves both, the first time since `0.72.0`)
+moves **this field only**, and leaves *Amended* at `0.75.0` because nothing
+here is amended — which is the distinction the two fields exist to carry,
+and `0.76.0` is the first cut to exercise it while a check watches this one)
 **Supersedes**: [`history/peisear-0.19.1-external-design-en.md`](https://github.com/nabbisen/peisear/blob/main/docs/specification/history/peisear-0.19.1-external-design-en.md)
 (on GitHub; excluded from this book, see `docs/README.md`),
 retained unedited as the record of that release
@@ -2567,7 +2581,8 @@ entries about what is executed by nothing.
 | Version | Change |
 |---|---|
 | GUI v0.1 | Original GUI external specification, based on `0.16.0` |
-| **0.75.0 (this baseline)** | **`§1.1` is amended — a count, and the smallest real amendment this table records.** That section asserted that no screen, route, status code or copy string differs *“between the two backends”*; series `073` added a third (`MDB-001`, MariaDB behind `--features mariadb`), so the sentence named a population that had stopped being complete. **The assertion itself was re-checked and holds for all three** — it was the count that was wrong, not the claim. **MariaDB is deliberately *not* added to `§1.1`'s own system-context box.** PostgreSQL entered that box at `0.59.0` on a stated condition — that a reader following this project's own getting-started documentation could reach a running instance whose database it is. `RFC 028` `§6` excludes a published archive, a container tag and a getting-started path for MariaDB, so that condition is unmet by the third backend and the box still shows two. **The day a documented path reaches it, this box gains a third** — recorded as this document's own trigger. Nothing else here is amended: a build-time storage backend reaches none of the screen inventory, URL design, form contracts, JSON API contract, HTTP status semantics, message catalogue or per-screen accessibility `§0.4` puts in scope. |
+| **0.76.0 (this baseline)** | **Nothing in this document is amended** — no screen, route, status code, copy string or API contract changed. Recorded because the release's subject reaches this document another way: `SPEC-006` gave it its **first machine reader** (`spec_scan` rule 4, equality between *Covers release* and the workspace version), after a measurement found **0** references to this file anywhere in `crates/` against 79 for `requirements.md`, with three defects traced to that absence. *Amended* deliberately does **not** move at this cut. |
+| 0.75.0 | **`§1.1` is amended — a count, and the smallest real amendment this table records.** That section asserted that no screen, route, status code or copy string differs *“between the two backends”*; series `073` added a third (`MDB-001`, MariaDB behind `--features mariadb`), so the sentence named a population that had stopped being complete. **The assertion itself was re-checked and holds for all three** — it was the count that was wrong, not the claim. **MariaDB is deliberately *not* added to `§1.1`'s own system-context box.** PostgreSQL entered that box at `0.59.0` on a stated condition — that a reader following this project's own getting-started documentation could reach a running instance whose database it is. `RFC 028` `§6` excludes a published archive, a container tag and a getting-started path for MariaDB, so that condition is unmet by the third backend and the box still shows two. **The day a documented path reaches it, this box gains a third** — recorded as this document's own trigger. Nothing else here is amended: a build-time storage backend reaches none of the screen inventory, URL design, form contracts, JSON API contract, HTTP status semantics, message catalogue or per-screen accessibility `§0.4` puts in scope. |
 | 0.74.0 | **Nothing in this document is amended, and this is the first cut since the field above was repaired where that was checked before the claim was written rather than after.** Series `072` closed `RFC 027`: the `version` field in the startup log was coloured whether or not anything was watching, so the command `upgrade-runbook.md` gives an operator matched nothing — measured on the released `0.73.0` binary, `grep -c 'version=0.73.0'` returning **0** against **5** `ESC`-carrying lines — and the runbook's *Per-version notes* section claimed to be empty while holding four entries, the newest labelling `0.10.1` *"(this release)"*. **Re-read at this cut**: `§0.4` puts screens, URLs, forms, the JSON API, HTTP semantics, messages and accessibility in scope and neither terminal output nor `docs/operations/` in any of them; `§9`'s table governs rejections a reader meets on a screen, and a log line's colour is not one. **No screen, route, state or copy changed.** `RFC 026` `§7` names the surface that would change this — a version line in the authenticated interface — and `RFC 027` `§7` declines to propose it again, so the first row this document owes on the subject remains owed by a later release. |
 | 0.73.0 | **Nothing in this document is amended, and the release's one new surface is one it does not describe.** Series `071` closed `§10.67`: an installed peisear could not say which release it was, while `upgrade-runbook.md` instructs the operator to read the CHANGELOG of every version they skip. Measured on a real binary 2026-11-30 — `--version`, `--help`, `-V` and `-h` each **bound a port and served**, exit 124 under a 6-second timeout, printing nothing. The remedy is the startup log line first, the two flags second, and an unrecognised leading-`-` argument refused by name. **Re-read at this cut**: `§0.4` puts screens, URLs, forms, the JSON API, HTTP semantics, messages and accessibility in scope and terminal output in none of them, so `--help`'s four printed lines are governed by `RFC 026` `§4.4` and by no row here; `§9`'s table is about rejections a user meets on a screen, and a refused command-line argument is not one. **No screen, route, state or copy changed.** `RFC 026` `§7` names the surface that would change this — a version line in the authenticated interface — and does not propose it, so the first row this document owes on the subject is still owed by a later release. **And this row exists because the first draft of `0.73.0`'s own release candidate said *nothing owed* here and was wrong**: that claim rested on a truncated search, and the field above is updated at every cut whether or not anything is amended, which `0.63.0` through `0.70.0` each demonstrate. Found by the dev team's independent re-verification of the candidate, not by the architect who wrote it |
 | 0.72.0 | **The password a user can change — and the second consecutive amendment to this document, after a run of eight that amended nothing.** `SCR-22` gains a fifth section (change password), placed **second, immediately after Profile**; the position is a design choice and is recorded as one, because `§5.10` governs destructive confirmations and does not reach this screen. The section's own paragraph states the sign-out scope **before the control is used** — every other device out, this one kept — and the re-issue of this session's credential, which is the counterpart to `§4.2`'s `/logout` row from `0.71.0`. `§8` gains the route (`POST /settings/password`) and the form; the screen-to-requirement table gains `FR-AUTH-006`. **What is deliberately absent, and why, since an absence is the thing a later reader cannot reconstruct**: no new `§9` row, because all three rejections are ordinary validation errors that table already expresses; and no second use of `§5.3`'s **session notice**, so that flash kind keeps the single meaning `0.71.0` gave it (`RFC 025` `§5`). **One departure from `§9`'s sign-in neutrality is stated rather than implied**: the rejections name which field was wrong, because `FR-AUTH-002`'s neutrality defeats account enumeration at *sign-in* and an authenticated screen has no account to enumerate — the architect's own instruction requiring neutrality here was **withdrawn at review**, on the dev team's proposed copy being right | 
