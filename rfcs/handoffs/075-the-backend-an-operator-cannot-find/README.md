@@ -1,0 +1,93 @@
+# Series 075 — the backend an operator cannot find
+
+**Governing RFCs.**
+[`rfcs/accepted/028-a-third-database-and-the-truth-about-the-second.md`](../../accepted/028-a-third-database-and-the-truth-about-the-second.md)
+— whose `§7` recommends this release in its own words: *"this RFC proposes the
+schema and implementation leg for `0.75.0` and recommends the conformance leg,
+the install path and the documentation as a separate release."* And
+[`rfcs/accepted/030-the-population-no-one-has-to-remember.md`](../../accepted/030-the-population-no-one-has-to-remember.md)
+— which decides how the population CI runs is determined, for every backend.
+
+**Release.** `0.77.0`, authorized 2026-12-05 (the row, not the cut).
+
+## What this series is for
+
+MariaDB's storage layer shipped at `0.75.0` (`MDB-001`): `migrations-mariadb/`
+with 24 migrations, a third implementation of `dialect.rs`'s 6-item surface,
+and a CI job against a real `mariadb:11`. **Measured 2026-12-05: `mariadb`
+appears 0 times in `install.md`, `first-run.md` and `README.md`.** A backend
+exists that nobody can choose.
+
+`RFC 021` `§3` says when a configuration may be called *supported*, in four
+conditions. Two are unmet for MariaDB — condition 1 (reachable from
+getting-started) and condition 3 (CI exercises it on the same population as
+the default). This series meets both, and `RFC 030` decides condition 3's
+mechanism so that meeting it does not double the hand-written list.
+
+**One thing is already right and must stay right**: `mariadb` appears 0 times
+across all 9 pages of `docs/operations/`. That is `RFC 021` `§3`'s negative
+half being respected — operations documentation may not exist for a
+configuration that fails the rule. **No unit here writes an operations page.**
+Once the four conditions are met, one *may* be written; that is a later
+decision, and an operations page is a stronger promise than an install page
+because the reader meets it already believing they are running the thing.
+
+## Units
+
+| Unit | What | Status |
+|---|---|---|
+| [`SUP-006`](SUP-006-the-population-no-one-has-to-remember.md) | `RFC 030` `§3`: derive the test population, on both non-default backends | **Open** |
+| [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Open — starts after `SUP-006` is green** |
+
+**The order is a constraint, not a preference.** `MDB-002` writes the sentence
+that says MariaDB can be run. That sentence is false until condition 3 is
+actually met, so it lands after `SUP-006`, not beside it. If `SUP-006` finds
+defects that cannot be fixed in this release, `MDB-002` does not ship a
+weakened claim — it ships nothing, and the series reports why.
+
+## Working rules
+
+These are the rules this project has paid for. Each one is here because
+ignoring it cost a round.
+
+1. **Expect new red, and report it rather than absorbing it.** The conformance
+   leg is the first time `peisear-web`'s 35 integration suites meet MariaDB.
+   The release was scoped in the expectation that this finds real dialect
+   defects — that is its purpose. A defect you find is a finding to report,
+   not a licence to widen the unit. `RFC 028` `§5` lists six things its own
+   first act had to verify; this leg is the same shape one layer up.
+2. **Plant the defect by copying files. Never `git checkout --`, `git stash`,
+   or `git restore` a tree you do not solely own.** This happened in this
+   project twice: a `git stash` over 19 uncommitted amendments, and
+   `MDB-001`'s own `git checkout --` on two shared changelog files. Rebuild the
+   binary the check actually reads, or use `git worktree add` for a clean-tree
+   baseline.
+3. **Editing a gate means running that gate.** `SUP-006` edits
+   `.github/workflows/test.yml`, which *is* a gate — reading the other call
+   sites is not running it. A change to that file is not verified until CI has
+   run it.
+4. **Count with the runner, never with a grep.** `grep -c` counts lines, not
+   occurrences. `cargo test --list` alone is not enough. And never count your
+   own output by arithmetic — `wc -l` the artefact before writing the number.
+5. **An empty result is a fact about your filter.** A path that does not exist,
+   a pattern that does not match, a tool that is not installed: all three
+   produced blank output in this round's own scoping and none of them was a
+   fact about the product. Before reporting zero, prove the query works.
+6. **Do not write a count into prose.** This is `RFC 030` `§1`'s direct lesson:
+   the comment describing the 35-selector list says *"34"* and, four lines
+   later, *"33"*. The list stayed correct and its description rotted twice.
+   Where a figure must appear, derive it at run time — `SUP-006` deletes those
+   sentences rather than correcting them.
+7. **A check may not decide what a person decides**, and **a new check states
+   its own limits** in its own doc comment. `RFC 030` adds no check at all;
+   if you find yourself writing one, you have left the unit.
+8. **What the RFCs decline, stays declined.** `RFC 030`'s acceptance confirms
+   its `§4`: `peisear-notify` remains an open condition 3 gap that this
+   release does **not** close, and **no new check goes in `crates/`**. Neither
+   is an oversight to helpfully fix.
+
+## Reporting
+
+One review-request package per unit, each its own directory with a `README.md`
+as its entry point. Name the measurement and its method, not just the result:
+what you ran, over what population, and what you did not check.
