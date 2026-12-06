@@ -39,15 +39,21 @@ because the reader meets it already believing they are running the thing.
 | [`SUP-006`](SUP-006-the-population-no-one-has-to-remember.md) | `RFC 030` `§3`: derive the test population, on both non-default backends | **Accepted 2026-12-06.** One minor correction asked (two new undated `35-target` figures in comments). It did what it was told; what it told us is that the leg is wider than this unit — see `MDB-003` |
 | [`MDB-003`](MDB-003-the-harness-that-cannot-reach-the-third-backend.md) | The conformance leg's missing half: a `mariadb` body for `TestApp::spawn` | **Accepted 2026-12-06.** The suite now reaches MariaDB: **20 of 35 pass**, and the 15 failures reduce to five named causes |
 | [`MDB-004`](MDB-004-the-harness-speaks-two-dialects-of-three.md) | The test layer's own dialect gaps (Findings C, D, E) — first, so every remaining red target is a product defect | **Accepted 2026-12-06.** 21 of 35 pass. Found Finding F (a production trigger that never fires) and Finding G (two more reused placeholders). |
-| [`MDB-006`](MDB-006-the-trigger-that-fires-only-when-it-is-first.md) | Two MariaDB triggers that fire only when their guarded column is the first assignment in the `SET` list — one has never fired in production | **Open, next.** Before `MDB-005`: smaller change, severer defect. |
+| [`MDB-006`](MDB-006-the-trigger-that-fires-only-when-it-is-first.md) | Two MariaDB triggers that fire only when their guarded column is the first assignment in the `SET` list — one has never fired in production | **Accepted 2026-12-07.** Fix verified against a real server. 22 of 35 pass. |
 | [`MDB-005`](MDB-005-seven-places-the-product-speaks-the-wrong-sql.md) | Seven production call sites emitting SQL MariaDB rejects (Findings A, B) | **Open — after `MDB-004`** |
+| [`MDB-007`](MDB-007-the-conflict-answered-as-a-server-error.md) | MariaDB answers a losing concurrent write a `500` instead of the conflict `CON-005` guarantees — error `1020` is translated nowhere | **Open — after `MDB-005`.** Blocks `MDB-002` and blocks a trustworthy green job. |
 | [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Blocked — after `MDB-005`.** Condition 3 is *exercised* today, but 15 of 35 suites fail; no honest sentence calls that supported |
 
-**`main` is red until `MDB-006` and `MDB-005` have both landed, and that is a
+**`main` is red until `MDB-005` and `MDB-007` have both landed, and that is a
 decision rather than an accident.** `SUP-006` made the MariaDB job attempt all
 35 targets; they failed to compile until `MDB-003`; they now compile and
 **14 of 35 fail** (measured 2026-12-06, run `47649677306`'s own log), which
-`MDB-006` and `MDB-005` close between them. The step is
+`MDB-006` has since closed `calendar` (**13 of 35 fail**, run `47659714685`'s
+own log). `MDB-005` closes 12 of the 13. **The 13th,
+`optimistic_lock_atomicity`, is `MDB-007`'s** — a MariaDB concurrency defect,
+not the flake `MDB-006`'s report took it for: measured 4 green of 5 runs, and
+the failure answers a losing write a `500` because error `1020` is mapped
+nowhere. The step is
 **not** being reverted to hide that: the failure is honest, its own output names
 the cause, and a red gate holds the release until the leg is finished instead of
 leaving exit criterion 7 to catch it by hand. Nothing else is blocked by it.

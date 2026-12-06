@@ -85,8 +85,12 @@ own closure claim**, not a detail to absorb.
   remaining failure is a named finding with its measurement. `MDB-006` should
   leave this at **22 of 35**; the 13 that remain are this unit's. **A green claim is
   not required; an honest measured one is.**
-- The MariaDB CI job is green. `main` has been red since `SUP-006` by decision;
-  this unit is what ends that.
+- **The 12 deterministic red targets pass.** *Corrected 2026-12-07: this
+  condition read “the MariaDB CI job is green … this unit is what ends that”,
+  which this unit cannot deliver alone.* `optimistic_lock_atomicity` is
+  `MDB-007`'s — error `1020` answers a losing concurrent write a `500` and is
+  translated nowhere, so the job cannot be reliably green until that lands.
+  Judge this unit on its 12.
 - The five upsert sites each carry a three-way `cfg`, and SQLite's and
   PostgreSQL's emitted SQL is **unchanged** — show that, don't assert it.
 - Seven plants reported, one per site, each naming the test that went red.
