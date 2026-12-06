@@ -67,6 +67,22 @@ async fn migration_0016_adds_planned_columns_and_existing_rows_are_null() {
     #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
     const COLUMN_QUERY: &str = "SELECT column_name FROM information_schema.columns \
          WHERE table_name = 'issues' AND column_name IN ($1, $2)";
+    // `MDB-004`: same `information_schema.columns` shape as the
+    // postgres branch above, bare `?` placeholders -- MariaDB's wire
+    // protocol has no numbered form (`dialect.rs`'s own mariadb body
+    // of `sql` explains why), and this query never goes through that
+    // function.
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    // `table_schema = DATABASE()` is required here and not on the
+    // postgres branch above: MariaDB's `information_schema.columns`
+    // spans every database on the server, not only the connection's
+    // own -- found directly, by this query returning rows from every
+    // other test's own isolated database as well as this one's.
+    const COLUMN_QUERY: &str = "SELECT column_name FROM information_schema.columns \
+         WHERE table_schema = DATABASE() AND table_name = 'issues' AND column_name IN (?, ?)";
     let cols: Vec<(String,)> = sqlx::query_as(COLUMN_QUERY)
         .bind("planned_start_at")
         .bind("planned_end_at")

@@ -1434,6 +1434,27 @@ jobs:
   # test-file gap, not this job's. None of these four categories are
   # `MDB-003`'s to fix; each is reported, with its own measurement, in
   # that unit's own review request.
+  #
+  # `MDB-004` closed the three test-layer gaps above: `calendar`
+  # compiles now (a `mariadb` `COLUMN_QUERY` branch), the
+  # `CAST(x AS TEXT)` sites rewrite through `dialect::sql()` the same
+  # way `CAST(x AS BIGINT)` already did, and `basis_route.rs`'s one
+  # reused `?1` was renumbered. **Measured 2026-12-06, re-run against
+  # a real `mariadb:11`**: 21 of 35 now pass. The rest are `MDB-005`'s
+  # own `ON CONFLICT`/`LIKE` findings, two further test-file sites
+  # carrying the identical reused-placeholder gap `basis_route.rs` had
+  # (`ordering.rs`, `sprint_record.rs` -- named, not fixed, same
+  # reasoning as this unit's own three), a MariaDB-only defect this
+  # unit could not have been the one to close: `issues_planned_range_
+  # check_update`'s trigger does not fire when its `UPDATE` touches a
+  # third column besides the two the trigger names, inside a
+  # transaction a prior `SELECT ... FOR UPDATE` already holds -- the
+  # exact shape `issues::update_guarded` always writes, so the
+  # calendar validation this trigger exists for does not run in
+  # production on this backend either -- and one intermittent failure
+  # in `basis_route`'s own staleness test, unrelated to anything this
+  # job's own findings explain, not yet root-caused. None of these are
+  # `MDB-004`'s to fix; see that unit's own review request.
   test-mariadb-connection:
     name: peisear-storage (mariadb feature, real server)
     runs-on: ubuntu-latest
@@ -1461,19 +1482,19 @@ jobs:
       # Same reasoning as `test-postgres-connection`'s own postgres-
       # feature clippy step: the default-features `clippy` job never
       # compiles this crate's `mariadb`-only bodies, so this is the
-      # only clippy invocation that does. **Not `--all-targets`**:
-      # `TestApp::spawn` gained a `mariadb` body in `MDB-003`, but
-      # `calendar.rs`'s own `COLUMN_QUERY` still has only a `sqlite`
-      # and a `postgres` branch, so `--all-targets` here would still
-      # fail on that one file -- a test-file dialect gap, reported
-      # rather than fixed, same as the step below's own findings.
-      # Originally found by this job itself failing on the first real
-      # push (`error[E0599]: no associated function or constant named
-      # `spawn` found`, 32 instances across every `peisear-web`
-      # integration test file) -- a local run of this same line
-      # with `--all-targets` dropped had been clean, which is what
-      # this comment now explains rather than leaves to be
-      # rediscovered.
+      # only clippy invocation that does. **Still not `--all-targets`,
+      # though `MDB-004` made it possible**: `calendar.rs`'s own
+      # `COLUMN_QUERY` gained a `mariadb` branch, and `cargo clippy
+      # --workspace --all-targets --no-default-features --features
+      # mariadb -- -D warnings` is clean, measured 2026-12-06 -- but
+      # widening this line is a decision for that unit's own review,
+      # not a change made inside it. Originally found by this job
+      # itself failing on the first real push (`error[E0599]: no
+      # associated function or constant named `spawn` found`, 32
+      # instances across every `peisear-web` integration test file)
+      # -- a local run of this same line with `--all-targets` dropped
+      # had been clean, which is what this comment now explains
+      # rather than leaves to be rediscovered.
       - run: "cargo clippy --workspace --lib --bins --no-default-features --features mariadb -- -D warnings"
       # The whole `--lib` suite, unfiltered -- same reasoning as
       # `test-postgres-connection`'s own equivalent step: a name

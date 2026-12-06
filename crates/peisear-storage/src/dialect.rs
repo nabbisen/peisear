@@ -443,22 +443,32 @@ pub fn sql(text: &str) -> std::borrow::Cow<'_, str> {
 /// not a semantic one — the same class of mechanical fix
 /// placeholder rewriting already is, so it lives here rather than as
 /// a sixth per-backend pair.
+///
+/// **Also rewrites `TEXT` -> `CHAR`, the same class of fix** (`MDB-004`):
+/// MariaDB's `CAST` has no `TEXT` target either. Unlike `BIGINT` ->
+/// `SIGNED`, this rule has **no production call site at all** —
+/// `AS TEXT` appears 0 times under `crates/*/src`; every site it
+/// rewrites today is a test-only helper reading a column back
+/// generically for an assertion. It is kept here rather than
+/// inlined into those two test files for the same reason `BIGINT` ->
+/// `SIGNED` is: one mechanical pass over this backend's own text,
+/// not a second mechanism beside it (`RFC 022`).
 #[cfg(all(
     feature = "mariadb",
     not(any(feature = "sqlite", feature = "postgres"))
 ))]
 pub fn sql(text: &str) -> std::borrow::Cow<'_, str> {
-    // Checks for `BIGINT` too, not only `?` -- found directly: a
-    // query carrying `CAST(… AS BIGINT)` but no placeholder at all
-    // would otherwise take this early return unrewritten, reaching
-    // MariaDB's own `ERROR 1064` the same as if this pass did not
-    // exist. No production query happens to have this shape today
-    // (every `CAST(… AS BIGINT)` site also binds at least one
-    // parameter), but the early return must not assume that stays
-    // true the way the rest of this function's own doc comment
-    // already declines to assume things about this crate's query
-    // text it has not checked.
-    if !text.as_bytes().contains(&b'?') && !text.contains("BIGINT") {
+    // Checks for `BIGINT` and `TEXT` too, not only `?` -- found
+    // directly: a query carrying `CAST(… AS BIGINT)` or `CAST(… AS
+    // TEXT)` but no placeholder at all would otherwise take this
+    // early return unrewritten, reaching MariaDB's own `ERROR 1064`
+    // the same as if this pass did not exist. No production query
+    // happens to have this shape today (every `CAST(… AS BIGINT)`
+    // site also binds at least one parameter), but the early return
+    // must not assume that stays true the way the rest of this
+    // function's own doc comment already declines to assume things
+    // about this crate's query text it has not checked.
+    if !text.as_bytes().contains(&b'?') && !text.contains("BIGINT") && !text.contains("TEXT") {
         return std::borrow::Cow::Borrowed(text);
     }
     let bytes = text.as_bytes();
@@ -516,6 +526,10 @@ pub fn sql(text: &str) -> std::borrow::Cow<'_, str> {
             b'B' if bytes[i..].starts_with(b"BIGINT") => {
                 out.extend_from_slice(b"SIGNED");
                 i += "BIGINT".len();
+            }
+            b'T' if bytes[i..].starts_with(b"TEXT") => {
+                out.extend_from_slice(b"CHAR");
+                i += "TEXT".len();
             }
             c => {
                 out.push(c);

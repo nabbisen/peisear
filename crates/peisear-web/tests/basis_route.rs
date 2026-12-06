@@ -178,8 +178,9 @@ async fn linked_indicators_render_distinguishing_basis_links() {
     let past_threshold = chrono::Utc::now()
         - chrono::Duration::days(peisear_core::project_health::LONG_STALE_THRESHOLD_DAYS + 1);
     sqlx::query(&peisear_storage::dialect::sql(
-        "UPDATE issues SET created_at = ?1, updated_at = ?1 WHERE id = ?2",
+        "UPDATE issues SET created_at = ?1, updated_at = ?2 WHERE id = ?3",
     ))
+    .bind(past_threshold)
     .bind(past_threshold)
     .bind(&open_ids[0])
     .execute(&app.db)
