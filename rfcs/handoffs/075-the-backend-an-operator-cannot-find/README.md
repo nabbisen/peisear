@@ -40,23 +40,37 @@ because the reader meets it already believing they are running the thing.
 | [`MDB-003`](MDB-003-the-harness-that-cannot-reach-the-third-backend.md) | The conformance leg's missing half: a `mariadb` body for `TestApp::spawn` | **Accepted 2026-12-06.** The suite now reaches MariaDB: **20 of 35 pass**, and the 15 failures reduce to five named causes |
 | [`MDB-004`](MDB-004-the-harness-speaks-two-dialects-of-three.md) | The test layer's own dialect gaps (Findings C, D, E) — first, so every remaining red target is a product defect | **Accepted 2026-12-06.** 21 of 35 pass. Found Finding F (a production trigger that never fires) and Finding G (two more reused placeholders). |
 | [`MDB-006`](MDB-006-the-trigger-that-fires-only-when-it-is-first.md) | Two MariaDB triggers that fire only when their guarded column is the first assignment in the `SET` list — one has never fired in production | **Accepted 2026-12-07.** Fix verified against a real server. 22 of 35 pass. |
-| [`MDB-005`](MDB-005-seven-places-the-product-speaks-the-wrong-sql.md) | Seven production call sites emitting SQL MariaDB rejects (Findings A, B) | **Open — after `MDB-004`** |
+| [`MDB-005`](MDB-005-seven-places-the-product-speaks-the-wrong-sql.md) | Seven production call sites emitting SQL MariaDB rejects (Findings A, B) | **Accepted 2026-12-07.** 31 of 35 pass. Found a third placeholder shape (out-of-order, binds silently wrong) and widened `MDB-007` to three targets. |
 | [`MDB-007`](MDB-007-the-conflict-answered-as-a-server-error.md) | MariaDB answers a losing concurrent write a `500` instead of the conflict `CON-005` guarantees — error `1020` is translated nowhere | **Open — after `MDB-005`.** Blocks `MDB-002` and blocks a trustworthy green job. |
 | [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Blocked — after `MDB-005`.** Condition 3 is *exercised* today, but 15 of 35 suites fail; no honest sentence calls that supported |
 
-**`main` is red until `MDB-005` and `MDB-007` have both landed, and that is a
-decision rather than an accident.** `SUP-006` made the MariaDB job attempt all
-35 targets; they failed to compile until `MDB-003`; they now compile and
-**14 of 35 fail** (measured 2026-12-06, run `47649677306`'s own log), which
-`MDB-006` has since closed `calendar` (**13 of 35 fail**, run `47659714685`'s
-own log). `MDB-005` closes 12 of the 13. **The 13th,
-`optimistic_lock_atomicity`, is `MDB-007`'s** — a MariaDB concurrency defect,
-not the flake `MDB-006`'s report took it for: measured 4 green of 5 runs, and
-the failure answers a losing write a `500` because error `1020` is mapped
-nowhere. The step is
-**not** being reverted to hide that: the failure is honest, its own output names
-the cause, and a red gate holds the release until the leg is finished instead of
-leaving exit criterion 7 to catch it by hand. Nothing else is blocked by it.
+**`main` is red until `MDB-007` lands, and that is a decision rather than an
+accident.** `SUP-006` made the MariaDB job attempt all 35 targets, on the
+population derived from `cargo metadata` rather than a hand-written list. The
+count since, each figure from that run's own job log rather than its label:
+
+| after | failing | what closed, what remained |
+|---|---|---|
+| `MDB-003` | 15 of 35 | the targets compile at all for the first time |
+| `MDB-004` | 14 of 35 | the test layer's own dialect gaps |
+| `MDB-006` | 13 of 35 | `calendar`: two triggers that had never fired on this backend |
+| `MDB-005` | 4 of 35 | ten of the thirteen: five `ON CONFLICT` upserts, two `ESCAPE` clauses, three placeholder sites |
+
+**Three of the remaining four are `MDB-007`'s** — not the one target first
+named for it. `optimistic_lock_atomicity` on `user_capacities`, and
+`race_guards` and `sprint_record` on `sprints`; the last two became visible
+only once `MDB-005` cleared the syntax errors that had been killing those
+targets before their own concurrency tests ran. All three are error `1020`,
+which is translated nowhere, so a losing concurrent write is answered a `500`
+instead of the conflict `CON-005` guarantees it. **The fourth** is
+`basis_route`'s `staleness_basis_is_exactly_the_oldest_in_flight_issue`, an
+intermittent failure disclosed in `MDB-004` and still not root-caused by
+anyone; it is nobody's unit yet, and saying so is better than assigning it.
+
+The step is **not** being reverted to hide any of this: the failure is honest,
+its own output names the cause, and a red gate holds the release until the leg
+is finished instead of leaving exit criterion 7 to catch it by hand. Nothing
+else is blocked by it.
 
 **The order is a constraint, not a preference.** `MDB-002` writes the sentence
 that says MariaDB can be run. That sentence is false until condition 3 is

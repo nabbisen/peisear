@@ -3,7 +3,8 @@
 **Series**: [`075`](README.md). **Governing RFCs**:
 [`028`](../../accepted/028-a-third-database-and-the-truth-about-the-second.md) `§7`,
 [`021`](../../accepted/021-what-supported-means.md) `§3`.
-**Found by**: `MDB-006` review, Findings 1 and 3.
+**Found by**: `MDB-006` review, Findings 1 and 3. **Widened 2026-12-07** by
+`MDB-005`, which surfaced two more instances on a second table.
 **Order**: after `MDB-005`. **Blocks `MDB-002`** — and blocks any claim
 that the MariaDB job is reliably green.
 
@@ -51,6 +52,28 @@ was `basis_route`'s staleness one. The target's real history is red
 under `MDB-003` (Finding D's `CAST(... AS TEXT)`, fixed), green under
 `MDB-004`, red again now.
 
+### Three targets, two tables — widened 2026-12-07
+
+`MDB-005` closed Finding A's syntax errors and thereby reached two
+concurrency tests **that had never executed**: `race_guards` was 5/21 red
+and `sprint_record` 10/11 red on the `ON CONFLICT` syntax alone, so both died
+before their own races ran. Both then failed on this same `1020`, against
+table `sprints` rather than `user_capacities`.
+
+**Confirmed from CI run `47675584394`'s own log, not from analysis**:
+`"Record has changed since last read"` appears **7** times — **6** against
+`sprints`, **1** against `user_capacities`. So this unit's real scope is:
+
+| target | table | test |
+|---|---|---|
+| `optimistic_lock_atomicity` | `user_capacities` | `a_capacity_edit_and_delete_with_one_stamp_never_both_succeed` |
+| `race_guards` | `sprints` | `sprints_of_one_team_started_at_once_leave_one_active` |
+| `sprint_record` | `sprints` | `simultaneous_reopens_in_one_team_leave_one_active` |
+
+A mapping that fixes only `user_capacities`' call path is not the fix. Work
+where the guard decides staleness, so all three are covered by one change,
+and **say which call paths you checked** rather than which tests went green.
+
 ## §2 — what to do
 
 1. **Translate `1020` into the guard's `Stale` outcome**, on the
@@ -90,8 +113,8 @@ under `MDB-003` (Finding D's `CAST(... AS TEXT)`, fixed), green under
 - `1020` is mapped, and a losing concurrent write on MariaDB is
   answered the conflict rather than a `500`. Show the before and after
   from a real server.
-- **`optimistic_lock_atomicity` passes 10 consecutive runs** against a
-  real `mariadb:11`. Report the count, not an impression. If any run
+- **All three targets above pass 10 consecutive runs each** against a
+  real `mariadb:11`. Report the counts, not an impression. If any run
   fails, report which test and its error rather than re-running until
   it is green.
 - The full 35-target population is green against a real `mariadb:11`,
