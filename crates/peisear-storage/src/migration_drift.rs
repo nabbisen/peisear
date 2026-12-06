@@ -49,7 +49,13 @@ const POSTGRES_ONLY: &[&str] = &["0023_rowid_surrogate_for_ordering.sql"];
 /// <col_list>` clause -- a defect in how *this engine alone* honours
 /// that clause (measured: it fires only when a named column is the
 /// first `SET`-list assignment), not a semantic gap SQLite or
-/// PostgreSQL ever had to port.
+/// PostgreSQL ever had to port. One named, accepted consequence
+/// (`MDB-007` `§4`, pinned by a test rather than fixed): moving a
+/// sub-issue to another project *alone*, `parent_issue_id` untouched,
+/// now also runs `prevent_sub_issue_nesting_update`'s body on this
+/// backend and is refused with `SubIssueMustShareProjectMessage`,
+/// where SQLite and PostgreSQL's own `OF parent_issue_id` clause
+/// still lets it through.
 const MARIADB_ONLY: &[&str] = &[
     "0023_rowid_surrogate_for_ordering.sql",
     "0025_update_of_fires_only_when_first.sql",

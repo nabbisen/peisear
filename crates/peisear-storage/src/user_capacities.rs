@@ -439,21 +439,39 @@ pub async fn update_guarded(
     note: Option<&str>,
     expected: Option<DateTime<Utc>>,
 ) -> StorageResult<Guarded<()>> {
-    // Same shape as `insert` (`CON-005` Group C).
-    let mut tx = crate::dialect::begin_guarded(pool).await?;
-    crate::dialect::lock_user_capacity_scope(&mut tx, user_id.as_str()).await?;
-    let current = find(&mut *tx, user_id, id)
-        .await?
-        .ok_or(StorageError::NotFound)?
-        .updated_at;
-    if !stamp_matches(expected, current) {
-        return Ok(Guarded::Stale {
-            current_updated_at: current,
-        });
+    // `MDB-007`: the whole attempt retries, not just the lock -- see
+    // `dialect::STALE_LOCK_RETRY_LIMIT`'s own doc comment.
+    for attempt in 0..crate::dialect::STALE_LOCK_RETRY_LIMIT {
+        let attempts_left = crate::dialect::STALE_LOCK_RETRY_LIMIT - attempt - 1;
+        // Same shape as `insert` (`CON-005` Group C).
+        let mut tx = crate::dialect::begin_guarded(pool).await?;
+        if let Err(e) = crate::dialect::lock_user_capacity_scope(&mut tx, user_id.as_str()).await {
+            if crate::dialect::should_retry_stale_lock(&e, attempts_left) {
+                continue;
+            }
+            return Err(e);
+        }
+        let current = find(&mut *tx, user_id, id)
+            .await?
+            .ok_or(StorageError::NotFound)?
+            .updated_at;
+        if !stamp_matches(expected, current) {
+            return Ok(Guarded::Stale {
+                current_updated_at: current,
+            });
+        }
+        if let Err(e) =
+            update_in_tx(&mut tx, user_id, id, points, period_start, period_end, note).await
+        {
+            if crate::dialect::should_retry_stale_lock(&e, attempts_left) {
+                continue;
+            }
+            return Err(e);
+        }
+        tx.commit().await?;
+        return Ok(Guarded::Written(()));
     }
-    update_in_tx(&mut tx, user_id, id, points, period_start, period_end, note).await?;
-    tx.commit().await?;
-    Ok(Guarded::Written(()))
+    unreachable!("the loop above always returns before attempts run out")
 }
 
 /// The overlap check and the write of [`update`], on a guarded
@@ -533,22 +551,42 @@ pub async fn delete_guarded(
         crate::dialect::stale_guard(3)
     );
     let sql = crate::dialect::sql(&query);
-    let res = sqlx::query(&sql)
-        .bind(id)
-        .bind(user_id.as_str())
-        .bind(expected)
-        .execute(pool)
-        .await?;
-    if res.rows_affected() == 0 {
-        return zero_rows_outcome(
-            pool,
-            "user_capacities",
-            id,
-            Some(("user_id", user_id.as_str())),
-        )
-        .await;
+    // `MDB-007`: this one statement retries on its own error, the
+    // same conflict `update_guarded`'s own comment names, measured
+    // directly on this exact table and statement shape (an `UPDATE`
+    // racing a `DELETE` for the same row, no `begin_guarded`
+    // transaction on either side to attach a lock-scope retry to
+    // instead).
+    for attempt in 0..crate::dialect::STALE_LOCK_RETRY_LIMIT {
+        let attempts_left = crate::dialect::STALE_LOCK_RETRY_LIMIT - attempt - 1;
+        let res = sqlx::query(&sql)
+            .bind(id)
+            .bind(user_id.as_str())
+            .bind(expected)
+            .execute(pool)
+            .await;
+        let res = match res {
+            Ok(res) => res,
+            Err(e) => {
+                let e: StorageError = e.into();
+                if crate::dialect::should_retry_stale_lock(&e, attempts_left) {
+                    continue;
+                }
+                return Err(e);
+            }
+        };
+        if res.rows_affected() == 0 {
+            return zero_rows_outcome(
+                pool,
+                "user_capacities",
+                id,
+                Some(("user_id", user_id.as_str())),
+            )
+            .await;
+        }
+        return Ok(Guarded::Written(()));
     }
-    Ok(Guarded::Written(()))
+    unreachable!("the loop above always returns before attempts run out")
 }
 
 /// "Close" a row by setting its `period_end` to a specific date.
@@ -583,27 +621,44 @@ pub async fn close_at_guarded(
     new_period_end: NaiveDate,
     expected: Option<DateTime<Utc>>,
 ) -> StorageResult<Guarded<()>> {
-    // Same shape as `insert` (`CON-005` Group C).
-    let mut tx = crate::dialect::begin_guarded(pool).await?;
-    crate::dialect::lock_user_capacity_scope(&mut tx, user_id.as_str()).await?;
-    let row = find(&mut *tx, user_id, id)
-        .await?
-        .ok_or(StorageError::NotFound)?;
-    if !stamp_matches(expected, row.updated_at) {
-        return Ok(Guarded::Stale {
-            current_updated_at: row.updated_at,
-        });
+    // `MDB-007`: the whole attempt retries, not just the lock -- see
+    // `update_guarded`'s own comment.
+    for attempt in 0..crate::dialect::STALE_LOCK_RETRY_LIMIT {
+        let attempts_left = crate::dialect::STALE_LOCK_RETRY_LIMIT - attempt - 1;
+        // Same shape as `insert` (`CON-005` Group C).
+        let mut tx = crate::dialect::begin_guarded(pool).await?;
+        if let Err(e) = crate::dialect::lock_user_capacity_scope(&mut tx, user_id.as_str()).await {
+            if crate::dialect::should_retry_stale_lock(&e, attempts_left) {
+                continue;
+            }
+            return Err(e);
+        }
+        let row = find(&mut *tx, user_id, id)
+            .await?
+            .ok_or(StorageError::NotFound)?;
+        if !stamp_matches(expected, row.updated_at) {
+            return Ok(Guarded::Stale {
+                current_updated_at: row.updated_at,
+            });
+        }
+        if let Err(e) = update_in_tx(
+            &mut tx,
+            user_id,
+            id,
+            row.points,
+            row.period_start,
+            Some(new_period_end),
+            row.note.as_deref(),
+        )
+        .await
+        {
+            if crate::dialect::should_retry_stale_lock(&e, attempts_left) {
+                continue;
+            }
+            return Err(e);
+        }
+        tx.commit().await?;
+        return Ok(Guarded::Written(()));
     }
-    update_in_tx(
-        &mut tx,
-        user_id,
-        id,
-        row.points,
-        row.period_start,
-        Some(new_period_end),
-        row.note.as_deref(),
-    )
-    .await?;
-    tx.commit().await?;
-    Ok(Guarded::Written(()))
+    unreachable!("the loop above always returns before attempts run out")
 }

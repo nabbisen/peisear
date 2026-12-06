@@ -1494,6 +1494,56 @@ jobs:
   # instead of the `Conflict` it owes), confirmed by rerunning each in
   # isolation: this is `MDB-007`'s own scope, not this unit's, and its
   # known blast radius is now 3 targets, not the 1 first named.
+  #
+  # `MDB-007` translated MariaDB's `1020` (`ER_CHECKREAD`, "Record has
+  # changed since last read") at the guard's own decision point,
+  # reproduced deterministically first: eleven concurrent `start`-
+  # shaped transactions racing one team's own scope hit it on the
+  # first attempt tried, nine of eleven, against a real `mariadb:11`
+  # -- not assumed from the message text. **Wider than the SELECT
+  # `FOR UPDATE` `lock_scope`/`lock_user_capacity_scope` take**,
+  # measured directly: `user_capacities::delete_guarded`'s own single
+  # stale-guard-predicate `DELETE`, which takes no lock at all, raised
+  # the identical `1020` on table `user_capacities` racing a
+  # concurrent `update_guarded` for the same row -- so the fix is a
+  # whole-attempt retry (fresh transaction, fresh reads, fresh lock,
+  # up to `dialect::STALE_LOCK_RETRY_LIMIT` times), not a second
+  # classification step bolted onto the one locking read, since the
+  # error can come from more than one statement in the same guarded
+  # write. Applied at the five functions this shape actually reaches:
+  # `sprints::start_guarded`, `sprints::reopen_guarded`,
+  # `user_capacities::update_guarded`, `close_at_guarded`,
+  # `delete_guarded`. `teams::update_role`/`remove_member` call the
+  # same `lock_scope` but return a bare `StorageResult<()>`, no stamp
+  # to decide staleness against -- left alone, per the handoff's own
+  # instruction to stop rather than restyle a guard that does not
+  # have the decision this is a mapping of. PostgreSQL's analogous
+  # `40001` and SQLite's `SQLITE_BUSY` were checked, not assumed, and
+  # found unreachable through these call sites as configured today:
+  # `begin_guarded`'s own PostgreSQL body opens a plain transaction
+  # with no `SET TRANSACTION ISOLATION LEVEL` anywhere in this crate,
+  # so it stays on `READ COMMITTED`, under which `40001` cannot be
+  # raised; SQLite already serializes every one of these writers at
+  # `BEGIN IMMEDIATE` itself. One named, accepted consequence of
+  # `0025`'s own dropped `OF` clause (`migration_drift`'s own comment,
+  # one sentence added, no behaviour changed): moving a sub-issue to
+  # another project *alone* now also runs
+  # `prevent_sub_issue_nesting_update`'s body on this backend and is
+  # refused with `SubIssueMustShareProjectMessage`, where SQLite and
+  # PostgreSQL still let it through -- pinned by one new test rather
+  # than fixed, per `MDB-007 §4`. **Measured 2026-12-07, against a
+  # real `mariadb:11`**: all three named targets pass ten consecutive
+  # runs each (`optimistic_lock_atomicity`, `race_guards`,
+  # `sprint_record`), 30 of 30; the full 35-target population is 34 of
+  # 35, the one remaining failure `basis_route`'s own already-known
+  # staleness flake, confirmed intermittent again by three isolated
+  # reruns (fail, fail, pass) rather than assumed unrelated. No
+  # regression: `peisear-storage --lib` is green on all three
+  # backends (53 on `mariadb`, 44 on `sqlite`, 68 on `postgres`, the
+  # last including `sprints_start_guarded_on_two_sprints_in_one_team_
+  # exactly_one_wins`, which exercises this round's own changed
+  # function); `peisear-web --lib` is green (296, both `mariadb` and
+  # `sqlite`).
   test-mariadb-connection:
     name: peisear-storage (mariadb feature, real server)
     runs-on: ubuntu-latest

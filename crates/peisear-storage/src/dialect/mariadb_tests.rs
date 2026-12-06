@@ -317,6 +317,47 @@ async fn planned_range_is_refused_even_when_it_is_not_the_first_assignment() {
     );
 }
 
+/// `MDB-007` `§2` item 4, pinning the consequence `migration_drift`'s
+/// own `MARIADB_ONLY` comment names but does not test: dropping
+/// `prevent_sub_issue_nesting_update`'s `OF parent_issue_id` clause
+/// (`0025`, `MDB-006`) makes it fire on *every* update to `issues`,
+/// not only one that assigns `parent_issue_id`. A move that changes
+/// only `project_id` -- `parent_issue_id` untouched, still pointing
+/// at a parent now in a different project -- never used to run this
+/// trigger's body at all on this backend, the same as it still does
+/// not on SQLite or PostgreSQL today; now it does, and
+/// `SubIssueMustShareProjectMessage`'s own check refuses the move.
+/// Pinned here, not fixed: `MDB-007` `§4` names this divergence as
+/// out of scope, measured and accepted rather than chased.
+#[tokio::test]
+async fn moving_a_sub_issue_alone_to_another_project_is_refused_on_this_backend() {
+    let pool = migrated_pool().await;
+    seed_one_issue(&pool, "i-move-parent").await;
+    sqlx::query(
+        "INSERT INTO issues (id, project_id, author_id, title, status, parent_issue_id) \
+         VALUES ('i-move-child', 'p', 'u', 'T', 'open', 'i-move-parent')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO projects (id, owner_id, name) VALUES ('p-move-target', 'u', 'P2')")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let err =
+        sqlx::query("UPDATE issues SET project_id = 'p-move-target' WHERE id = 'i-move-child'")
+            .execute(&pool)
+            .await
+            .expect_err(
+                "a sub-issue moved alone to another project must be rejected on this backend",
+            );
+    assert_eq!(
+        validation_key(translate_trigger_error(err)),
+        peisear_i18n::MessageKey::SubIssueMustShareProjectMessage
+    );
+}
+
 /// `TRIGGER_ERROR_CODES_MARIADB`'s own `MessageKey`s, in order, equal
 /// the one shared list every backend's own table is checked against.
 /// No database needed -- plain data, same as the other two backends'
