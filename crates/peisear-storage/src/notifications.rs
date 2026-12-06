@@ -382,21 +382,44 @@ pub async fn upsert_preference(
     chans.dedup();
     let chans_str = chans.join(",");
 
-    sqlx::query(&crate::dialect::sql(
-        r#"
+    // Three-way `cfg` (`MDB-005` Finding A): `ON CONFLICT` has no
+    // MariaDB equivalent, so the `(user_id, kind)` primary key takes
+    // `ON DUPLICATE KEY UPDATE`, `VALUES(...)` standing in for
+    // `excluded.*`.
+    #[cfg(feature = "sqlite")]
+    const QUERY: &str = r#"
         INSERT INTO notification_preferences (user_id, kind, channels, min_severity)
         VALUES (?, ?, ?, ?)
         ON CONFLICT(user_id, kind) DO UPDATE SET
             channels = excluded.channels,
             min_severity = excluded.min_severity
-        "#,
-    ))
-    .bind(user_id.as_str())
-    .bind(kind)
-    .bind(&chans_str)
-    .bind(min_severity.as_str())
-    .execute(pool)
-    .await?;
+        "#;
+    #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+    const QUERY: &str = r#"
+        INSERT INTO notification_preferences (user_id, kind, channels, min_severity)
+        VALUES ($1, $2, $3, $4)
+        ON CONFLICT(user_id, kind) DO UPDATE SET
+            channels = excluded.channels,
+            min_severity = excluded.min_severity
+        "#;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        INSERT INTO notification_preferences (user_id, kind, channels, min_severity)
+        VALUES (?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+            channels = VALUES(channels),
+            min_severity = VALUES(min_severity)
+        "#;
+    sqlx::query(&crate::dialect::sql(QUERY))
+        .bind(user_id.as_str())
+        .bind(kind)
+        .bind(&chans_str)
+        .bind(min_severity.as_str())
+        .execute(pool)
+        .await?;
     Ok(())
 }
 
@@ -435,19 +458,38 @@ pub async fn set_global_acknowledged(
     } else {
         "in_app"
     };
-    sqlx::query(&crate::dialect::sql(
-        r#"
+    // Three-way `cfg` (`MDB-005` Finding A), the same pattern as
+    // [`upsert_preference`] above.
+    #[cfg(feature = "sqlite")]
+    const QUERY: &str = r#"
         INSERT INTO notification_preferences (user_id, kind, channels, min_severity)
         VALUES (?, ?, ?, 'info')
         ON CONFLICT(user_id, kind) DO UPDATE SET
             channels = excluded.channels
-        "#,
-    ))
-    .bind(user_id.as_str())
-    .bind(peisear_core::notifications::kind::GLOBAL)
-    .bind(channels)
-    .execute(pool)
-    .await?;
+        "#;
+    #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+    const QUERY: &str = r#"
+        INSERT INTO notification_preferences (user_id, kind, channels, min_severity)
+        VALUES ($1, $2, $3, 'info')
+        ON CONFLICT(user_id, kind) DO UPDATE SET
+            channels = excluded.channels
+        "#;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        INSERT INTO notification_preferences (user_id, kind, channels, min_severity)
+        VALUES (?, ?, ?, 'info')
+        ON DUPLICATE KEY UPDATE
+            channels = VALUES(channels)
+        "#;
+    sqlx::query(&crate::dialect::sql(QUERY))
+        .bind(user_id.as_str())
+        .bind(peisear_core::notifications::kind::GLOBAL)
+        .bind(channels)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 

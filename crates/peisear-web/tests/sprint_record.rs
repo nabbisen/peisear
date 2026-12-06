@@ -75,12 +75,19 @@ impl World {
 
     async fn issue(&self, title: &str, effort: i64, status: &str) -> String {
         let id = create_issue(&self.app.db, &self.project_id, &self.admin_id, title).await;
+        // Numbered placeholders in textual order, matching bind order
+        // (newly found, MariaDB-only): MariaDB's own `?` is strictly
+        // positional -- `dialect::sql` strips the digit and keeps
+        // whatever order the text already has, so a number out of its
+        // textual order (as this previously read: `?2, ?3 ... ?1`)
+        // binds silently wrong on MariaDB instead of erroring, while
+        // SQLite and PostgreSQL still honour the number itself.
         sqlx::query(&peisear_storage::dialect::sql(
-            "UPDATE issues SET effort = ?2, status = ?3 WHERE id = ?1",
+            "UPDATE issues SET effort = ?1, status = ?2 WHERE id = ?3",
         ))
-        .bind(&id)
         .bind(effort)
         .bind(status)
+        .bind(&id)
         .execute(&self.app.db)
         .await
         .expect("set effort and status");
@@ -360,8 +367,9 @@ async fn reopen_returns_the_sprint_to_active_and_makes_it_live_again() {
     );
     let records: i64 = sqlx::query_scalar(&peisear_storage::dialect::sql(
         "SELECT (SELECT COUNT(*) FROM sprint_records WHERE sprint_id = ?1)
-              + (SELECT COUNT(*) FROM sprint_burndown_points WHERE sprint_id = ?1)",
+              + (SELECT COUNT(*) FROM sprint_burndown_points WHERE sprint_id = ?2)",
     ))
+    .bind(&sprint)
     .bind(&sprint)
     .fetch_one(&w.app.db)
     .await

@@ -748,19 +748,43 @@ pub async fn add_issue_if_status(
     if !allowed.contains(&SprintStatus::from_storage_str(&status)) {
         return Err(StorageError::Conflict(refusal));
     }
-    sqlx::query(&crate::dialect::sql(
-        r#"
+    // Three-way `cfg`, the same pattern as `sprint_records`'s own upsert
+    // above (`MDB-005` Finding A): `ON CONFLICT` has no MariaDB
+    // equivalent, so `issue_id`'s primary key takes `ON DUPLICATE KEY
+    // UPDATE`, MariaDB's own reference to the row that would have been
+    // inserted (`VALUES(...)`) standing in for `excluded.*`.
+    #[cfg(feature = "sqlite")]
+    const QUERY: &str = r#"
         INSERT INTO sprint_issues (issue_id, sprint_id)
         VALUES (?, ?)
         ON CONFLICT(issue_id) DO UPDATE SET
             sprint_id = excluded.sprint_id,
             assigned_at = CURRENT_TIMESTAMP
-        "#,
-    ))
-    .bind(issue_id)
-    .bind(sprint_id)
-    .execute(&mut *tx)
-    .await?;
+        "#;
+    #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+    const QUERY: &str = r#"
+        INSERT INTO sprint_issues (issue_id, sprint_id)
+        VALUES ($1, $2)
+        ON CONFLICT(issue_id) DO UPDATE SET
+            sprint_id = excluded.sprint_id,
+            assigned_at = CURRENT_TIMESTAMP
+        "#;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        INSERT INTO sprint_issues (issue_id, sprint_id)
+        VALUES (?, ?)
+        ON DUPLICATE KEY UPDATE
+            sprint_id = VALUES(sprint_id),
+            assigned_at = NOW(6)
+        "#;
+    sqlx::query(&crate::dialect::sql(QUERY))
+        .bind(issue_id)
+        .bind(sprint_id)
+        .execute(&mut *tx)
+        .await?;
     tx.commit().await?;
     Ok(())
 }
@@ -770,19 +794,39 @@ pub async fn add_issue_if_status(
 /// invariant). Returns Ok regardless of whether this was a
 /// fresh add or a move.
 pub async fn add_issue(pool: &Pool, sprint_id: &str, issue_id: &str) -> StorageResult<()> {
-    sqlx::query(&crate::dialect::sql(
-        r#"
+    // Three-way `cfg`, the same pattern as [`add_issue_if_status`] above.
+    #[cfg(feature = "sqlite")]
+    const QUERY: &str = r#"
         INSERT INTO sprint_issues (issue_id, sprint_id)
         VALUES (?, ?)
         ON CONFLICT(issue_id) DO UPDATE SET
             sprint_id = excluded.sprint_id,
             assigned_at = CURRENT_TIMESTAMP
-        "#,
-    ))
-    .bind(issue_id)
-    .bind(sprint_id)
-    .execute(pool)
-    .await?;
+        "#;
+    #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+    const QUERY: &str = r#"
+        INSERT INTO sprint_issues (issue_id, sprint_id)
+        VALUES ($1, $2)
+        ON CONFLICT(issue_id) DO UPDATE SET
+            sprint_id = excluded.sprint_id,
+            assigned_at = CURRENT_TIMESTAMP
+        "#;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        INSERT INTO sprint_issues (issue_id, sprint_id)
+        VALUES (?, ?)
+        ON DUPLICATE KEY UPDATE
+            sprint_id = VALUES(sprint_id),
+            assigned_at = NOW(6)
+        "#;
+    sqlx::query(&crate::dialect::sql(QUERY))
+        .bind(issue_id)
+        .bind(sprint_id)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 

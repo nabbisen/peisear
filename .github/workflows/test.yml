@@ -1470,6 +1470,30 @@ jobs:
   # sites and `sprint_record` already named above -- no new causes.
   # `basis_route`'s own intermittent staleness failure did not recur
   # in this run; still not root-caused, still not evidence either way.
+  #
+  # `MDB-005` gave the five `ON CONFLICT ... excluded.*` upsert sites
+  # (`sprints.rs` x2, `view_states.rs`, `notifications.rs` x2) the same
+  # three-way `cfg` `sprint_records`'s own upsert already had
+  # (`ON DUPLICATE KEY UPDATE ... VALUES(...)`), and made `search.rs`'s
+  # `LIKE ... ESCAPE` clause dialect-correct (`dialect::like_escape`):
+  # MariaDB's string-literal parser reads a lone `\` as an escape
+  # introducer, so `ESCAPE '\'` never closes and the statement fails
+  # `1064`; `ESCAPE '\\'` is its own escaped-backslash spelling of the
+  # same one character. It also renumbered two more reused-placeholder
+  # sites (`ordering.rs:333`, `sprint_record.rs`'s own `World::issue`
+  # helper) and found a third placeholder shape no sweep had checked:
+  # numbered placeholders *out of their own textual order*
+  # (`sprint_record.rs`'s `UPDATE issues SET effort = ?2, status = ?3
+  # WHERE id = ?1`) bind silently wrong on MariaDB rather than
+  # erroring, because its own `?` is strictly positional and `dialect::
+  # sql` only strips the digit, it does not reorder. **Measured
+  # 2026-12-06, re-run against a real `mariadb:11`**: 32 of 35 now
+  # pass. The 3 that remain -- `optimistic_lock_atomicity`,
+  # `race_guards`, `sprint_record` -- are the identical MariaDB `1020`
+  # concurrency defect (`CON-005`'s own guarantee answered a `500`
+  # instead of the `Conflict` it owes), confirmed by rerunning each in
+  # isolation: this is `MDB-007`'s own scope, not this unit's, and its
+  # known blast radius is now 3 targets, not the 1 first named.
   test-mariadb-connection:
     name: peisear-storage (mariadb feature, real server)
     runs-on: ubuntu-latest

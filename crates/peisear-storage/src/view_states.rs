@@ -70,19 +70,40 @@ pub async fn upsert(
     view_key: &str,
     state_json: &str,
 ) -> StorageResult<()> {
-    sqlx::query(&crate::dialect::sql(
-        r#"
+    // Three-way `cfg` (`MDB-005` Finding A): `ON CONFLICT` has no
+    // MariaDB equivalent, so the `(user_id, view_key)` primary key
+    // takes `ON DUPLICATE KEY UPDATE`, `VALUES(...)` standing in for
+    // `excluded.*`.
+    #[cfg(feature = "sqlite")]
+    const QUERY: &str = r#"
         INSERT INTO user_view_states (user_id, view_key, state_json)
         VALUES (?, ?, ?)
         ON CONFLICT (user_id, view_key) DO UPDATE
         SET state_json = excluded.state_json
-        "#,
-    ))
-    .bind(user_id.as_str())
-    .bind(view_key)
-    .bind(state_json)
-    .execute(pool)
-    .await?;
+        "#;
+    #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+    const QUERY: &str = r#"
+        INSERT INTO user_view_states (user_id, view_key, state_json)
+        VALUES ($1, $2, $3)
+        ON CONFLICT (user_id, view_key) DO UPDATE
+        SET state_json = excluded.state_json
+        "#;
+    #[cfg(all(
+        feature = "mariadb",
+        not(any(feature = "sqlite", feature = "postgres"))
+    ))]
+    const QUERY: &str = r#"
+        INSERT INTO user_view_states (user_id, view_key, state_json)
+        VALUES (?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+            state_json = VALUES(state_json)
+        "#;
+    sqlx::query(&crate::dialect::sql(QUERY))
+        .bind(user_id.as_str())
+        .bind(view_key)
+        .bind(state_json)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 

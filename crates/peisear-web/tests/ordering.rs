@@ -330,8 +330,9 @@ async fn projects_created_in_one_second_list_newest_first() {
         create_personal_project(&app.db, &user_id, name).await;
     }
     sqlx::query(&peisear_storage::dialect::sql(
-        "UPDATE projects SET created_at = ?1, updated_at = ?1",
+        "UPDATE projects SET created_at = ?1, updated_at = ?2",
     ))
+    .bind(tied())
     .bind(tied())
     .execute(&app.db)
     .await

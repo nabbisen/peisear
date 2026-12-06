@@ -36,8 +36,12 @@
 //! User input may contain `%` / `_` / `\` — the LIKE pattern
 //! meta-characters. Without escaping, a search for "100%"
 //! becomes a wildcard pattern matching "100" + anything, not
-//! the literal string. We use `ESCAPE '\'` and prefix each
-//! meta-character with `\` in [`escape_like_meta`].
+//! the literal string. We declare backslash the escape character
+//! (`crate::dialect::like_escape` — spelled `ESCAPE '\'` on SQLite
+//! and PostgreSQL, `ESCAPE '\\'` on MariaDB, `MDB-005` Finding B:
+//! the same single character, two backends' worth of string-literal
+//! syntax) and prefix each meta-character with `\` in
+//! [`escape_like_meta`].
 //!
 //! sqlx's `bind()` already prevents SQL injection — this is a
 //! **search-correctness** concern, not a security one.
@@ -88,11 +92,11 @@ pub async fn projects_by_name(
     let pattern = format!("%{}%", escape_like_meta(q));
     let limit = limit.min(MAX_LIMIT);
 
-    let rows: Vec<(String, String)> = sqlx::query_as(&crate::dialect::sql(
+    let query = format!(
         r#"
         SELECT p.id, p.name
         FROM projects p
-        WHERE p.name LIKE ? ESCAPE '\'
+        WHERE p.name LIKE ? {}
           AND (
             (p.team_id IS NULL AND p.owner_id = ?)
             OR EXISTS (
@@ -103,13 +107,15 @@ pub async fn projects_by_name(
         ORDER BY p.updated_at DESC, p.rowid DESC
         LIMIT ?
         "#,
-    ))
-    .bind(&pattern)
-    .bind(user_id)
-    .bind(user_id)
-    .bind(limit)
-    .fetch_all(pool)
-    .await?;
+        crate::dialect::like_escape()
+    );
+    let rows: Vec<(String, String)> = sqlx::query_as(&crate::dialect::sql(&query))
+        .bind(&pattern)
+        .bind(user_id)
+        .bind(user_id)
+        .bind(limit)
+        .fetch_all(pool)
+        .await?;
 
     Ok(rows
         .into_iter()
@@ -145,15 +151,14 @@ pub async fn open_issues_by_title(
     let pattern = format!("%{}%", escape_like_meta(q));
     let limit = limit.min(MAX_LIMIT);
 
-    let rows: Vec<(String, String, String, String, Option<String>)> =
-        sqlx::query_as(&crate::dialect::sql(
-            r#"
+    let query = format!(
+        r#"
         SELECT i.id, i.project_id, p.name AS project_name, i.title,
                parent.title AS parent_title
         FROM issues i
         JOIN projects p ON p.id = i.project_id
         LEFT JOIN issues parent ON parent.id = i.parent_issue_id
-        WHERE i.title LIKE ? ESCAPE '\'
+        WHERE i.title LIKE ? {}
           AND i.status != 'done'
           AND (
             (p.team_id IS NULL AND p.owner_id = ?)
@@ -165,13 +170,16 @@ pub async fn open_issues_by_title(
         ORDER BY i.updated_at DESC, i.rowid DESC
         LIMIT ?
         "#,
-        ))
-        .bind(&pattern)
-        .bind(user_id)
-        .bind(user_id)
-        .bind(limit)
-        .fetch_all(pool)
-        .await?;
+        crate::dialect::like_escape()
+    );
+    let rows: Vec<(String, String, String, String, Option<String>)> =
+        sqlx::query_as(&crate::dialect::sql(&query))
+            .bind(&pattern)
+            .bind(user_id)
+            .bind(user_id)
+            .bind(limit)
+            .fetch_all(pool)
+            .await?;
 
     Ok(rows
         .into_iter()

@@ -746,6 +746,42 @@ pub(crate) fn for_update() -> &'static str {
     " FOR UPDATE"
 }
 
+/// `search.rs`'s `LIKE ... ESCAPE` clause (`MDB-005` Finding B):
+/// [`search::escape_like_meta`](crate::search) prefixes each LIKE
+/// meta-character, backslash included, with a literal backslash, so
+/// the clause must declare backslash as the escape character. SQLite
+/// and PostgreSQL read a string literal's own backslash as itself —
+/// `'\'` already names one backslash. MariaDB's default `sql_mode`
+/// does not: inside a string literal `\` is itself an escape
+/// introducer, so `'\'` never finds its closing quote and the rest of
+/// the statement parses as SQL (`1064`). `'\\'` is MariaDB's own
+/// escaped-backslash spelling of the same single character, so this
+/// changes only the clause's spelling, not what either side of the
+/// comparison matches — `escape_like_meta` is untouched and identical
+/// across all three backends.
+#[cfg(feature = "sqlite")]
+pub(crate) fn like_escape() -> &'static str {
+    r"ESCAPE '\'"
+}
+
+/// PostgreSQL's own body of [`like_escape`] (above): identical to
+/// SQLite's, since PostgreSQL's string literal syntax reads a lone
+/// `\` the same way.
+#[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+pub(crate) fn like_escape() -> &'static str {
+    r"ESCAPE '\'"
+}
+
+/// MariaDB's own body of [`like_escape`] (above): the doubled
+/// backslash its string-literal parser decodes to one.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub(crate) fn like_escape() -> &'static str {
+    r"ESCAPE '\\'"
+}
+
 /// `CON-005` Group B: lock every row of `table` sharing `key`'s value
 /// in `column`, before any of them is read — for an aggregate
 /// predicate over sibling rows that **all already exist** (a team's
