@@ -143,6 +143,90 @@ async fn translate_trigger_error_maps_a_real_self_parent_violation() {
     assert_eq!(key, peisear_i18n::MessageKey::IssueCannotBeOwnParentMessage);
 }
 
+/// `MDB-006` `§2` item 3: the control `RFC 028` `§2.4` lacked, on the
+/// backend where it was never missing. SQLite's own `UPDATE OF
+/// <col_list>` restricts on column *identity*, not position in the
+/// `SET` list -- `title` assigned before `parent_issue_id` must not
+/// change that. Measured here rather than assumed: a failure on this
+/// backend would mean SQLite's own semantics are not what `0015`'s own
+/// porting notes believe them to be.
+#[tokio::test]
+async fn self_parent_is_refused_even_when_it_is_not_the_first_assignment() {
+    let pool = migrated_pool().await;
+    sqlx::query(
+        "INSERT INTO users (id, email, password_hash, display_name) \
+         VALUES ('u', 'u@example.test', 'x', 'U')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO projects (id, owner_id, name) VALUES ('p', 'u', 'P')")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO issues (id, project_id, author_id, title, status) \
+         VALUES ('i-not-first', 'p', 'u', 'T', 'open')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let err = sqlx::query(
+        "UPDATE issues SET title = 'z', parent_issue_id = 'i-not-first' WHERE id = 'i-not-first'",
+    )
+    .execute(&pool)
+    .await
+    .expect_err("self-parent must be rejected even with title assigned first");
+    let translated = translate_trigger_error(err);
+    let StorageError::Validation(key) = translated else {
+        panic!("expected StorageError::Validation, got {translated:?}");
+    };
+    assert_eq!(key, peisear_i18n::MessageKey::IssueCannotBeOwnParentMessage);
+}
+
+/// `MDB-006` `§2` item 3, the second of the two triggers the handoff
+/// names. Same reasoning as the test above, against
+/// `issues_planned_range_check_update`.
+#[tokio::test]
+async fn planned_range_is_refused_even_when_it_is_not_the_first_assignment() {
+    let pool = migrated_pool().await;
+    sqlx::query(
+        "INSERT INTO users (id, email, password_hash, display_name) \
+         VALUES ('u', 'u@example.test', 'x', 'U')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO projects (id, owner_id, name) VALUES ('p', 'u', 'P')")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO issues (id, project_id, author_id, title, status) \
+         VALUES ('i-dates-not-first', 'p', 'u', 'T', 'open')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let err = sqlx::query(
+        "UPDATE issues SET title = 'z', planned_start_at = '2026-01-02', \
+         planned_end_at = '2026-01-01' WHERE id = 'i-dates-not-first'",
+    )
+    .execute(&pool)
+    .await
+    .expect_err("end before start must be rejected even with title assigned first");
+    let translated = translate_trigger_error(err);
+    let StorageError::Validation(key) = translated else {
+        panic!("expected StorageError::Validation, got {translated:?}");
+    };
+    assert_eq!(
+        key,
+        peisear_i18n::MessageKey::IssuePlannedEndBeforeStartMessage
+    );
+}
+
 /// Every trigger `sqlite_master` records, as `(name, sql)` pairs --
 /// the general form `DIA-001` §13 asks for, covering however many
 /// triggers exist rather than a hard-coded list of four. Includes

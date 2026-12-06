@@ -270,6 +270,53 @@ async fn two_writes_in_one_mariadb_transaction_still_advance_the_lock_token() {
     );
 }
 
+/// `MDB-006` `§2` item 3: the control `RFC 028` `§2.4` lacked, and the
+/// defect `MDB-004`'s own Finding F found by accident. Before `0025`,
+/// MariaDB's `BEFORE UPDATE OF <col_list>` fired only when one of the
+/// named columns was the *first* assignment in the `SET` list --
+/// `title` assigned before `parent_issue_id` made this trigger silent,
+/// measured directly against a real server. `0025` drops the `OF`
+/// clause; this is the regression test that keeps it dropped.
+#[tokio::test]
+async fn self_parent_is_refused_even_when_it_is_not_the_first_assignment() {
+    let pool = migrated_pool().await;
+    seed_one_issue(&pool, "i-not-first").await;
+
+    let err = sqlx::query(
+        "UPDATE issues SET title = 'z', parent_issue_id = 'i-not-first' WHERE id = 'i-not-first'",
+    )
+    .execute(&pool)
+    .await
+    .expect_err("self-parent must be rejected even with title assigned first");
+    assert_eq!(
+        validation_key(translate_trigger_error(err)),
+        peisear_i18n::MessageKey::IssueCannotBeOwnParentMessage
+    );
+}
+
+/// `MDB-006` `§2` item 3, the second of the two triggers the handoff
+/// names -- `issues_planned_range_check_update`, the one `MDB-004`'s
+/// own Finding F actually found (`issues::update_guarded` always
+/// writes the planned pair last among eight columns, so this exact
+/// shape is what production always does).
+#[tokio::test]
+async fn planned_range_is_refused_even_when_it_is_not_the_first_assignment() {
+    let pool = migrated_pool().await;
+    seed_one_issue(&pool, "i-dates-not-first").await;
+
+    let err = sqlx::query(
+        "UPDATE issues SET title = 'z', planned_start_at = '2026-01-02', \
+         planned_end_at = '2026-01-01' WHERE id = 'i-dates-not-first'",
+    )
+    .execute(&pool)
+    .await
+    .expect_err("end before start must be rejected even with title assigned first");
+    assert_eq!(
+        validation_key(translate_trigger_error(err)),
+        peisear_i18n::MessageKey::IssuePlannedEndBeforeStartMessage
+    );
+}
+
 /// `TRIGGER_ERROR_CODES_MARIADB`'s own `MessageKey`s, in order, equal
 /// the one shared list every backend's own table is checked against.
 /// No database needed -- plain data, same as the other two backends'

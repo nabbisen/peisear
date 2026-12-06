@@ -234,6 +234,50 @@ async fn translate_trigger_error_maps_all_four_remaining_validations() {
     );
 }
 
+/// `MDB-006` `§2` item 3: the control `RFC 028` `§2.4` lacked, on the
+/// backend where it was never missing. PostgreSQL's own `BEFORE
+/// UPDATE OF <col_list>` restricts on column *identity*, not position
+/// in the `SET` list -- `title` assigned before `parent_issue_id`
+/// must not change that. Measured here rather than assumed, the same
+/// reasoning `dialect::tests`'s own SQLite sibling gives.
+#[tokio::test]
+async fn self_parent_is_refused_even_when_it_is_not_the_first_assignment() {
+    let pool = migrated_pool().await;
+    seed_one_issue(&pool, "i-not-first").await;
+
+    let err = sqlx::query(
+        "UPDATE issues SET title = 'z', parent_issue_id = 'i-not-first' WHERE id = 'i-not-first'",
+    )
+    .execute(&pool)
+    .await
+    .expect_err("self-parent must be rejected even with title assigned first");
+    assert_eq!(
+        validation_key(translate_trigger_error(err)),
+        peisear_i18n::MessageKey::IssueCannotBeOwnParentMessage
+    );
+}
+
+/// `MDB-006` `§2` item 3, the second of the two triggers the handoff
+/// names. Same reasoning as the test above, against
+/// `fn_issues_planned_range_check`'s `_update` trigger.
+#[tokio::test]
+async fn planned_range_is_refused_even_when_it_is_not_the_first_assignment() {
+    let pool = migrated_pool().await;
+    seed_one_issue(&pool, "i-dates-not-first").await;
+
+    let err = sqlx::query(
+        "UPDATE issues SET title = 'z', planned_start_at = '2026-01-02', \
+         planned_end_at = '2026-01-01' WHERE id = 'i-dates-not-first'",
+    )
+    .execute(&pool)
+    .await
+    .expect_err("end before start must be rejected even with title assigned first");
+    assert_eq!(
+        validation_key(translate_trigger_error(err)),
+        peisear_i18n::MessageKey::IssuePlannedEndBeforeStartMessage
+    );
+}
+
 /// `0021`'s own doc comment, demonstrated rather than assumed:
 /// `clock_timestamp()` advances between two statements in the same
 /// transaction, where `CURRENT_TIMESTAMP`/`NOW()` would not --

@@ -44,8 +44,16 @@ const POSTGRES_ONLY: &[&str] = &["0023_rowid_surrogate_for_ordering.sql"];
 /// adds the same `rowid` surrogate (`BIGINT AUTO_INCREMENT UNIQUE`,
 /// MariaDB's own spelling of the same mechanism PostgreSQL's
 /// `GENERATED ALWAYS AS IDENTITY` provides there) to the same nine
-/// tables, standing in for SQLite's own implicit `rowid`.
-const MARIADB_ONLY: &[&str] = &["0023_rowid_surrogate_for_ordering.sql"];
+/// tables, standing in for SQLite's own implicit `rowid`. `0025`
+/// (`MDB-006`) recreates two triggers without their `BEFORE UPDATE OF
+/// <col_list>` clause -- a defect in how *this engine alone* honours
+/// that clause (measured: it fires only when a named column is the
+/// first `SET`-list assignment), not a semantic gap SQLite or
+/// PostgreSQL ever had to port.
+const MARIADB_ONLY: &[&str] = &[
+    "0023_rowid_surrogate_for_ordering.sql",
+    "0025_update_of_fires_only_when_first.sql",
+];
 
 /// Every `.sql` filename directly under `dir`, sorted. Not
 /// recursive — this crate's migration directories are flat.

@@ -1459,6 +1459,17 @@ jobs:
   # in `basis_route`'s own staleness test, unrelated to anything this
   # job's own findings explain, not yet root-caused. None of these are
   # `MDB-004`'s to fix; see that unit's own review request.
+  #
+  # `MDB-006` recreated both affected triggers in a new migration
+  # (`migrations-mariadb/0025`), `BEFORE UPDATE ON issues`, no `OF`
+  # clause -- the same unconditional shape `0021`'s seven
+  # `*_updated_at` triggers already use. **Measured 2026-12-06,
+  # re-run against a real `mariadb:11`**: `calendar` is green;
+  # 23 of 35 now pass. The remaining 12 are exactly `MDB-005`'s own
+  # `ON CONFLICT`/`LIKE` findings plus the two reused-placeholder
+  # sites and `sprint_record` already named above -- no new causes.
+  # `basis_route`'s own intermittent staleness failure did not recur
+  # in this run; still not root-caused, still not evidence either way.
   test-mariadb-connection:
     name: peisear-storage (mariadb feature, real server)
     runs-on: ubuntu-latest
