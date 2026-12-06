@@ -150,12 +150,31 @@ reasoning about documentation; each line is an observed result.**
    text, `db.is_unique_violation()` → `false`. **So `PE001`–`PE005` can be
    reused verbatim and MariaDB behaves like PostgreSQL here, not like
    SQLite** — `DIA-001`'s bracket is not needed for a third backend.
-4. **`BEFORE UPDATE OF <column>` is supported and honoured.** Verified with a
+4. **`BEFORE UPDATE OF <column>` is supported and honoured.** **This conclusion is wrong — see the correction below.** Verified with a
    control rather than assumed: a trigger declared
    `BEFORE UPDATE OF parent_issue_id` **did not fire** when `project_id` was
    updated (and `ROW_COUNT()` confirmed **1** row really changed), and **did**
    fire when `parent_issue_id` was updated. So
    `prevent_sub_issue_nesting_update`'s column restriction ports as written.
+
+   > **Correction, 2026-12-06, after acceptance — `MDB-004` found this
+   > false in production.** Both observations above are single-column
+   > `UPDATE`s, and **both are exactly what a broken implementation
+   > produces**. Measured against `mariadb:11.8.10` on a schema built by
+   > this project's own migrator: **MariaDB honours
+   > `BEFORE UPDATE OF <col_list>` only when one of the named columns is
+   > the *first assignment* in the `SET` list.** `SET project_id = ?`
+   > does not fire because its first assignment is not in the list;
+   > `SET parent_issue_id = ?` fires because its first assignment is.
+   > `SET title = ?, parent_issue_id = ?` **does not fire** — and
+   > `issues::update_guarded`'s eight-column `SET`, with the two planned
+   > columns last, does not fire either, so `0022`'s
+   > `issues_planned_range_check_update` has never run in production on
+   > this backend. The control this section is proud of needed a third
+   > case: a multi-column `UPDATE` with the guarded column not first,
+   > which is the only shape production writes. **A control that cannot
+   > fail is not a control**, and the architect accepted this one.
+   > `MDB-006` recreates both triggers without the clause.
 5. **`BEFORE INSERT OR UPDATE` in one trigger is a syntax error** (`ERROR
    1064`) — one trigger per event, which is already the shape of both existing
    sets.
@@ -195,6 +214,14 @@ of `issues` — a behaviour difference in a validation rule, which is the worst
 place to carry one. MySQL 8 also lacks `RETURNING` entirely. **And nothing was
 verified against MySQL**: claiming support for an engine this project has not
 run would repeat `§1.1`'s error with a larger blast radius.
+
+> **Correction, 2026-12-06.** The first of these two reasons is
+> inverted. The `IF NEW.col <=> OLD.col` guard this paragraph rejects as
+> *"a behaviour difference in a validation rule, which is the worst place
+> to carry one"* is the **correct, order-independent** implementation;
+> the `OF` clause preferred over it is the one that silently fails
+> (`§2.4`'s correction). MySQL's exclusion stands on the other two legs —
+> no `RETURNING`, and nothing verified against it — but not on this one.
 
 **What would earn MySQL**: someone who needs peisear and cannot run MariaDB,
 plus its own conformance leg. It is a separate RFC, not a footnote to this one.

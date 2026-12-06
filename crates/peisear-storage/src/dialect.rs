@@ -446,10 +446,12 @@ pub fn sql(text: &str) -> std::borrow::Cow<'_, str> {
 ///
 /// **Also rewrites `TEXT` -> `CHAR`, the same class of fix** (`MDB-004`):
 /// MariaDB's `CAST` has no `TEXT` target either. Unlike `BIGINT` ->
-/// `SIGNED`, this rule has **no production call site at all** —
-/// `AS TEXT` appears 0 times under `crates/*/src`; every site it
-/// rewrites today is a test-only helper reading a column back
-/// generically for an assertion. It is kept here rather than
+/// `SIGNED`, this rule has **no production call site at all**: every
+/// site it rewrites is a test-only helper reading a column back
+/// generically for an assertion. (The earlier wording here gave a live
+/// `grep` count of `AS TEXT` under `crates/*/src`, which this very
+/// sentence then falsified by containing the string. `MDB-004` review
+/// Finding 4; same class as `SUP-006`'s own Finding 1.) It is kept here rather than
 /// inlined into those two test files for the same reason `BIGINT` ->
 /// `SIGNED` is: one mechanical pass over this backend's own text,
 /// not a second mechanism beside it (`RFC 022`).

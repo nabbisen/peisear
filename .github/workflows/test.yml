@@ -1445,13 +1445,17 @@ jobs:
   # carrying the identical reused-placeholder gap `basis_route.rs` had
   # (`ordering.rs`, `sprint_record.rs` -- named, not fixed, same
   # reasoning as this unit's own three), a MariaDB-only defect this
-  # unit could not have been the one to close: `issues_planned_range_
-  # check_update`'s trigger does not fire when its `UPDATE` touches a
-  # third column besides the two the trigger names, inside a
-  # transaction a prior `SELECT ... FOR UPDATE` already holds -- the
-  # exact shape `issues::update_guarded` always writes, so the
-  # calendar validation this trigger exists for does not run in
-  # production on this backend either -- and one intermittent failure
+  # unit could not have been the one to close: MariaDB honours
+  # `BEFORE UPDATE OF <col_list>` only when one of the named columns is
+  # the **first assignment** in the `SET` list. `issues::update_guarded`
+  # writes eight columns with the two planned ones last, so
+  # `0022`'s `issues_planned_range_check_update` has never fired in
+  # production on this backend and the calendar range validation it
+  # exists for does not run there. Measured 2026-12-06 against
+  # `mariadb:11.8.10`; neither the transaction nor the
+  # `SELECT ... FOR UPDATE` lead read is involved, and
+  # `RFC 028` `§2.4`'s own control could not have detected it.
+  # `MDB-006` closes it -- and one intermittent failure
   # in `basis_route`'s own staleness test, unrelated to anything this
   # job's own findings explain, not yet root-caused. None of these are
   # `MDB-004`'s to fix; see that unit's own review request.
