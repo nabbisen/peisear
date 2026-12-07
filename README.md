@@ -83,8 +83,8 @@ peisear
 
 Then register an account, create a project, and drag cards across the
 board. [Install](https://github.com/nabbisen/peisear/blob/main/docs/getting-started/install.md)
-covers all three paths in full, including PostgreSQL; the rest of the
-guide is in [`docs/getting-started/`](https://github.com/nabbisen/peisear/blob/main/docs/getting-started/README.md).
+covers all three paths in full, including PostgreSQL and MariaDB; the
+rest of the guide is in [`docs/getting-started/`](https://github.com/nabbisen/peisear/blob/main/docs/getting-started/README.md).
 
 ## Build from source
 
@@ -152,7 +152,13 @@ Two more, about the shape of the code rather than the product:
 > bare `cargo install peisear` still build SQLite only; see
 > [ROADMAP.md](https://github.com/nabbisen/peisear/blob/main/ROADMAP.md#postgresql-backend)
 > for what shipped, what didn't, and what it actually required, which
-> was more than the crate split alone suggested.
+> was more than the crate split alone suggested. A MariaDB backend is
+> the same shape, selectable the same way (`--features mariadb`) and
+> proven against a real server in CI; see
+> [install.md](https://github.com/nabbisen/peisear/blob/main/docs/getting-started/install.md#running-against-mariadb-instead)
+> for how to run it. The same archives, image and bare `cargo install`
+> above build SQLite only for this backend too — nothing here changes
+> that.
 
 ---
 

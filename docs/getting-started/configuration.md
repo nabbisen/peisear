@@ -76,6 +76,23 @@ first run" above does not apply there. Proven against `postgres:17`,
 one version, which is what this project's own CI actually runs
 against.
 
+**On a `--features mariadb` build** ([Install](install.md)'s own
+"Running against MariaDB instead"), `DATABASE_URL` takes MariaDB's
+own form instead of the default above —
+`mysql://user:password@host:3306/dbname`, the scheme `sqlx`'s
+MariaDB support accepts. Same reasoning as the PostgreSQL build
+above: a different build, not a third default the table above could
+name, and `JWT_SECRET` must be set explicitly for the same reason —
+no filesystem path beside a connection string to persist a generated
+one. There is no fourth, MariaDB-specific environment variable
+anywhere in this project (checked directly: every `env::var` call
+site in `crates/peisear/src/main.rs`, `crates/peisear-web/src/
+config.rs` and `crates/peisear-notify/src/config.rs` reads one of the
+names already in this page's tables, on every backend alike) — the
+`mysql://` scheme is the only thing this backend adds to the
+reference above. Proven against `mariadb:11`, one version, which is
+what this project's own CI actually runs against.
+
 ## Email (SMTP)
 
 **Optional.** peisear always has an in-app notification channel;

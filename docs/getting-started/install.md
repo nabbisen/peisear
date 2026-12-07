@@ -76,10 +76,11 @@ Whichever of Options A–C you took on the default, SQLite path, the
 server starts with no configuration required — `JWT_SECRET` is
 generated on first run and persisted beside the database (see
 [Configuration](configuration.md) if you want to set one yourself, or
-need to point at a different database). On the PostgreSQL path below,
-you set `DATABASE_URL` and `JWT_SECRET` yourself before you get here,
-so this is where that explicit start lands you too. Either way,
-register an account, and you land on an empty project list:
+need to point at a different database). On the PostgreSQL or MariaDB
+paths below, you set `DATABASE_URL` and `JWT_SECRET` yourself before
+you get here, so this is where that explicit start lands you too.
+Either way, register an account, and you land on an empty project
+list:
 
 ![The empty projects page right after registering: "No projects yet," with a "Create your first project" button](../src/assets/screenshots/projects_empty.png)
 
@@ -135,6 +136,47 @@ would reach for this at all.
 project's own CI and this claim are both measured against — a range
 of one, stated as what was actually run rather than a guess at what
 the PostgreSQL ecosystem supports more broadly.
+
+## Running against MariaDB instead
+
+A third backend, same shape as PostgreSQL above: start fresh with it,
+not something you convert an existing SQLite or PostgreSQL
+installation to.
+
+**Only Option C reaches it, the same way as PostgreSQL.** The five
+archives in Option A and the container image in Option B are built
+against SQLite only. MariaDB is a real, proven backend —
+`peisear-storage`'s own suite and all 35 `peisear-web` integration
+binaries run against a real server in CI, unfiltered — reached by
+building from source with the feature named instead of the default:
+
+```bash
+cargo install peisear --no-default-features --features mariadb
+DATABASE_URL=mysql://user:password@host:3306/dbname JWT_SECRET=$(openssl rand -base64 48) peisear
+#   → http://localhost:3000
+```
+
+**`--no-default-features` is not optional here either**, for the same
+reason PostgreSQL's own paragraph above gives: `sqlite`, `postgres`
+and `mariadb` are alternatives, not additions, and a build asking for
+more than one is refused at compile time rather than produced in a
+quietly wrong shape. The command above produces a binary that links
+MariaDB's driver alone.
+
+**No wizard on this path either**, for the same reason PostgreSQL's
+own paragraph gives above: the first-run wizard only ever writes a
+SQLite `.env`, and this backend has no filesystem path to persist a
+generated signing key beside, so `DATABASE_URL` and `JWT_SECRET` are
+both set explicitly before the first start. `DATABASE_URL` takes
+MariaDB's own form, the `mysql://` scheme — `sqlx`'s MariaDB support
+lives in its MySQL driver, which is also the scheme a real MariaDB
+server's own client tools accept.
+
+**Proven against `mariadb:11`.** That is the one version this
+project's own CI and this claim are both measured against — a range
+of one, the same reasoning as PostgreSQL's own paragraph above, not a
+guess at what the broader MariaDB (or MySQL) ecosystem supports.
+MySQL itself is not claimed: this project has run nothing against it.
 
 ## Next
 

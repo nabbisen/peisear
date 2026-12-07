@@ -4880,6 +4880,25 @@ release, as `NFR-CMP-004`'s own range above, and missed by the same four
 cuts. A sentence that says *“measured with `ls`, not carried forward”*
 is a claim about the cut that wrote it, not a property the number keeps.
 
+*Amended `MDB-002` (`0.77.0`).* `install.md` now documents a MariaDB
+path — half of the trigger named above (*“the day a documented install
+path reaches MariaDB”*) is now true. **Still no sibling entry opens
+here.** `MDB-002`'s own handoff states directly that no operations
+page is written in this unit, and the other half of the trigger —
+`docs/operations/backup.md` gaining the section a `Persistent state on
+the MariaDB backend` entry would govern — is that page. So this
+amendment reports the state rather than resolving it: condition 1 of
+`RFC 021` `§3` is now met for MariaDB, and the backup-page half of
+`NFR-CMP-007`'s own precedent has not been pulled, by this unit's own
+explicit choice, not an oversight. **This diverges from PostgreSQL's
+own history**, where `SUP-003` documenting an install path and
+`NFR-CMP-007` opening were the same event — named here rather than
+silently reconciled one way or the other, since deciding whether
+MariaDB's case should follow that precedent or not is not this unit's
+call. No `NFR-CMP-0XX` ID is invented; per the register's own rule and
+this unit's handoff alike, that is a later decision's to make, once an
+operations page exists to govern.
+
 ---
 
 ## 7. External interface requirements
