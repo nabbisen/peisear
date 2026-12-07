@@ -4,13 +4,19 @@
 conditions 1, 2 and 4, and
 [`RFC 028`](../../accepted/028-a-third-database-and-the-truth-about-the-second.md)
 `§7`, which recommends the install path and the documentation as this release.
-**Series**: [075](README.md). **Starts after `SUP-006` is green.**
+**Series**: [075](README.md). **Open — the last unit of `0.77.0`.**
+*Unblocked 2026-12-07: condition 3 is met. The derived population is*
+***35 of 35*** *on a real `mariadb:11` (run `47719085555`, 52 of 52 jobs),*
+*after ten pre-existing production defects were found and fixed by*
+*`MDB-003` through `MDB-007`.*
 
 ## §1 — the state you are changing
 
-MariaDB's storage layer shipped at `0.75.0`: 24 migrations in
-`migrations-mariadb/`, a third `dialect.rs` implementation, a real-server CI
-job. Measured 2026-12-05:
+MariaDB's storage layer shipped at `0.75.0`: **25** migrations in
+`migrations-mariadb/` (24 at `0.75.0`, plus `0025` from `MDB-006`), a third
+`dialect.rs` implementation, and a real-server CI job that now runs the full
+derived population. **Re-measured 2026-12-07** — every figure below is
+unchanged from 2026-12-05, and the last row must stay that way:
 
 | | `mariadb` mentions |
 |---|---|
@@ -29,7 +35,9 @@ four conditions hold, one may be written; that is a separate decision.
 
 ## §2 — what to do
 
-Meet conditions 1, 2 and 4. Condition 3 is `SUP-006`'s.
+Meet conditions 1, 2 and 4. **Condition 3 is done** — `SUP-006` derived the
+population and `MDB-003`–`MDB-007` made it pass, 35 of 35. You are writing
+the sentence the other three conditions earn, and it is now true.
 
 1. **Condition 1 — reachable.** `install.md` gains a MariaDB path such that
    *"a reader who has read nothing can get from `install.md` to a running
