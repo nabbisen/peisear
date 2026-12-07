@@ -44,7 +44,7 @@ because the reader meets it already believing they are running the thing.
 | [`MDB-007`](MDB-007-the-conflict-answered-as-a-server-error.md) | MariaDB answers a losing concurrent write a `500` instead of the conflict `CON-005` guarantees — error `1020` is translated nowhere | **Accepted 2026-12-07.** 35 of 35. Found the defect was not confined to the locking read, against this handoff's own framing. |
 | [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Accepted 2026-12-07.** Conditions 1, 2 and 4 met; `--features mariadb` verified published since `0.75.0`. |
 | [`MDB-008`](MDB-008-the-basis-that-is-not-the-oldest.md) | A MariaDB defect five units called a flake: the staleness basis names the wrong issue about one request in five | **Accepted 2026-12-07** (`1be5c74`). Root cause confirmed independently; the fix is deterministic, not merely green. |
-| [`MDB-009`](MDB-009-the-trigger-this-release-fired.md) | `backup.md` and the register owe MariaDB the section and entry `NFR-CMP-004`'s own trigger names, which `MDB-002` fired | **Written, waiting on the owner** — a scope question, not a dependency. |
+| [`MDB-009`](MDB-009-the-trigger-this-release-fired.md) | `backup.md` and the register owe MariaDB the section and entry `NFR-CMP-004`'s own trigger names, which `MDB-002` fired — **and a CI step that proves that section's own commands against a real server**, which is item 5 and the reason the unit was re-scoped | **Authorized 2026-12-07 and it is next — the only unit standing between this leg and a cut.** Read `§2` item 5 before `§2` item 1: it is new, it is the largest part of the unit, and it is not prose. |
 
 **`main` is green, and as of `MDB-008` green by construction rather than by
 luck.** Run `47755030893` (`1be5c74`): **52 of 52 jobs `success`, `attempt=1`**,
@@ -81,6 +81,18 @@ It was never a flake. Bare `NOW()` truncates to the whole second and
 `ORDER BY` let scan order name the basis. `MDB-008` closed it, and the lesson
 is the one `ensure_distinct_timestamp`'s own doc comment now carries: a
 disclosure repeated by five units is not a measurement.
+
+**`MDB-009` is the one unit left, and it grew before it was authorized.**
+As first written it asked for a `backup.md` MariaDB section and the
+`NFR-CMP-008` register entry. That is the same pair PostgreSQL's own round
+produced — and `test.yml` then gained a step named *"backup.md's own
+PostgreSQL commands, proved against a real server"* (`CON-004`, `RFC 018`
+P4), because prose nothing runs is not a procedure an operator can rely on.
+`docs_scan` names `backup` **0** times, so nothing else would check it. So
+the unit now carries the MariaDB equivalent of that step, and **plant it red
+before trusting it**: break one documented command, watch the step fail,
+restore it. A step that cannot fail is not a check.
+
 
 **The order is a constraint, not a preference.** `MDB-002` writes the sentence
 that says MariaDB can be run. That sentence is false until condition 3 is
