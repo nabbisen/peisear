@@ -1631,6 +1631,53 @@ jobs:
             exit 1
           fi
           echo "all ${#targets[@]} peisear-web integration targets passed under mariadb"
+      # `MDB-009` (`NFR-CMP-008`, modeled on `CON-004`/`RFC 018` P4):
+      # `docs/operations/backup.md`'s new MariaDB section documents a
+      # mariadb-dump/mariadb round trip -- an untested command in an
+      # operations document is the same defect class CON-004 found for
+      # PostgreSQL. Proves the exact commands that document names, not
+      # a paraphrase, against this job's own service container. A
+      # scratch database of its own (`backup_doc_check`), not
+      # `peisear_ci` -- unrelated to this crate's own schema.
+      #
+      # **Proven against a real server** -- client and `mariadb:11`
+      # server in two separate throwaway containers on `--network=host`
+      # (CI's own topology: runner and service container, not one
+      # process), using an isolated `--storage-driver=vfs` store to
+      # route around this host's unrelated overlay/tun breakage (series
+      # README's own working rule 9, no `sudo`). Green as drafted;
+      # planted red by deleting the restore line -- `ERROR 1146 ...
+      # 'peisear_restored.t' doesn't exist`, exit 1 -- then restored.
+      - name: Install a mariadb-dump/mariadb client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mariadb-client
+      - name: backup.md's own MariaDB commands, proved against a real server
+        # `-h 127.0.0.1`, not `-h localhost`: every command here also
+        # passes `-P`, and under `-P` the mysql/mariadb client family
+        # does use TCP for `localhost` too -- but `localhost` resolves
+        # to the IPv6 loopback (`::1`) first, so the connection would
+        # depend on the server's grants covering `::1` rather than
+        # `127.0.0.1`. Measured: `mariadb -h localhost -P ...` without
+        # `-P` hits the Unix socket and fails outright, as expected --
+        # but with `-P` it connects and arrives as `root@::1`, not
+        # `root@127.0.0.1`. `127.0.0.1` removes the dependency on the
+        # IPv6 grant entirely. `MYSQL_PWD` rather than `-p<password>`,
+        # same reasoning as the postgres job's own `PGPASSWORD`: keeps
+        # the secret out of the process list `-p` would otherwise put
+        # it in.
+        run: |
+          set -euo pipefail
+          export MYSQL_PWD=mariadb
+          mariadb -h 127.0.0.1 -P 3306 -u root -e "DROP DATABASE IF EXISTS backup_doc_check; CREATE DATABASE backup_doc_check;"
+          mariadb -h 127.0.0.1 -P 3306 -u root backup_doc_check -e "CREATE TABLE t (id INT); INSERT INTO t VALUES (42);"
+          mariadb-dump -h 127.0.0.1 -P 3306 -u root backup_doc_check > "peisear-$(date +%F).sql"
+          mariadb -h 127.0.0.1 -P 3306 -u root -e "DROP DATABASE IF EXISTS peisear_restored; CREATE DATABASE peisear_restored;"
+          mariadb -h 127.0.0.1 -P 3306 -u root peisear_restored < "peisear-$(date +%F).sql"
+          result=$(mariadb -h 127.0.0.1 -P 3306 -u root -N -e "SELECT id FROM t" peisear_restored)
+          echo "restored row: $result"
+          [ "$result" = "42" ] || { echo "::error::restored row did not read back 42"; exit 1; }
 
   build:
     name: cargo build (release-lite)

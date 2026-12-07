@@ -4712,6 +4712,61 @@ reader can read, and `§10.36`'s standing question applies — if
 `backup.md` lost them, no gate in this project would notice. Named here
 so the absence of a check is a known bound and not an assumption.
 
+**NFR-CMP-008 — Persistent state on the MariaDB backend**
+On the MariaDB backend, peisear MUST NOT require, configure or
+coordinate any backup mechanism for a server it did not start and does
+not own. `docs/operations/backup.md` MUST state that the operator's own
+means — `mariadb-dump`/`mariadb`, binary-log-based point-in-time
+recovery, or a managed provider's own snapshot mechanism — are the
+backup path, and MUST state that the backup unit is the database
+alone: no signing-key file is generated beside a MariaDB connection
+string, so the directory-shaped unit `NFR-CMP-003`'s own 0.53.0
+amendment introduced does not apply here.
+*Source*: `NFR-CMP-004`'s own `§6.5` amendment (`REL-0.75.0`) set this
+entry's trigger, in the same words as `NFR-CMP-003`'s own 0.56.0
+trigger for `NFR-CMP-007` — *"the day a documented install path
+reaches MariaDB"*. `MDB-002` fired it on 2026-12-07; decided and opened by the
+owner's 2026-12-07 re-authorization of the `0.77.0` ROADMAP row (not a
+cut — `0.77.0` has not been cut), in the sibling-entry shape
+`NFR-CMP-007` itself set as precedent. *Status*: Implemented.
+*Priority*: P2.
+*Added (0.77.0)* — **on the trigger `NFR-CMP-004` set for itself,
+honoured rather than left standing.** `MDB-002`'s own amendment to
+`NFR-CMP-004` (above) reported the trigger half-fired — a documented
+install path, no sibling entry — by that unit's own explicit choice,
+naming the question as the owner's to decide rather than resolving it
+unilaterally. `MDB-009` is that decision: follow `NFR-CMP-007`'s own
+precedent rather than diverge from it, on exactly its terms.
+**Why a sibling entry and not a clause elsewhere.** `NFR-CMP-007`
+itself already settled this question for the project — one entry per
+backend, each titled for what it governs — at 0.59.0; this entry
+follows that precedent rather than re-deriving it.
+**The signing-key fact was already corrected against the code, by
+`NFR-CMP-007`'s own review.** `config.rs`'s `database_file_path`
+accepts only a `sqlite://` URL — true of `mysql://` the same way it is
+true of `postgres://` — so an unset `JWT_SECRET` on MariaDB does not
+silently skip key generation, it refuses startup by name, the same
+message `NFR-CMP-007`'s entry quotes.
+`docs/getting-started/install.md`'s own MariaDB command sets `JWT_SECRET` inline for the
+same reason its PostgreSQL command does.
+*Evidence*: `docs/operations/backup.md`'s own MariaDB section states
+all three obligations — the operator's own means and peisear
+coordinating nothing for a server it does not own; the three named
+techniques; and *"No generated signing-key file exists on this backend
+to back up"* with the explicit-`JWT_SECRET` consequence. The entry is
+therefore `Implemented` on arrival, the same shape `NFR-CMP-007` itself
+was.
+**Its own bound, stated rather than implied, and narrower than it
+looks.** `test.yml`'s new step (`MDB-009`, modeled on `CON-004`) proves
+the *commands* `backup.md`'s MariaDB section names actually round-trip
+against a real server — it does not prove the *prose* keeps stating
+the three obligations above. That half of the bound is exactly
+`NFR-CMP-007`'s own: **nothing mechanical checks the sentences
+themselves.** If `backup.md` lost them while the commands stayed
+correct, the new step would stay green and nothing in this project
+would notice. Named here so the narrower, still-real bound is not
+mistaken for the wider one the new step might appear to close.
+
 ---
 
 ## 6. Data requirements
@@ -4898,6 +4953,19 @@ MariaDB's case should follow that precedent or not is not this unit's
 call. No `NFR-CMP-0XX` ID is invented; per the register's own rule and
 this unit's handoff alike, that is a later decision's to make, once an
 operations page exists to govern.
+
+*Amended `MDB-009` (`0.77.0`).* The question `MDB-002` named rather
+than resolved is now answered: `NFR-CMP-007 — Persistent state on the
+MariaDB backend` opens as `NFR-CMP-008` — not an invented ID, but the
+one `NFR-CMP-007`'s own entry names as the next, per its own
+precedent — and `docs/operations/backup.md` gains the `## MariaDB`
+section that entry's obligations govern. **The trigger this note has
+carried since `REL-0.75.0` has now fired and been honoured in the same
+release**, closing the gap PostgreSQL's own history did not have.
+Nothing about this note's own account of *why* no sibling entry opened
+in `MDB-002`'s own unit changes — that choice was correct when made, and
+remains so; what changes is that the later decision this note always
+said was owed has now been made.
 
 ---
 
@@ -11004,11 +11072,24 @@ it is in progress, not deferred.
 | Performance | 4 | 4 | — | — | — | — |
 | Maintainability | 10 | 9 | 1 | — | — | — |
 | Release | 12 | 10 | 1 | — | — | 1 undefined |
-| Compatibility | 7 | 7 | — | — | — | — |
-| **Non-functional total** | **72** | **63** | **3** | **0** | **2** | **4** |
+| Compatibility | 8 | 8 | — | — | — | — |
+| **Non-functional total** | **73** | **64** | **3** | **0** | **2** | **4** |
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.77.0, one row and the total: Compatibility, on
+`NFR-CMP-008` being added** (`MDB-009`, the owner's decision at this
+release's cut). Re-summed from each entry's own `*Status*` line rather
+than incremented by the delta, per `DEC-028`'s own standing
+instruction: all **eight** `NFR-CMP` entries read `Implemented`, so
+the row is `8 | 8 | — | — | — | —`, and the non-functional total
+re-sums across its nine rows to `64+3+0+2+4 = 73` — the column sums
+being `8+7+9+2+7+4+9+10+8 = 64` Implemented and
+`8+7+12+5+7+4+10+12+8 = 73` in total, against `spec_scan`'s own
+175-entry population assertion, which went red on the addition first,
+the same order `§10.36` has held every time this table has been
+checked.
 
 **Re-derived at 0.73.0, one row and the total: Release, on
 `NFR-REL-012` being added** (the owner's acceptance of `RFC 026`,
