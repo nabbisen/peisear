@@ -129,12 +129,31 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
         feature = "mariadb",
         not(any(feature = "sqlite", feature = "postgres"))
     ))]
+    // `MDB-008`: `TIMESTAMPDIFF(SECOND, …, NOW())` -- this query's own
+    // original body -- is lossy twice over, measured directly against
+    // a real server. First, bare `NOW()` truncates to the current
+    // whole second, discarding up to just under 1s of the instant the
+    // statement actually ran at (confirmed: `NOW()` read `03:08:46`
+    // against `NOW(6)`'s `03:08:46.822550`, the same moment). Second,
+    // `TIMESTAMPDIFF(SECOND, …)` itself truncates its *result* to a
+    // whole second. Compounded, two issues created 1.1s apart -- this
+    // project's own `ensure_distinct_timestamp` gap -- can both
+    // compute to exactly `0`: not merely tied at day granularity (the
+    // comparison below used to floor to), genuinely tied at the value
+    // `IN_FLIGHT_QUERY` itself hands back. `MICROSECOND` against
+    // `NOW(6)` carries the same precision `created_at`'s own
+    // `datetime(6)` column stores, so the two rows this bug's own
+    // fixture creates come back distinct and correctly ordered
+    // regardless of where either truncation would otherwise have
+    // landed -- the same full-precision guarantee SQLite's
+    // `julianday('now')` and PostgreSQL's `now()` already give this
+    // query's other two bodies.
     const IN_FLIGHT_QUERY: &str = r#"
         SELECT
             id,
             assignee_id,
-            CAST(TIMESTAMPDIFF(SECOND, created_at, NOW()) / 86400.0 AS DOUBLE) AS age_days,
-            CAST(TIMESTAMPDIFF(SECOND,
+            CAST(TIMESTAMPDIFF(MICROSECOND, created_at, NOW(6)) / 86400000000.0 AS DOUBLE) AS age_days,
+            CAST(TIMESTAMPDIFF(MICROSECOND,
                 COALESCE(
                     (SELECT MAX(e.occurred_at)
                      FROM issue_events e
@@ -142,8 +161,8 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
                        AND e.event_type = 'status_changed'),
                     updated_at
                 ),
-                NOW()
-            ) / 86400.0 AS DOUBLE) AS staleness_days
+                NOW(6)
+            ) / 86400000000.0 AS DOUBLE) AS staleness_days
         FROM issues
         WHERE project_id = ?
           AND status IN ('open', 'in_progress')
@@ -160,14 +179,26 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
 
     let mut oldest_in_flight_age_days: Option<i64> = None;
     let mut oldest_in_flight_issue_id: Option<String> = None;
+    // The raw (unfloored) age of the current `oldest_in_flight_*`
+    // pick, compared with full precision below rather than against
+    // `.floor()`'d whole days. `IN_FLIGHT_QUERY` has no `ORDER BY`,
+    // so the fix above alone is not enough: two issues less than a
+    // day apart still floor to the same integer day count, and a
+    // comparison on that floored value would make them tie -- a tie
+    // this loop's own iteration order would then break using
+    // whatever order the engine's scan returned, which `IN_FLIGHT_
+    // QUERY`'s missing `ORDER BY` leaves unspecified. Comparing on
+    // the raw value keeps the pick correct, and independent of row
+    // order, down to the query's own precision.
+    let mut oldest_in_flight_raw_age_days: Option<f64> = None;
     let mut long_stale_issue_ids: Vec<String> = Vec::new();
     let mut per_assignee_counts: std::collections::HashMap<&str, i64> =
         std::collections::HashMap::new();
 
     for (id, assignee_id, age_days, staleness_days) in &in_flight_rows {
-        let age_floor = age_days.floor() as i64;
-        if oldest_in_flight_age_days.is_none_or(|max| age_floor > max) {
-            oldest_in_flight_age_days = Some(age_floor);
+        if oldest_in_flight_raw_age_days.is_none_or(|max| *age_days > max) {
+            oldest_in_flight_raw_age_days = Some(*age_days);
+            oldest_in_flight_age_days = Some(age_days.floor() as i64);
             oldest_in_flight_issue_id = Some(id.clone());
         }
         if *staleness_days >= LONG_STALE_THRESHOLD_DAYS as f64 {

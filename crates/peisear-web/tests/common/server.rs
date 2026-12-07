@@ -204,11 +204,20 @@ pub async fn spawn() -> TestApp {
 }
 
 /// Sleep briefly so a subsequent write to the same row produces
-/// a strictly-later `updated_at` timestamp. SQLite's
-/// `CURRENT_TIMESTAMP` has whole-second precision, so without a
-/// pause two writes in the same second would compare equal —
-/// breaking optimistic-lock tests that rely on `updated_at` as
-/// the version.
+/// a strictly-later `updated_at` timestamp. True of SQLite for the
+/// reason this once said alone: its `CURRENT_TIMESTAMP` has
+/// whole-second precision, so without a pause two writes in the
+/// same second would compare equal — breaking optimistic-lock tests
+/// that rely on `updated_at` as the version. **Not true of
+/// PostgreSQL or MariaDB** — both store `created_at`/`updated_at`
+/// at microsecond precision (`TIMESTAMPTZ`, `datetime(6)`), so two
+/// writes there never tie on timestamp alone, pause or not
+/// (confirmed by querying `information_schema.columns`/`pg_catalog`
+/// directly, `MDB-008`). The pause is still correct to call on every
+/// backend — it gives a human-readable, unambiguous ordering for a
+/// test's own fixture data — but it has never been what makes two
+/// MariaDB rows compare unequal, and reading it that way misdiagnosed
+/// a real MariaDB defect as a timing flake for five rounds running.
 pub async fn ensure_distinct_timestamp() {
     tokio::time::sleep(Duration::from_millis(1100)).await;
 }
