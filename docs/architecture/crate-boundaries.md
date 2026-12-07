@@ -58,10 +58,10 @@ OIDC verification itself belongs in this crate behind a feature flag.
 
 ### `peisear-storage` — the database
 
-SQLite via sqlx today. `sqlite` (default) and `postgres` (off by
-default, additive only when `sqlite` is disabled) are Cargo features;
-the `dialect` module (`DIA-002`, `RFC 018` P2) owns what differs
-between them — `Pool`, `Database`, `Tx`, `Connection` — and re-exports
+SQLite via sqlx today. `sqlite` (default), `postgres` and `mariadb`
+(both off by default, each additive only when `sqlite` is disabled) are
+Cargo features; the `dialect` module (`DIA-002`, `RFC 018` P2) owns what
+differs between the three — `Pool`, `Database`, `Tx`, `Connection` — and re-exports
 `Pool`:
 
 ```rust
@@ -75,20 +75,33 @@ here.** Handlers never touch sqlx; they call `storage::users::find_by_id`,
 **The PostgreSQL backend has real code behind it as of 0.55.0**
 (`RFC 018` P3 plus the queries, `PG-001`–`PG-004`): a real
 `PgConnectOptions`-backed connection, a ported migration set
-(`migrations-postgres/`), the schema's eleven triggers, and every
+(`migrations-postgres/`), the schema's triggers, and every
 production query — a parser translates SQLite's `?N`/bare-`?`
 placeholders to PostgreSQL's `$N` mechanically, and the handful of
 genuinely backend-specific constructs (date functions, the
 optimistic-lock guard, one upsert) are rewritten per backend and
 justified at their own call sites. **As of 0.56.0, the conformance
 suite `RFC 018` P4 asked for exists and is green**: this crate's own
-storage suite and `peisear-web`'s 37 lock tests run against a real
+storage suite and `peisear-web`'s lock suite run against a real
 PostgreSQL server in CI, on every push, with no test helper left
 hardcoding a `sqlite://` pool. **Off by default**: selecting
 `postgres` is additive, mutually exclusive with `sqlite`, and an
 operator who does not choose it sees no change; see
 [ROADMAP.md](https://github.com/nabbisen/peisear/blob/main/ROADMAP.md#postgresql-backend)
 for what shipped, what didn't, and what it actually required.
+
+**The MariaDB backend is the third implementation of that same seam**,
+shipped by `MDB-001` at `0.75.0` (`RFC 028`): `migrations-mariadb/`, a
+third `dialect.rs` body, and a CI job against a real server. `0.77.0`
+finished it — `RFC 030` made CI derive the test population from
+`cargo metadata` instead of a hand-written list, which is what first ran
+all of `peisear-web`'s integration suites against a real MariaDB and
+**found eleven pre-existing production defects, every one shipped at
+`0.75.0`** (`SUP-006`, `MDB-002`–`MDB-009`). An operator can now install
+it, configure it and back it up, and `backup.md`'s MariaDB commands are
+proved against a real server on every push rather than typed and
+assumed. **The archives and the container image still do not carry this
+backend**, which is why nothing here calls it the default path.
 `StorageError` is already abstract enough
 (`Database`, `Migration`, `InvalidData`,
 `NotFound`, `Bootstrap`, `Conflict`, `Validation`) to hold either
@@ -187,6 +200,7 @@ into the next, and the leaks are one-directional and explicit.
 | Project-health score | Computed query in storage; component in web |
 | AI assistant per user | New `peisear-ai` crate alongside the existing five, depending on core + async HTTP client; web wires it in |
 | **PostgreSQL backend** | `postgres` feature flag on `peisear-storage` (`DIA-002`, 0.54.0, the type seam) has real code behind it as of 0.55.0 — connection, migration set, triggers and every production query (`RFC 018` P3 plus the queries, `PG-001`–`PG-004`). `P4`'s conformance suite (0.56.0) proves this crate's own storage and lock tests against both backends in CI; see [ROADMAP.md](https://github.com/nabbisen/peisear/blob/main/ROADMAP.md#postgresql-backend) for what shipped since, and what it required |
+| **MariaDB backend** | `mariadb` feature flag on `peisear-storage`, the third body of the same `dialect` seam (`MDB-001`, 0.75.0) — complete as of 0.77.0, with its own migration set, its own CI job against a real server, and a derived test population rather than a hand-picked one |
 | **OIDC / IDaaS** | New module inside `peisear-auth` behind a feature flag; web adds a callback handler |
 | **CI/CD + IaC** | `infra/` directory: Dockerfile, compose.yaml, GitHub Actions, Terraform |
 
