@@ -44,7 +44,7 @@ because the reader meets it already believing they are running the thing.
 | [`MDB-007`](MDB-007-the-conflict-answered-as-a-server-error.md) | MariaDB answers a losing concurrent write a `500` instead of the conflict `CON-005` guarantees — error `1020` is translated nowhere | **Accepted 2026-12-07.** 35 of 35. Found the defect was not confined to the locking read, against this handoff's own framing. |
 | [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Accepted 2026-12-07.** Conditions 1, 2 and 4 met; `--features mariadb` verified published since `0.75.0`. |
 | [`MDB-008`](MDB-008-the-basis-that-is-not-the-oldest.md) | A MariaDB defect five units called a flake: the staleness basis names the wrong issue about one request in five | **Accepted 2026-12-07** (`1be5c74`). Root cause confirmed independently; the fix is deterministic, not merely green. |
-| [`MDB-009`](MDB-009-the-trigger-this-release-fired.md) | `backup.md` and the register owe MariaDB the section and entry `NFR-CMP-004`'s own trigger names, which `MDB-002` fired — **and a CI step that proves that section's own commands against a real server**, which is item 5 and the reason the unit was re-scoped | **Authorized 2026-12-07 and it is next — the only unit standing between this leg and a cut.** Read `§2` item 5 before `§2` item 1: it is new, it is the largest part of the unit, and it is not prose. |
+| [`MDB-009`](MDB-009-the-trigger-this-release-fired.md) | `backup.md` and the register owe MariaDB the section and entry `NFR-CMP-004`'s own trigger names, which `MDB-002` fired — **and a CI step that proves that section's own commands against a real server**, which is item 5 and the reason the unit was re-scoped | **Returned 2026-12-08 for a second round — items 1–4 and 6 accepted as delivered.** Three required changes, all named in the handoff's own `§5`: the page must document the command the step actually runs, three sentences treat a cut that has not happened as having happened, and one comment's stated reason does not apply to the commands it annotates. **Item 5 is correct as drafted and the architect has proven it green and red** — including both uncertainties you declined to guess past, which resolved in your favour. |
 
 **`main` is green, and as of `MDB-008` green by construction rather than by
 luck.** Run `47755030893` (`1be5c74`): **52 of 52 jobs `success`, `attempt=1`**,
@@ -144,6 +144,24 @@ ignoring it cost a round.
    its `§4`: `peisear-notify` remains an open condition 3 gap that this
    release does **not** close, and **no new check goes in `crates/`**. Neither
    is an oversight to helpfully fix.
+
+9. **A real server is still reachable when Podman looks broken, and no `sudo`
+   is needed.** Two host conditions now break the default path: the Podman
+   store is pinned to `overlay`, which refuses btrfs (*"kernel does not support
+   overlay fs"*), and `/dev/net/tun` exists while its module is unloaded, so
+   rootless networking dies with *"Failed to open() /dev/net/tun"*. Neither is
+   this project's and neither needs a privilege you do not have. Work around
+   both: an **isolated store** (`--root`/`--runroot` under the scratch
+   directory with `--storage-driver=vfs`, which also needs `podman unshare rm`
+   to clean up, since the files are userns-mapped) and **`--network=host`**
+   with the server's own `--port=<n>`, which needs no tap device at all. A
+   client in a *second* `--network=host` container reproduces CI's own
+   topology, where client and server sit in different namespaces.
+   **`MDB-009` stalled on this and should not have**: the architect hit the
+   identical wall during `MDB-008`'s review the day before, solved it, and
+   wrote the solution into a reply rather than into this file. Working rules
+   reach you only through this document — that is the whole reason it exists.
+
 
 ## Reporting
 

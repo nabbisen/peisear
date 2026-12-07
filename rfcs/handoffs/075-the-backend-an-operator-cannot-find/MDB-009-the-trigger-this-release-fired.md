@@ -4,15 +4,22 @@
 [`021`](../../accepted/021-what-supported-means.md) `§3`, and
 `NFR-CMP-004`'s own recorded trigger.
 **Found by**: the `MDB-002` review.
-**Status**: **re-scoped 2026-12-07 and waiting on the owner.** The first
-version of this unit asked for prose and a register entry only — the same
-two artefacts PostgreSQL's own round produced before `CON-004` came back
-and added the step that executes them. `§2` item 5 is new, and it changes
-what this unit costs; the `0.77.0` row is re-authorized, not quietly
-edited. It extends `0.77.0`
-beyond the stopping rule the architect proposed, so it is not a
-technical dependency — it is a scope question. Do not start it until
-that is answered.
+**Status**: **authorized 2026-12-07; returned 2026-12-08 for a second
+round. See `§5`, which is the whole of what is left.** The first version
+of this unit asked for prose and a register entry only — the same two
+artefacts PostgreSQL's own round produced before `CON-004` came back and
+added the step that executes them. `§2` item 5 is that step, and because
+it changed what the unit costs the owner **re-authorized the `0.77.0`
+row on 2026-12-07** rather than the row being quietly edited.
+
+> **Corrected 2026-12-08.** Until now this header still read *"waiting
+> on the owner … do not start it until that is answered"* while the
+> series README, written the same day the owner answered, read
+> *"Authorized 2026-12-07 and it is next."* **The README was right and
+> this file was stale — the architect updated the row and not the unit.**
+> The dev team read the README as superseding, started the work, and
+> reported the contradiction rather than hiding behind it. That reading
+> was correct.
 
 ## §1 — the obligation
 
@@ -121,3 +128,64 @@ names two backends where three are now installable.**
 - **No new operations page.** One section in an existing page, not a
   new file.
 - **No `scaling.md` edit.** Measure and report only.
+
+## §5 — second round, 2026-12-08
+
+**Items 1–4 and 6 are accepted as delivered.** Do not revisit them. The
+register work, the counts, the rendered-HTML check and `scaling.md`'s
+measurement all stand; the review names what was good in them.
+
+**Item 5 is correct as drafted, and the architect has already proven
+it** — green on `mariadb:11.8.10`, and red twice (restore line deleted;
+assertion changed to `43`). Both uncertainties you declined to guess
+past resolved in your favour, so neither needs further work:
+
+- **Ubuntu 24.04's unpinned `mariadb-client` is `1:10.11.14`** — an
+  *older* client than the 11.8 server — and the full round trip passes
+  with it. No version-matched install is needed; `pg_dump`'s own
+  restriction has no MariaDB counterpart here.
+- `MYSQL_PWD` is genuinely honoured: a wrong value gives *"Access
+  denied … (using password: YES)"*, an unset one *"(using password:
+  NO)"*.
+
+### What is required before this is committed
+
+1. **The page must document the command the step actually runs.**
+   `backup.md` tells the operator `-p"<password>"`; the step passes no
+   `-p` and uses `MYSQL_PWD`, and its own comment says why — *"keeps the
+   secret out of the process list."* So the documented form is the one
+   thing CI never executes, which is exactly `CON-004`'s defect class
+   this unit exists to apply. PostgreSQL's step runs `pg_dump
+   "$DATABASE_URL"`, which is literally what its section documents; this
+   half of that parity is missing.
+   **The architect's decision: the document adopts the step's form**,
+   not the reverse — the `MYSQL_PWD` shape, derived from the operator's
+   own `DATABASE_URL`, with one sentence on the residual limit (an
+   environment variable is readable by the same user and by root: better
+   than `argv`, not a secret store). One documented way, and it is the
+   proven one. **Do not touch PostgreSQL's section** — `pg_dump
+   "$DATABASE_URL"` exposes a password in `argv` too, and that is
+   recorded for `0.78.0` rather than folded in here.
+2. **Three sentences treat a cut that has not happened as having
+   happened.** `requirements.md` (*"decided and opened by the owner at
+   this release's cut"*), `spec_scan/tests.rs` (same phrase), and this
+   unit's own amendment (*"at `MDB-002`'s own cut"*). `0.77.0` is not
+   cut; the owner **re-authorized the ROADMAP row on 2026-12-07**, and
+   `MDB-002` is a unit with no cut of its own. The ROADMAP carries a
+   dedicated paragraph on this exact conflation, written because the
+   architect committed it. Replace all three with the decision that
+   actually happened, and its date.
+3. **One comment's reason does not apply to the commands it
+   annotates.** *"`localhost` means the Unix socket"* is true — measured,
+   `-h localhost` with no `-P` fails on
+   `/run/mysqld/mysqld.sock` — but every command in the step carries
+   `-P`, and with `-P` the client goes over TCP and arrives as
+   **`root@::1`**. Keep `-h 127.0.0.1`; the real reason to prefer it is
+   that `localhost` would make the step depend on the server's grants
+   covering the IPv6 loopback.
+4. **Re-prove the step after editing it, and see it red once
+   deliberately.** The architect's proof above covers the commands *as
+   drafted*, not as revised, so it does not discharge this. Working rule
+   **9**, new in the series README, is how to get a real server without
+   `sudo` — and it is there because this unit stalled on a wall the
+   architect had already climbed and failed to write down.
