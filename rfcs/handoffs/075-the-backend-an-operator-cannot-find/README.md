@@ -44,7 +44,7 @@ because the reader meets it already believing they are running the thing.
 | [`MDB-007`](MDB-007-the-conflict-answered-as-a-server-error.md) | MariaDB answers a losing concurrent write a `500` instead of the conflict `CON-005` guarantees — error `1020` is translated nowhere | **Accepted 2026-12-07.** 35 of 35. Found the defect was not confined to the locking read, against this handoff's own framing. |
 | [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Accepted 2026-12-07.** Conditions 1, 2 and 4 met; `--features mariadb` verified published since `0.75.0`. |
 | [`MDB-008`](MDB-008-the-basis-that-is-not-the-oldest.md) | A MariaDB defect five units called a flake: the staleness basis names the wrong issue about one request in five | **Accepted 2026-12-07** (`1be5c74`). Root cause confirmed independently; the fix is deterministic, not merely green. |
-| [`MDB-009`](MDB-009-the-trigger-this-release-fired.md) | `backup.md` and the register owe MariaDB the section and entry `NFR-CMP-004`'s own trigger names, which `MDB-002` fired — **and a CI step that proves that section's own commands against a real server**, which is item 5 and the reason the unit was re-scoped | **Returned 2026-12-08 for a second round — items 1–4 and 6 accepted as delivered.** Three required changes, all named in the handoff's own `§5`: the page must document the command the step actually runs, three sentences treat a cut that has not happened as having happened, and one comment's stated reason does not apply to the commands it annotates. **Item 5 is correct as drafted and the architect has proven it green and red** — including both uncertainties you declined to guess past, which resolved in your favour. |
+| [`MDB-009`](MDB-009-the-trigger-this-release-fired.md) | `backup.md` and the register owe MariaDB the section and entry `NFR-CMP-004`'s own trigger names, which `MDB-002` fired — **and a CI step that proves that section's own commands against a real server**, which is item 5 and the reason the unit was re-scoped | **Accepted 2026-12-08** (`61dc38d`). All three required edits verified, and the dev team re-proved item 5 itself under working rule 9 — green, then planted red (`ERROR 1146`, exit 1) — rather than resting on the architect's proof of the drafted commands. It also corrected the architect: the runner image is `ubuntu-26.04` and CI's client `1:11.8.6`, not the 24.04/`10.11.14` the review asserted. |
 
 **`main` is green, and as of `MDB-008` green by construction rather than by
 luck.** Run `47755030893` (`1be5c74`): **52 of 52 jobs `success`, `attempt=1`**,
@@ -82,16 +82,20 @@ It was never a flake. Bare `NOW()` truncates to the whole second and
 is the one `ensure_distinct_timestamp`'s own doc comment now carries: a
 disclosure repeated by five units is not a measurement.
 
-**`MDB-009` is the one unit left, and it grew before it was authorized.**
-As first written it asked for a `backup.md` MariaDB section and the
-`NFR-CMP-008` register entry. That is the same pair PostgreSQL's own round
-produced — and `test.yml` then gained a step named *"backup.md's own
-PostgreSQL commands, proved against a real server"* (`CON-004`, `RFC 018`
-P4), because prose nothing runs is not a procedure an operator can rely on.
-`docs_scan` names `backup` **0** times, so nothing else would check it. So
-the unit now carries the MariaDB equivalent of that step, and **plant it red
-before trusting it**: break one documented command, watch the step fail,
-restore it. A step that cannot fail is not a check.
+**`MDB-009` closed the series, and it grew before it was authorized.** As
+first written it asked for a `backup.md` MariaDB section and the `NFR-CMP-008`
+register entry. That is the same pair PostgreSQL's own round produced — and
+`test.yml` then gained a step named *"backup.md's own PostgreSQL commands,
+proved against a real server"* (`CON-004`, `RFC 018` P4), because prose nothing
+runs is not a procedure an operator can rely on. So the unit took the MariaDB
+equivalent, and its first round shipped a page documenting `-p"<password>"`
+while that step deliberately used `MYSQL_PWD` instead — **the document and its
+own proof disagreeing, which is the defect class the step exists to prevent**.
+The page now documents what CI runs.
+
+**All nine units of this series are accepted, and nothing in it is open.** The
+leg is complete: `0.77.0`'s cut is now a release-candidate measurement and the
+owner's approval at exit criterion 7, not more unit work.
 
 
 **The order is a constraint, not a preference.** `MDB-002` writes the sentence
