@@ -42,9 +42,17 @@ because the reader meets it already believing they are running the thing.
 | [`MDB-006`](MDB-006-the-trigger-that-fires-only-when-it-is-first.md) | Two MariaDB triggers that fire only when their guarded column is the first assignment in the `SET` list — one has never fired in production | **Accepted 2026-12-07.** Fix verified against a real server. 22 of 35 pass. |
 | [`MDB-005`](MDB-005-seven-places-the-product-speaks-the-wrong-sql.md) | Seven production call sites emitting SQL MariaDB rejects (Findings A, B) | **Accepted 2026-12-07.** 31 of 35 pass. Found a third placeholder shape (out-of-order, binds silently wrong) and widened `MDB-007` to three targets. |
 | [`MDB-007`](MDB-007-the-conflict-answered-as-a-server-error.md) | MariaDB answers a losing concurrent write a `500` instead of the conflict `CON-005` guarantees — error `1020` is translated nowhere | **Accepted 2026-12-07.** 35 of 35. Found the defect was not confined to the locking read, against this handoff's own framing. |
-| [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Open — next, and last.** Unblocked 2026-12-07: condition 3 is met, 35 of 35. |
+| [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Accepted 2026-12-07.** Conditions 1, 2 and 4 met; `--features mariadb` verified published since `0.75.0`. |
+| [`MDB-008`](MDB-008-the-basis-that-is-not-the-oldest.md) | A MariaDB defect five units called a flake: the staleness basis names the wrong issue about one request in five | **Open — next. Blocks the cut.** |
+| [`MDB-009`](MDB-009-the-trigger-this-release-fired.md) | `backup.md` and the register owe MariaDB the section and entry `NFR-CMP-004`'s own trigger names, which `MDB-002` fired | **Written, waiting on the owner** — a scope question, not a dependency. |
 
-**`main` is green.** Run `47719085555`: **52 of 52 jobs `success`**, the
+**`main` is green four runs in five, which is not the same as green.**
+Run `47719085555` was 52 of 52 jobs with `all 35 peisear-web integration
+targets passed under mariadb` in its own log, and `MDB-002`'s own run needed
+`gh run rerun --failed` to reach the same place. Measured 2026-12-07:
+`basis_route` passes **8 of 10** runs against a real `mariadb:11` and **10 of
+10** under SQLite. That is `MDB-008`, and until it lands the gate cannot carry
+a cut. Run `47719085555`: **52 of 52 jobs `success`**, the
 MariaDB job included, `all 35 peisear-web integration targets passed under
 mariadb` in its own log. The red gate that stood from `SUP-006` to `MDB-007`
 has done its job and is closed.
