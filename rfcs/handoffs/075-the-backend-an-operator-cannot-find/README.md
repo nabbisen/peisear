@@ -43,19 +43,16 @@ because the reader meets it already believing they are running the thing.
 | [`MDB-005`](MDB-005-seven-places-the-product-speaks-the-wrong-sql.md) | Seven production call sites emitting SQL MariaDB rejects (Findings A, B) | **Accepted 2026-12-07.** 31 of 35 pass. Found a third placeholder shape (out-of-order, binds silently wrong) and widened `MDB-007` to three targets. |
 | [`MDB-007`](MDB-007-the-conflict-answered-as-a-server-error.md) | MariaDB answers a losing concurrent write a `500` instead of the conflict `CON-005` guarantees — error `1020` is translated nowhere | **Accepted 2026-12-07.** 35 of 35. Found the defect was not confined to the locking read, against this handoff's own framing. |
 | [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Accepted 2026-12-07.** Conditions 1, 2 and 4 met; `--features mariadb` verified published since `0.75.0`. |
-| [`MDB-008`](MDB-008-the-basis-that-is-not-the-oldest.md) | A MariaDB defect five units called a flake: the staleness basis names the wrong issue about one request in five | **Open — next. Blocks the cut.** |
+| [`MDB-008`](MDB-008-the-basis-that-is-not-the-oldest.md) | A MariaDB defect five units called a flake: the staleness basis names the wrong issue about one request in five | **Accepted 2026-12-07** (`1be5c74`). Root cause confirmed independently; the fix is deterministic, not merely green. |
 | [`MDB-009`](MDB-009-the-trigger-this-release-fired.md) | `backup.md` and the register owe MariaDB the section and entry `NFR-CMP-004`'s own trigger names, which `MDB-002` fired | **Written, waiting on the owner** — a scope question, not a dependency. |
 
-**`main` is green four runs in five, which is not the same as green.**
-Run `47719085555` was 52 of 52 jobs with `all 35 peisear-web integration
-targets passed under mariadb` in its own log, and `MDB-002`'s own run needed
-`gh run rerun --failed` to reach the same place. Measured 2026-12-07:
-`basis_route` passes **8 of 10** runs against a real `mariadb:11` and **10 of
-10** under SQLite. That is `MDB-008`, and until it lands the gate cannot carry
-a cut. Run `47719085555`: **52 of 52 jobs `success`**, the
-MariaDB job included, `all 35 peisear-web integration targets passed under
-mariadb` in its own log. The red gate that stood from `SUP-006` to `MDB-007`
-has done its job and is closed.
+**`main` is green, and as of `MDB-008` green by construction rather than by
+luck.** Run `47755030893` (`1be5c74`): **52 of 52 jobs `success`, `attempt=1`**,
+the MariaDB real-server job included. The run immediately before it,
+`47738451794` (`70188dc`), failed on `attempt=1` — and its own log names
+`staleness_basis_is_exactly_the_oldest_in_flight_issue`, the defect `MDB-008`
+then fixed. The red gate that stood from `SUP-006` to `MDB-008` has done its
+job and is closed.
 
 `SUP-006` made the MariaDB job attempt all 35 targets, on the population
 derived from `cargo metadata` rather than a hand-written list. What that
@@ -68,17 +65,22 @@ found, each figure read from the run's own job log rather than its label:
 | `MDB-006` | 13 of 35 | two triggers that had never fired on this backend |
 | `MDB-005` | 4 of 35 | five `ON CONFLICT` upserts, two `ESCAPE` clauses, three placeholder sites |
 | `MDB-007` | **0 of 35** | error `1020` answering a losing concurrent write a `500` |
+| `MDB-008` | **0 of 35, and no longer intermittently** | a staleness basis that named the wrong issue about one request in five |
 
-**Ten pre-existing production defects, every one shipped at `0.75.0` and
+**Eleven pre-existing production defects, every one shipped at `0.75.0` and
 invisible until the population ran.** That is `RFC 021` `§3`'s condition 3 --
 *"CI exercises it on the same population it exercises the default on, not a
 subset chosen by hand"* -- earning itself, and the reason the condition is
 worded that way.
 
-`basis_route`'s `staleness_basis_is_exactly_the_oldest_in_flight_issue`
-remains an intermittent failure that four units in a row disclosed and none
-owned. It did not fire in the green run. It is still nobody's, and saying so
-is better than assigning it.
+`basis_route`'s `staleness_basis_is_exactly_the_oldest_in_flight_issue` was
+disclosed as an intermittent flake by four units in a row and owned by none.
+It was never a flake. Bare `NOW()` truncates to the whole second and
+`TIMESTAMPDIFF(SECOND, …)` truncates its result again, so two issues created
+1.1 s apart computed **the same** `age_days`, and a tie in a query with no
+`ORDER BY` let scan order name the basis. `MDB-008` closed it, and the lesson
+is the one `ensure_distinct_timestamp`'s own doc comment now carries: a
+disclosure repeated by five units is not a measurement.
 
 **The order is a constraint, not a preference.** `MDB-002` writes the sentence
 that says MariaDB can be run. That sentence is false until condition 3 is
