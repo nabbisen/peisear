@@ -2761,6 +2761,25 @@ exemption documented at the point of mutation.
 convergent last-write-wins yields a coherent pairing either way.
 *Source*: implementation decision. *Status*: Implemented. *Priority*: P2.
 
+**NFR-CONC-008 — Stated, equal transaction isolation**
+Every supported backend MUST run guarded transactions at one stated
+isolation level, set explicitly by `begin_guarded` rather than inherited
+from a vendor default, and the level MUST be recorded in the
+specification: `READ COMMITTED`, on PostgreSQL and MariaDB (SQLite has no
+isolation level to set). Measured, not assumed: before this requirement,
+this crate set no isolation level anywhere, and MariaDB's own
+`REPEATABLE READ` default, combined with `innodb_snapshot_isolation=1`
+(on since MariaDB 11.6), let a real collision through the product's own
+`user_capacities::update_guarded`/`delete_guarded` pairing raise a raw
+`1020` rather than the clean zero-rows-affected outcome `READ COMMITTED`
+gives it.
+*Rationale*: `RFC 031` §1 — the level each backend ran at was whatever its
+vendor chose, undocumented and backend-divergent, rather than a stated
+invariant any later change could rely on.
+*Source*: `RFC 031`, accepted 2026-12-08 by the owner.
+*Status*: **Implemented** — `ISO-001`, series `076`.
+*Priority*: P2.
+
 ### 5.3 Accessibility — `NFR-A11Y`
 
 Accessibility requirements are acceptance criteria per screen, not a
@@ -11098,7 +11117,7 @@ it is in progress, not deferred.
 | Direct manipulation | 7 | 7 | — | — | — | — |
 | **Functional total** | **102** | **99** | **1** | **1** | **1** | **0** |
 | Privacy | 8 | 8 | — | — | — | — |
-| Concurrency | 7 | 7 | — | — | — | — |
+| Concurrency | 8 | 8 | — | — | — | — |
 | Accessibility | 12 | 9 | — | — | 1 | 2 (residual, unguarded) |
 | Language | 5 | 2 | 1 | — | 1 | 1 |
 | Security | 7 | 7 | — | — | — | — |
@@ -11106,10 +11125,22 @@ it is in progress, not deferred.
 | Maintainability | 10 | 9 | 1 | — | — | — |
 | Release | 12 | 10 | 1 | — | — | 1 undefined |
 | Compatibility | 8 | 8 | — | — | — | — |
-| **Non-functional total** | **73** | **64** | **3** | **0** | **2** | **4** |
+| **Non-functional total** | **74** | **65** | **3** | **0** | **2** | **4** |
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.78.0 (series 076), one row and the total:
+Concurrency, on `NFR-CONC-008` being added** (`ISO-001`, the owner's
+2026-12-08 acceptance of `RFC 031`). Re-summed from each entry's own
+`*Status*` line rather than incremented by the delta, per `DEC-028`'s
+own standing instruction: all **eight** `NFR-CONC` entries read
+`Implemented`, so the row is `8 | 8 | — | — | — | —`, and the
+non-functional total re-sums across its nine rows to
+`65+3+0+2+4 = 74` — the column sums being
+`8+8+9+2+7+4+9+10+8 = 65` Implemented and
+`8+8+12+5+7+4+10+12+8 = 74` in total, against `spec_scan`'s own
+176-entry population assertion.
 
 **Re-derived at 0.77.0, one row and the total: Compatibility, on
 `NFR-CMP-008` being added** (`MDB-009`, the owner's decision at this

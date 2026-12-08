@@ -816,3 +816,135 @@ async fn lock_issue_set_for_sprint_runs_without_error() {
         .expect("lock an empty issue set without error");
     tx.commit().await.expect("commit");
 }
+
+/// `ISO-001` (`RFC 031` `§9`'s own bound: "closing this is `ISO-001`'s
+/// actual job"): the one place in this crate's 14 production
+/// `begin_guarded` call sites where `1020` was confirmed to reach a
+/// caller through the product's own statement shapes, not a synthetic
+/// script -- found by first showing `sprints::start_guarded`'s shape
+/// (a plain read, then a lock, then a re-read, then a write) does
+/// *not* reproduce it in eleven real trials, then reading
+/// `delete_guarded`'s own doc comment, which already names the actual
+/// pairing: `update_guarded`/`close_at_guarded` hold
+/// `lock_user_capacity_scope` and read-then-blindly-write inside that
+/// transaction, while `delete_guarded` is a single autocommit
+/// statement with **no** `begin_guarded` transaction to contend for
+/// that same lock with -- so it can delete the row out from under an
+/// already-open `update_guarded` transaction whose own read already
+/// pinned a now-stale snapshot.
+///
+/// This replays one attempt of `update_guarded`'s own sequence by
+/// hand (no retry loop) so the raw, unclassified error is visible,
+/// racing a real call to the public `delete_guarded`. Before
+/// `ISO-001`'s fix (`begin_guarded`'s MariaDB body setting no
+/// isolation level, left on the server's own `REPEATABLE READ`
+/// default): A's `UPDATE`, issued after B's `DELETE` has already
+/// committed, raised `1020`, `is_stale_lock_conflict`-classified --
+/// measured directly, five-for-five trials, before this function's
+/// own fix landed. After it (`READ COMMITTED` explicit): A's same
+/// `UPDATE` sees B's commit at statement execution time instead of
+/// through a pinned snapshot, so it affects zero rows cleanly rather
+/// than raising `1020` -- also five-for-five. This test encodes the
+/// post-fix invariant; a return of the pre-fix behaviour fails loudly
+/// rather than silently passing.
+#[tokio::test]
+async fn update_guarded_sees_a_concurrent_unguarded_delete_instead_of_raising_1020() {
+    let pool = migrated_pool().await;
+    let user_id_str = uuid::Uuid::new_v4().to_string();
+    crate::users::insert(
+        &pool,
+        &user_id_str,
+        &format!("{user_id_str}@example.test"),
+        "x",
+        "Iso001",
+    )
+    .await
+    .expect("insert user");
+    let token = peisear_auth::jwt::issue(&user_id_str, "iso001@example.test", 0, "iso001-secret")
+        .expect("issue token");
+    let (user_id, _) = peisear_auth::jwt::verify(&token, "iso001-secret").expect("verify token");
+
+    let cap_id = crate::user_capacities::insert(&pool, &user_id, 5, None, None, None)
+        .await
+        .expect("seed capacity row");
+
+    let barrier = std::sync::Arc::new(tokio::sync::Barrier::new(2));
+
+    // Task A: one hand-rolled attempt of update_guarded's own
+    // sequence -- begin_guarded, lock_user_capacity_scope, find
+    // (pins the snapshot here), then the same unconditional UPDATE
+    // update_in_tx issues -- with the retry loop removed so the raw
+    // error, if any, is directly observable.
+    let a = {
+        let pool = pool.clone();
+        let user_id = user_id.clone();
+        let cap_id = cap_id.clone();
+        let barrier = barrier.clone();
+        tokio::spawn(async move {
+            barrier.wait().await;
+            let mut tx = crate::dialect::begin_guarded(&pool).await.expect("begin");
+            crate::dialect::lock_user_capacity_scope(&mut tx, user_id.as_str())
+                .await
+                .expect("lock");
+            let row = crate::user_capacities::find(&mut *tx, &user_id, &cap_id)
+                .await
+                .expect("find")
+                .expect("row exists at the time of this read");
+            // Give task B's unguarded DELETE (300ms below) time to
+            // commit while this transaction's snapshot is already
+            // pinned on the row this read just returned.
+            tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+            sqlx::query(
+                "UPDATE user_capacities SET points = ?, period_start = ?, period_end = ?, note = ? WHERE id = ? AND user_id = ?",
+            )
+            .bind(99_i64)
+            .bind(row.period_start)
+            .bind(row.period_end)
+            .bind(row.note.as_deref())
+            .bind(&cap_id)
+            .bind(user_id.as_str())
+            .execute(&mut *tx)
+            .await
+        })
+    };
+
+    // Task B: the real, public, unguarded delete_guarded -- no lock
+    // to wait on, so it is delayed by hand instead, to land after
+    // A's own read above but before A's own write.
+    let b = {
+        let pool = pool.clone();
+        let user_id = user_id.clone();
+        let cap_id = cap_id.clone();
+        let barrier = barrier.clone();
+        tokio::spawn(async move {
+            barrier.wait().await;
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            crate::user_capacities::delete_guarded(&pool, &user_id, &cap_id, None).await
+        })
+    };
+
+    let a_result = a.await.expect("task A panicked");
+    let b_result = b.await.expect("task B panicked");
+
+    assert_eq!(
+        b_result.expect("B's unguarded delete must succeed"),
+        crate::Guarded::Written(()),
+        "B holds no lock, so nothing should block its delete"
+    );
+    match a_result {
+        Ok(res) => assert_eq!(
+            res.rows_affected(),
+            0,
+            "the row B already deleted cannot match A's own UPDATE"
+        ),
+        Err(e) => {
+            assert!(
+                !crate::dialect::is_stale_lock_conflict(&e),
+                "ISO-001 regression: a concurrent unguarded delete raised a raw 1020 \
+                 through update_guarded's own statement shape instead of being seen \
+                 cleanly at statement execution time: {e}"
+            );
+            panic!("unexpected database error racing B's delete: {e}");
+        }
+    }
+}

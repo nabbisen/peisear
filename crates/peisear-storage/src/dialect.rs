@@ -649,6 +649,18 @@ pub async fn begin_guarded(pool: &Pool) -> crate::StorageResult<Tx<'static>> {
 /// not from how the transaction itself is opened; PostgreSQL's MVCC
 /// has no mode analogous to `BEGIN IMMEDIATE`'s upfront write lock.
 ///
+/// **`SET TRANSACTION ISOLATION LEVEL READ COMMITTED`, explicit**
+/// (`ISO-001`, `NFR-CONC-008`, `RFC 031` `§3`): this is already
+/// PostgreSQL's own server default, so this statement changes no
+/// behaviour here — the point is that the level stops being an
+/// inherited default and becomes a stated invariant equal across
+/// every backend that has one to set. Must be the first statement
+/// after `BEGIN`, before any query touches data (measured against a
+/// real `postgres:17` server: issuing it here, before `SET LOCAL`
+/// below, succeeds cleanly) — PostgreSQL refuses to change a
+/// transaction's isolation level once it has executed its first
+/// query, so this ordering is not cosmetic.
+///
 /// **`SET LOCAL lock_timeout = '5s'`, required, not optional**
 /// (`CON-005` round 1 §4, accepted in review): every lock this seam
 /// takes is PostgreSQL's first real lock-wait in this crate, and left
@@ -666,6 +678,9 @@ pub async fn begin_guarded(pool: &Pool) -> crate::StorageResult<Tx<'static>> {
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
 pub async fn begin_guarded(pool: &Pool) -> crate::StorageResult<Tx<'static>> {
     let mut tx = pool.begin().await?;
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+        .execute(&mut *tx)
+        .await?;
     sqlx::query("SET LOCAL lock_timeout = '5s'")
         .execute(&mut *tx)
         .await?;
@@ -677,6 +692,22 @@ pub async fn begin_guarded(pool: &Pool) -> crate::StorageResult<Tx<'static>> {
 /// whichever of [`for_update`], [`lock_scope`] or
 /// [`lock_user_capacity_scope`] the call site asks for next, not
 /// from how the transaction itself opens.
+///
+/// **`SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED`, issued
+/// before `BEGIN`, not after** (`ISO-001`, `NFR-CONC-008`, `RFC 031`
+/// `§3`): measured directly against a real `mariadb:11` server with a
+/// two-session collision matching `RFC 031` `§2`'s own matrix —
+/// setting this statement *after* `BEGIN` (even immediately, before
+/// any read) left the transaction's snapshot unaffected and `1020`
+/// still fired; moving the same statement to run *before* `BEGIN`
+/// stopped it. MariaDB's isolation level is a property of the
+/// transaction about to start, not one this server lets a caller
+/// retarget once a transaction is already open — unlike PostgreSQL's
+/// own body above, where `SET TRANSACTION ISOLATION LEVEL` is legal
+/// as the first statement *inside* the transaction it governs. This
+/// is why this body acquires its own connection rather than calling
+/// `pool.begin()` directly: the level must be set on the connection
+/// while it is still outside any transaction.
 ///
 /// **`SET SESSION innodb_lock_wait_timeout = 5`, not `SET STATEMENT
 /// … FOR` per call** — a measured, named divergence from PostgreSQL's
@@ -694,20 +725,28 @@ pub async fn begin_guarded(pool: &Pool) -> crate::StorageResult<Tx<'static>> {
 /// wants the same 5-second bound anyway (the same reasoning
 /// PostgreSQL's own comment gives for the number), so a connection
 /// that keeps carrying it forward converges on the one value this
-/// crate would set regardless of how many times it runs. The one
-/// real difference from PostgreSQL's own bound: an *unrelated* query
-/// that reuses this same pooled connection afterward and happens to
-/// block on a lock for a reason of its own now also times out at 5
-/// seconds rather than MariaDB's own default of 50 — named here
-/// rather than left to be rediscovered as a mystery timeout, per the
-/// same `StorageError::Database(...)` reasoning PostgreSQL's own
-/// comment already gives for why this changes timing, not meaning.
+/// crate would set regardless of how many times it runs. **The
+/// isolation level carries forward on this pooled connection for the
+/// identical reason**, and that is the desired outcome, not a side
+/// effect to guard against: every caller of [`begin_guarded`] wants
+/// `READ COMMITTED` too. The one real difference from PostgreSQL's
+/// own bound: an *unrelated* query that reuses this same pooled
+/// connection afterward and happens to block on a lock for a reason
+/// of its own now also times out at 5 seconds rather than MariaDB's
+/// own default of 50 — named here rather than left to be
+/// rediscovered as a mystery timeout, per the same
+/// `StorageError::Database(...)` reasoning PostgreSQL's own comment
+/// already gives for why this changes timing, not meaning.
 #[cfg(all(
     feature = "mariadb",
     not(any(feature = "sqlite", feature = "postgres"))
 ))]
 pub async fn begin_guarded(pool: &Pool) -> crate::StorageResult<Tx<'static>> {
-    let mut tx = pool.begin().await?;
+    let mut conn = pool.acquire().await?;
+    sqlx::query("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED")
+        .execute(&mut *conn)
+        .await?;
+    let mut tx = Tx::begin(conn, None).await?;
     sqlx::query("SET SESSION innodb_lock_wait_timeout = 5")
         .execute(&mut *tx)
         .await?;

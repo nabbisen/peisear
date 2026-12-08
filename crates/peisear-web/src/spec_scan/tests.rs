@@ -404,7 +404,7 @@ fn every_superseded_status_line_is_marked_on_the_real_tree() {
 }
 
 #[test]
-fn requirement_entries_is_175_on_the_real_tree() {
+fn requirement_entries_is_176_on_the_real_tree() {
     // SPEC-002 §1: 99 FR + 71 NFR, matching Appendix A's own totals --
     // the population this whole round's checks depend on.
     //
@@ -442,16 +442,21 @@ fn requirement_entries_is_175_on_the_real_tree() {
     // the `0.77.0` ROADMAP row (not a cut -- `0.77.0` has not been cut)
     // rather than left as the open question `MDB-002` named it. Renamed
     // with the count, same rule as every change above.
+    //
+    // 0.78.0 (series 076): 175 -> 176, NFR-CONC-008 (stated, equal
+    // transaction isolation) added by `ISO-001`, on the owner's
+    // 2026-12-08 acceptance of `RFC 031`. Renamed with the count, same
+    // rule as every change above.
     let input = real_input();
     let entries = requirement_entries(&input.requirements);
-    assert_eq!(entries.len(), 175, "expected 102 FR + 73 NFR entries");
+    assert_eq!(entries.len(), 176, "expected 102 FR + 74 NFR entries");
     assert_eq!(
         entries.iter().filter(|e| e.id.starts_with("FR-")).count(),
         102
     );
     assert_eq!(
         entries.iter().filter(|e| e.id.starts_with("NFR-")).count(),
-        73
+        74
     );
 }
 
