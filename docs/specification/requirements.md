@@ -1,16 +1,16 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.76.0` (**only a check keeps a document honest.**
-Series `074`'s four units; `RFC 029`. **No requirement is new and none
-changes status** — Appendix A is unchanged. What is amended is `§10.34`'s own
-closure note, and it went stale **with this very release**: it recorded
-`spec_scan` as **four rules** (1, 2, 3 and b) with **39 tests**, where the
-module now has **five** (1, 2, 3, 4 and b) with **51**, both counted by the
-runner on 2026-12-05. Its **eight** CI steps reading this document were
-re-measured and are **unchanged** — 7 in `test.yml` and 1 in
-`env-example-walk.yml`; a count of `test.yml` alone returns 7 and would have
-reported a correct figure as stale.
+**Covers release**: `0.77.0` (**a backend an operator cannot find is not a
+backend.** Series `075`'s nine units; `RFC 030`, `RFC 028` `§7`, `RFC 021`
+`§3`. **One requirement is new**: `NFR-CMP-008 — Persistent state on the
+MariaDB backend`, opened by `MDB-009` on the trigger `NFR-CMP-004` set for
+itself at `REL-0.75.0` and `MDB-002` fired, on exactly the terms
+`NFR-CMP-007` carries for PostgreSQL. **Appendix A changes**: Compatibility
+`7 → 8` and the non-functional total `72 → 73`, both re-summed from the
+entries' own governing status rather than incremented. `NFR-CMP-004`'s own
+`§6.5` note is amended to record that trigger fired and honoured in the same
+release.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**
@@ -43,7 +43,10 @@ and through it
 (on GitHub; excluded from this book, see `docs/README.md`).
 Both retained unedited as the record of their releases
 **Language**: English (normative)
-**Prepared**: 2026-07-27 · **Amended**: 2026-12-05 (0.76.0 — `§10.34`'s own
+**Prepared**: 2026-07-27 · **Amended**: 2026-12-08 (0.77.0 — `NFR-CMP-008` new,
+`NFR-CMP-004`'s `§6.5` note, `NFR-REL-011`'s dated `MDB-010` note, and
+Appendix A's Compatibility row and non-functional total re-summed; previously
+2026-12-05, 0.76.0 — `§10.34`'s own
 closure note; previously 2026-12-04, 0.75.0 — `NFR-CMP-004`'s
 migration range and per-backend sequences, and two statements in `§6.5`: the
 `0023` note, now true of two backends rather than one, and the directory
@@ -4152,7 +4155,9 @@ the installed binary run from outside the repository — each reaching
 an authenticated session. **The check is a job doing it**, not a
 person walking it before a release.
 *Source*: the owner's own reading of `0.53.0`'s three install defects,
-2026-10-15. *Status*: **Implemented** (`FIV-007`, 2026-10-17) — see
+2026-10-15. *Status*: **Implemented** (`FIV-007`, 2026-10-17; **re-verified and amended
+2026-12-08 at `0.77.0`, `MDB-010` — see the dated note at the end of this
+entry**) — see
 the closing amendment below; briefly **Partial**, corrected
 2026-10-17 at `DEC-056` leg 3 (`§10.44`), before that: `image.yml` walks the container
 path on every run (*"Walk it — register, create a project"*, then
@@ -4298,6 +4303,34 @@ artefact set**: the archives and the container image are unchanged,
 SQLite only — this amendment is Option C's own second command, walked
 the same way Option C's first one already was.
 *Priority*: P1.
+
+
+**Amended `0.77.0`, 2026-12-08 (`MDB-010`).** This entry was **false for the
+length of one unreleased release**, and the release candidate's own `DEC-028`
+pass 2 is what found it. `MDB-002` (`7065be5`) added a fifth documented install
+path — `cargo install peisear --no-default-features --features mariadb` — and
+for eight commits nothing walked it: the other `--features mariadb` invocations
+in CI are a `clippy` pass and two `cargo test` runs, none of which reach a
+running instance, and neither the archives nor the container image carry that
+backend. **Nothing in this entry's text was wrong. Its subject had changed**,
+which is the failure mode that pass exists to catch, and the gap was the
+architect's: `MDB-002` was accepted without it. `MDB-010` (`ddfd1a9`) closes it
+with the fifth walk, modelled on `SUP-003`'s PostgreSQL walk and asserting the
+same two things from the job's own log — `register: 303`, then
+`authenticated /projects: 200` (CI run `48023151237`, 52 of 52 jobs,
+`attempt=1`, read at step level). **The status does not move**, because no
+release ever cut while it was false: `MDB-002` and `MDB-010` are both inside
+`0.77.0`, and the cut was held until the second landed.
+**All five paths this document's `install.md` offers are now walked**: the
+archive extracted and run (`release.yml`, since `DEC-056` leg 3), the image
+pulled and run (`image.yml`), and `cargo install` in each of its three feature
+shapes — default, `postgres` (`SUP-003`), and `mariadb` (`MDB-010`).
+*Bound, recorded rather than claimed closed*: every `cargo install` walk uses
+`--path` against the tree under test, not the published crate, so none of them
+exercises what an operator actually downloads. The published crate does declare
+the `mariadb` feature from `0.75.0` (verified against the registry index on
+2026-12-08), so the documented command resolves; that it resolves is a weaker
+claim than that it builds and serves, and no check makes the stronger one.
 
 **NFR-REL-008 — Published API documentation**
 The seven published crates' API documentation MUST build with no
@@ -11269,7 +11302,8 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 | V3 (`V3`) | Reconciliation with implemented state through 0.19.0 |
 | 0.19.1 baseline | Consolidation into English normative requirements; identifiers assigned; §10 compliance gaps recorded |
 | 0.20.0 | Compliance pass. Nine recorded statuses corrected — five of them P0 or P1 requirements annotated as satisfied while the code did the opposite. `NFR-PRIV-002` scoped (`DEC-019`); `NFR-CMP-001` extended with the toolchain/MSRV distinction (`DEC-044`/`DEC-045`); `NFR-LANG-005` rescheduled to 0.21.0 (`DEC-022`). §10 gains a state table and six new entries, five of which close in this release. Test inventory 65 → 82 active, 0 disabled. `RSK-001` closed |
-| **0.76.0 (this baseline)** | **Only a check keeps a document honest.** Series `074`'s four units; `RFC 029`. **No requirement is new and none changes status**; Appendix A is unchanged. What is amended is `§10.34`'s closure note, which had gone stale **at this release's own hand** — `spec_scan` read as four rules with 39 tests where the runner now counts **five** and **51**. The *Covers release* field above gains its **first machine reader** (`spec_scan` rule 4, equality with the workspace version), after drifting two releases at `0.73.0`–`0.74.0` for want of one. `RFC 029` `§3.2` **declines** an Appendix C row check for this table, measured to have caught nothing in 69 releases. |
+| **0.77.0 (this baseline)** | **A backend an operator cannot find is not a backend.** Series `075`, **ten units** (`SUP-006`, `MDB-002`–`MDB-010`); `RFC 030`, `RFC 028` `§7`, `RFC 021` `§3`. **`NFR-CMP-008` is new** — persistent state on the MariaDB backend, on the trigger `NFR-CMP-004` set for itself and `MDB-002` fired, in the sibling-entry shape `NFR-CMP-007` established for PostgreSQL. `NFR-CMP-004`'s `§6.5` note amended. **`NFR-REL-011` carries a dated note and does not move**: this release documented a fifth install path and for eight commits nothing walked it, which `DEC-028` pass 2 found and `MDB-010` closed before the cut — nothing in that entry's text was wrong, its subject had changed. Appendix A: Compatibility `7 → 8`, non-functional total `72 → 73`, both re-summed from the entries' own governing status rather than incremented. **Eleven pre-existing production defects fixed**, every one shipped at `0.75.0` and invisible until `RFC 030` made CI derive the test population instead of reading a hand-written list. |
+| 0.76.0 | **Only a check keeps a document honest.** Series `074`'s four units; `RFC 029`. **No requirement is new and none changes status**; Appendix A is unchanged. What is amended is `§10.34`'s closure note, which had gone stale **at this release's own hand** — `spec_scan` read as four rules with 39 tests where the runner now counts **five** and **51**. The *Covers release* field above gains its **first machine reader** (`spec_scan` rule 4, equality with the workspace version), after drifting two releases at `0.73.0`–`0.74.0` for want of one. `RFC 029` `§3.2` **declines** an Appendix C row check for this table, measured to have caught nothing in 69 releases. |
 | 0.75.0 | **A third database, and the truth about the second.** Series `073`, **four units** (`DOC-008`, `SUP-005`, `DIA-005`, `MDB-001`), governed by `RFC 028` — the **fifth** consecutive series to meet entry criterion 1. **No requirement is new and none changes status.** The register change is `NFR-CMP-004`'s, **re-derived rather than carried**: its status read `(0001–0023)` and described two backends' sequences, and both halves went stale at `0.71.0` when `0024_session_generation.sql` landed — **four releases and four cuts** before this one re-measured. `§6.5`'s *“Current counts: 22 … 23”* drifted in the same release for the same reason; both now read from `ls` on 2026-12-04: **23 / 24 / 24** across `migrations/`, `migrations-postgres/`, `migrations-mariadb/`, SQLite's set skipping `0023` because the `rowid` surrogate is a backend-only migration on the two engines that lack an implicit one. **MariaDB is implemented and is not a supported configuration**, by `RFC 021`'s own four conditions — CI exercises it on `peisear-storage --lib`, not the 35-target population PostgreSQL has, and `RFC 028` `§6` excludes the artefact, tag and getting-started path the other three conditions need; `§6.5` records the trigger that would open its own `Persistent state` entry, unfired. Of the release's other three units, `DOC-008` repaired `README.md`'s denial that PostgreSQL is supported — **false for 15 minor versions** while `NFR-CMP-007` read `Implemented` — and `SUP-005` made that class mechanical: no in-scope document may deny a backend's support while the register says `Implemented`, the rule reading the register's own governing word rather than a frozen answer. `DIA-005` renumbered **26 call sites in 9 files** so every production query's placeholders read strictly left to right, after `MDB-001`'s own probing found that MariaDB has no placeholder numbering at all and the obvious port would have bound the wrong value to the wrong column at 16 of them **without erroring** — a hazard that was never live, since both shipped backends address by number. |
 | 0.74.0 | **The upgrade an operator can actually follow.** Series `072`, **two independent units** (`LOG-001`, `OPS-001`), governed by `RFC 027` — the **fourth** consecutive series to meet entry criterion 1. **No requirement is new and none changes status**: `NFR-REL-012`'s **acceptance** widens, which is this release's whole register change and is why no number is spent and no `§10.x` entry opens. `0.73.0` gave an instance the ability to say which release it is; `upgrade-runbook.md` then gives an operator two instructions and **both failed**. **The first, measured on the released `0.73.0` binary with stdout redirected**: `5` lines carried `ESC` bytes and `grep -c 'version=0.73.0'` returned **0**, because the subscriber coloured its output whether or not anything was watching and `version` and `=` were each wrapped in escapes — the field was written and the documented string was never contiguous. `with_ansi(std::io::stdout().is_terminal())` closes it, and **the evidence is that Case 6's ANSI-stripping `sed` is deleted**: a guard that had to erase the product's output before reading it now reads it raw. **The second**: the runbook's *Per-version notes* section stated that it was for migrations warranting an operator's attention, stated that it was **empty**, held **four** entries, and labelled the newest *"(this release)"* — about `0.10.1`, **64** minor versions on. Retired rather than reworded, because the runbook already gave the same instruction **twice** elsewhere and the CHANGELOG's per-release section is machine-enforced by `changelog_scan` rule 6 while that section was enforced by nothing. **Two measurements of this architect's were wrong and were withdrawn in the round that found them**: the audit behind the retirement first said **5** of 23 migrations postdate `0.10.1`, then **16**, and both are withdrawn — one commit (`e59f796`) adds five migrations across seven releases, so `git describe --contains` cannot attribute them, and the retired section's own note places `0008` before the boundary; **at least 11 and at most 15** is the defensible bound, and the decision never rested on the aggregate but on `0018` and on `0.38.0`'s own 94-line section, both verified by the dev team. **And what no check covers is stated rather than discovered**: the colour-when-a-terminal-is-attached branch was measured at review under a real pty and is guarded by nothing, the asymmetry being that colour-always fails Case 6 while plain-always costs only a convenience. |
 | 0.73.0 | **The instance that cannot say what it is.** Series `071`, **two independent units** (`VER-001`, `DOC-001`), governed by `RFC 026` — the **third** consecutive series to meet entry criterion 1. **`NFR-REL-012` is new and `Implemented`, and `§10.67` opens and closes.** An installed peisear could not tell anyone which release it was, while this project's own `upgrade-runbook.md` instructs the operator that *"CHANGELOG entries for each version you skip should be read"* — against forward-only migrations and a rollback that loses writes. **Measured on a real binary 2026-11-30**: `--version`, `--help`, `-V` and `-h` each **bound a port and served** — exit 124 under a 6-second timeout in all four cases, still serving — printing nothing and never warning that the argument was ignored; **0** argument-parsing sites and **0** uses of `CARGO_PKG_VERSION` across the workspace; the version surviving only in the archive filename, discarded at `tar xzf`. **The remedy is ordered on the harm rather than on convention**: the startup log line **first**, because the runbook needs the version of the instance that is *running* and a flag reports one somebody still has and remembered to ask; the two flags second; and an unrecognised leading-`-` argument **refused by name**, because the defect was never only that `--version` printed nothing — it was that a mistyped argument **looked like success**. The decision lives in `cli_action`, a pure function in the facade crate (`NFR-MNT-001`), with `main` as the shell that performs it, ahead of the env filter so `--version` cannot fail for a reason unrelated to what it was asked. **No new dependency**: two flags did not earn `clap`, and `RFC 026` `§4.2` says why. **`§4.4` resolved the row's one open question inside the document rather than handing it up** — `--help` names `configuration.md` and does not restate its variables, on `RFC 019`'s stated-once rule. **`RFC 026` `§6` also decided what does not ship**: no PostgreSQL container tag, no second archive set, no runtime backend selection. The architect had **recommended** the tag and **withdrew it** on the owner's instruction to verify it against the philosophy — chiefly because `NFR-REL-011` would make a published image a **fifth** documented install path, owing a PostgreSQL service and a second complete walk forever, and because it helps the wrong user: `scaling.md` frames the subject as *moving from* SQLite, so the realistic PostgreSQL operator already has data and there is no converter. **In its place, one sentence** in `install.md` saying that the Option A, B or C choice commits that installation's data to SQLite. **`DOC-001` is the rest of the owner's question** — are the guides for new users and installation kind and easy enough? **They mostly are**, and `RFC 026` `§2` records what is good so this release is not read as a verdict on them. Five measured repairs: `first-run.md` loses an opening and a `## Launch` section addressed to an audience nothing routes there, with its build-time sentence **moved** to `build-from-source.md` rather than deleted; `install.md`'s Option A gains the two first-run questions **with the qualification that makes them true** (never in Option B's container, whose stdin is not a terminal and whose image sets `BIND_ADDR`); four bare internal references become prose or links; and the PostgreSQL section moves below *What you'll see*. **`DEC-007`: 709 → 717.** **This release's honest part is its own evidence, three times over.** The first guard written for `NFR-REL-012`'s *without binding a port* clause **could not fail**: a foreground `out=$(timeout 6 peisear --version)` returns only once the process has exited, so the `curl` that followed found the port free **even against the binary that bound it for its whole run** — measured at review against that binary, and corrected to a backgrounded process polled while alive. Asking *what guards each clause* rather than trusting the job's name then found that the **first** clause, the log line, was asserted **nowhere**: grepping the tree for the message `starting peisear` returned one hit, `main.rs` itself. `test-cli-flags` Case 6 is that clause's first guard, planted against the pre-`VER-001` binary before being trusted. And a non-Unicode argument **panicked** at exit 101, because `std::env::args()` unwraps, contradicting `cli_action`'s own documented claim that a positional argument serves unchanged; `args_os()` read lossily fixes it, and Case 7 passes a literal non-UTF-8 byte so reverting that one line is no longer invisible. **`NFR-MNT-004`'s figures are re-derived here after 26 releases** — **132** `src` files, **16** over 500 effective lines, **18** more over 300, largest **2,258** — and the entry **stays P3 on the ratio rather than on the raw counts**: the share over 300 moved **25.6% to 25.8%** while the tree grew by 53%, so the absolute rise that `ROADMAP.md` had described as deterioration was the numerator without the denominator. **What it does not fix.** The startup log field this release makes load-bearing is **not greppable** as `version=<v>`, because the subscriber emits ANSI escapes even when stdout is not a terminal — a human reading the line is fine, exact matching is not, and the one-line remedy is a presentation decision recorded as the owner's. `upgrade-runbook.md`'s *Per-version notes* still ends at `0.10.1` and calls it *"this release"*, 62 minor versions stale, directly below the two sentences `VER-001` added. There is still no converter and no `peisear migrate`, named in `RFC 026` `§7` and deliberately not proposed. And the version is still absent from the authenticated interface, which `§7` names as a separate proposal owing i18n and `external-design.md` work. |

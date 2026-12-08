@@ -9,6 +9,114 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.77.0] — 2026-12-08
+
+**A backend an operator cannot find is not a backend.** MariaDB's storage layer
+shipped at `0.75.0`: its own migration set, a third implementation of the
+`dialect` seam, and a CI job against a real server. What it did not have was a
+way in. `mariadb` appeared **0** times in `install.md`, `first-run.md` and
+`README.md`, so the only people who could run it were the people who had read
+the source.
+
+Its CI job also ran the storage layer alone. This release made CI **derive** the
+test population from `cargo metadata` instead of reading a hand-written list,
+and that one change ran all of `peisear-web`'s integration suites against a real
+MariaDB for the first time. **It found eleven pre-existing production defects,
+every one shipped at `0.75.0` and invisible until the population ran.** Nothing
+here is a regression; the release is what made them visible.
+
+### Added
+
+- **A documented install path for MariaDB.** `install.md` and
+  `configuration.md` now carry it, with the version range declared and the
+  environment variables documented where configuration is documented — the
+  conditions `RFC 021` `§3` requires before a configuration may be described at
+  all. The command resolves today against the published crate.
+- **The per-backend test population is derived rather than remembered.**
+  `RFC 030`: CI reads the integration targets from `cargo metadata`, refuses an
+  empty derivation, invokes each target explicitly and accumulates failures
+  instead of stopping at the first. PostgreSQL's own population had been a
+  hand-written copy of the same 35 targets — exactly what `RFC 021` `§3`
+  condition 3 prohibits, in that condition's own CI. Both backends now derive it.
+- **The documented MariaDB install command is now walked by CI**, not merely
+  published. A job installs the binary with
+  `--no-default-features --features mariadb`, runs it from outside the
+  repository against a database of its own, registers, and asserts an
+  authenticated page — the bar `NFR-REL-011` sets for every install path this
+  project documents, and the same one the PostgreSQL path has had to clear
+  since `0.59.0`. This release documented that path and briefly did not walk it;
+  the release was held until it did.
+- **A backup story for MariaDB, with its commands proved rather than typed.**
+  `docs/operations/backup.md` gains a MariaDB section and the requirements
+  register gains `NFR-CMP-008`, on the terms `NFR-CMP-007` set for PostgreSQL.
+  A new CI step runs **the page's own commands** against a real server on every
+  push — dump, build the restore target the way the page tells an operator to,
+  restore, confirm a known row reads back — on the precedent `CON-004` set when
+  PostgreSQL's section was written.
+
+### Fixed
+
+- **Seven call sites emitted SQL MariaDB does not accept.** Five `ON CONFLICT`
+  upserts needing `ON DUPLICATE KEY UPDATE`, two `ESCAPE` clauses whose
+  backslash needed doubling, and the placeholder sites behind them. Production
+  defects on a backend whose storage layer had already shipped.
+- **Two triggers had never fired on this backend.** MariaDB accepts
+  `BEFORE UPDATE OF <columns>` but honours it only when one of the named columns
+  is the *first* assignment in the `SET` list. So on MariaDB a calendar edit
+  could write `planned_end_at` before `planned_start_at` with no error, and a
+  sub-issue could be re-parented past the nesting rule — both validations
+  silently absent rather than failing loudly. The triggers are now unconditional,
+  with their bodies unchanged.
+- **A losing concurrent write was answered a server error instead of a
+  conflict.** MariaDB raises `1020` (`ER_CHECKREAD`) where the other backends
+  raise nothing, and it was translated nowhere, so a user who lost a race saw a
+  500 rather than the conflict the optimistic-lock contract promises.
+- **The staleness basis named the wrong issue about one request in five.** A
+  project-health table reported *“Newer issue”* as the oldest in-flight work.
+  Bare `NOW()` truncates to the whole second and `TIMESTAMPDIFF(SECOND, …)`
+  truncates its result again, so two issues created 1.1 s apart computed the
+  **same** age, and a query with no `ORDER BY` let the engine's scan order pick
+  the basis. Five rounds had recorded this as a flaky test. It was not.
+
+### Changed
+
+- `dialect.rs` gained the per-backend escape clause and the retry primitives the
+  `1020` translation needs; the shared comparison behind the health basis now
+  compares raw ages rather than whole days, which removes the same tie on every
+  backend rather than only the one where it was visible.
+- `RFC 028` carries two dated corrections. `§2.4`'s verification of
+  `BEFORE UPDATE OF` was wrong — both its observations were single-column
+  updates, which is what a broken implementation also produces — and `§3`'s
+  first reason for preferring that syntax over a `<=>` guard is inverted: the
+  guard is the correct, order-independent implementation.
+
+### Documentation
+
+- `architecture/crate-boundaries.md` enumerated the storage crate's Cargo
+  features as `sqlite` and `postgres`. The third has existed since `0.75.0`, so
+  the page a reader checks to understand the crate did not know the backend
+  existed. Corrected, with a MariaDB paragraph and a capability-table row.
+- Two live counts deleted from that page's prose, where this project's own rule
+  is that counts do not belong in prose. One of them could not be reproduced
+  from any target, which is the reason for the rule.
+
+### What this release does not do
+
+- **The release archives and the container image still do not carry this
+  backend.** The documented path is `cargo install` with
+  `--no-default-features --features mariadb`.
+- **`scaling.md`, `background-jobs.md` and `guides/README.md` still describe
+  only PostgreSQL** when they name a backend past SQLite. They are silent about
+  MariaDB rather than wrong about it, and silence is the better failure of the
+  two.
+- **The `1020` retry is silent.** It retries without logging, so an operator
+  cannot see contention happening, and an exhausted retry budget still answers a
+  500 — at parity with SQLite's own expired `busy_timeout`, which is why it is
+  recorded rather than claimed fixed here.
+- **One guard cannot see test files.** The check that bans positional
+  placeholders in production query text excludes test files by design, so the
+  same defect shape can still enter through a harness.
+
 ## [0.76.0] — 2026-12-05
 
 **Only a check keeps a document honest.** The previous release's own final
