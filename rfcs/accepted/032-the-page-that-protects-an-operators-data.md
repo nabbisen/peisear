@@ -1,6 +1,10 @@
 # RFC 032: The page that protects an operator's data
 
-**Status**: **Proposed** 2026-12-08 by the architect.
+**Status**: **Accepted** 2026-12-08 by the owner — “Accepted.” — on the document as
+proposed the same day, **with no amendment before acceptance**.
+*Accepting it authorizes both of `§2`'s decisions and the two requirements in
+`§3`.*
+*Proposed 2026-12-08 by the architect.*
 *This is release-cycle entry criterion 1 for `0.78.0`'s second leg, whose row in
 `ROADMAP.md`'s *What ships next* was authorized 2026-12-08.*
 *Short by intent. Criterion 1's own words: **"An RFC may be as short as its

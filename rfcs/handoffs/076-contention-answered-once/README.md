@@ -1,0 +1,105 @@
+# Series 076 — Contention, answered once instead of three ways
+
+**Governing RFCs**, both accepted by the owner 2026-12-08 on the documents as
+proposed the same day:
+
+- [`rfcs/accepted/031-contention-answered-once.md`](../../accepted/031-contention-answered-once.md)
+  — the contention leg.
+- [`rfcs/accepted/032-the-page-that-protects-an-operators-data.md`](../../accepted/032-the-page-that-protects-an-operators-data.md)
+  — the backup leg.
+
+**Release**: `0.78.0`, whose row in `ROADMAP.md`'s *What ships next* the owner
+authorized 2026-12-08. **The row, not the cut.** The cut is exit criterion 7 and
+the owner approves it separately, after the work. Nothing in this series
+authorizes a tag, a publish, or a release.
+
+## Series state
+
+**Five units, none started.** Two legs, and they do not depend on each other.
+
+| Unit | Leg | What it does | Depends on |
+|---|---|---|---|
+| `ISO-001` | contention | `begin_guarded` sets `READ COMMITTED` explicitly; `NFR-CONC-008`; prove `1020` cannot arise **against this product's own query shapes** | — |
+| `ISO-002` | contention | Delete `should_retry_stale_lock`, its 9 call sites, and the tests that exist to exercise the retry | `ISO-001` |
+| `ISO-003` | contention | Contention answers `503` with `Retry-After` on all three backends; map `SQLITE_BUSY`; `NFR-CONC-009` | `ISO-001` |
+| `BAK-001` | backup | `backup.md`'s PostgreSQL commands stop putting a credential in `argv`; one idiom for all three backends; `NFR-SEC-008` | — |
+| `BAK-002` | backup | SQLite's backup procedure is proved by CI against a real file; `NFR-REL-013` | — |
+
+**The measurement is already done and is in `RFC 031` `§2`.** Do not re-derive
+it. A real `mariadb:11` server (`11.8.10-MariaDB`) was measured at
+`REPEATABLE-READ` with `innodb_snapshot_isolation = 1`; `1020` was reproduced as
+shipped; both `READ COMMITTED` and `innodb_snapshot_isolation=OFF` stopped it;
+and the conditional `UPDATE` refused a stale token and accepted a current one
+under both levels. **What that measurement did not establish** is in `RFC 031`
+`§9`, and closing one of those bounds is `ISO-001`'s actual job: the matrix used
+a synthetic collision, **not this product's own queries**, and no suite was run
+under either lever.
+
+## What is deliberately not in this series
+
+- **The retry path's observability, and `teams::`'s two unhandled call sites.**
+  `RFC 031` `§8`: both dissolve once `ISO-002` lands. Writing a unit to log a
+  retry that is about to be deleted is the waste the RFC's own argument forbids.
+  They return as scope only if `§3` is reversed.
+- **Any change to the optimistic lock.** `RFC 031` `§2` measured it as
+  isolation-independent. Do not touch it.
+- **`scaling.md`, `background-jobs.md`, `guides/README.md`.** `RFC 032` `§4`:
+  silent about MariaDB rather than wrong about it, and `RFC 021` `§2` ranks
+  invisible above oversold.
+- **Deleting `issue_events::days_since_last_status_change_per_in_flight_issue`.**
+  The architect recommended it and **the owner has not decided it**. It has no
+  governing RFC, so it could not be a unit here even if he had. Leave it alone.
+
+## Working rules
+
+These are the rules this project has paid for. Each one is here because ignoring
+it cost a round. Rules 1–8 carry forward from series `075`; 9 and 10 are new,
+and both are the architect's own failures from this round's scoping.
+
+1. **Report new red rather than absorbing it.** A defect you find is a finding
+   to report, not a licence to widen the unit.
+2. **Plant by copying files. Never `git checkout --`, `git stash`, or `git
+   restore` a tree you do not solely own.** Rebuild the binary the check
+   actually reads, or use `git worktree add` for a clean-tree baseline.
+3. **Editing a gate means running that gate.** `BAK-002` edits
+   `.github/workflows/test.yml`, which *is* a gate. Reading the other call sites
+   is not running it.
+4. **Count with the runner, never with a grep.** `grep -c` counts lines, not
+   occurrences. `cargo test --list` alone is not enough. `wc -l` the artefact
+   before writing a number — including your own output.
+5. **An empty result is a fact about your filter.** This round produced three
+   of them: a `--include=*.rs` that the shell globbed away and reported *"0 call
+   sites"* for a function with 18, a requirement-family scan that matched no
+   headings, and a history-table filter that missed `**0.76.0 (this baseline)**`
+   because of the bold. None was a fact about the product.
+6. **Do not write a count into prose.** Derive a figure at run time, or delete
+   the sentence rather than correcting it.
+7. **A check may not decide what a person decides**, and a new check states its
+   own limits in its own doc comment.
+8. **What the RFCs decline stays declined.** See *What is deliberately not in
+   this series* above. None of it is an oversight to helpfully fix.
+9. **A real server is reachable when Podman looks broken, and no `sudo` is
+   needed.** The host's store is pinned to `overlay`, which refuses btrfs, and
+   `/dev/net/tun` exists with its module unloaded, so rootless networking dies.
+   Work around both with an **isolated store** (`--root`/`--runroot` under the
+   scratch directory, `--storage-driver=vfs`) and **`--network=host`** with the
+   server's own `--port=<n>`. **Clean the store up with `podman unshare rm -rf`
+   from the *default* store** — the files are userns-mapped, so a plain `rm -rf`
+   fails on every one of them, and a `podman unshare chown` only remaps them to
+   a subuid. *The architect hit this wall again this round even though series
+   `075`'s rule 9 already said `podman unshare rm`; it is restated here with the
+   `chown` dead end named, because a rule you have to reconstruct is a rule that
+   did not reach you.*
+10. **A harness that printed nothing is not a negative result.** This round's
+    first isolation experiment ran three trials, printed no session output, and
+    would have read as *"`1020` does not arise"*. No SQL had run: `podman exec`
+    without `-i` dropped the heredoc and an empty script executed. **Make an
+    experiment prove it ran** — print the script's byte count, assert the output
+    is non-empty, and say explicitly when a trial measured nothing. An error you
+    cannot see is indistinguishable from an error that did not happen.
+
+## Reporting
+
+One review-request package per unit, each its own directory with a `README.md`
+as its entry point. Name the measurement and its method, not just the result:
+what you ran, over what population, and **what you did not check**.

@@ -1,6 +1,12 @@
 # RFC 031: Contention, answered once instead of three ways
 
-**Status**: **Proposed** 2026-12-08 by the architect.
+**Status**: **Accepted** 2026-12-08 by the owner — “Accepted.” — on the document as
+proposed the same day, **with no amendment before acceptance**.
+*Accepting it authorizes `§3`'s decision (`READ COMMITTED`, set explicitly),
+`§5`'s deletion of the retry compensation, and `§6`'s default of `503` with
+`Retry-After`; and it confirms `§4`'s measurement as closing the read-stability
+question rather than defaulting it.*
+*Proposed 2026-12-08 by the architect.*
 *This is release-cycle entry criterion 1 for `0.78.0`, whose row in `ROADMAP.md`'s
 *What ships next* was authorized 2026-12-08 — the row, not the cut, which remains
 exit criterion 7's.*
@@ -151,7 +157,9 @@ and which this RFC exists partly to correct.
 `NFR-CONC-001` requires a 409 when the client's token *does not match*;
 `NFR-CONC-006` governs what that 409 must contain. Neither says anything about
 contention preventing completion. So today's 500 — `StorageError::Database` →
-`Internal("database error")`, `error.rs:164` and `:491` — **is not a breach of
+`Internal("database error")`, **`error.rs:165`–`166` and `:492`–`493`** (corrected
+here from `:164`/`:491`, which this RFC first cited and which are the lines
+above each) — **is not a breach of
 either requirement. It is the absence of a decision**, which is a smaller thing
 honestly stated and a different thing to fix.
 
