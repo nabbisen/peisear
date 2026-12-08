@@ -3750,6 +3750,25 @@ New dependencies SHOULD be reviewed for licence, maintenance status, and
 security posture. `Cargo.lock` MUST be committed.
 *Source*: project convention. *Status*: Implemented. *Priority*: P2.
 
+**NFR-SEC-008 — No credential in `argv` in a documented procedure**
+No procedure documented for operators MAY place a password, token, or a
+URL containing one, in a command's arguments. Credentials MUST be
+supplied through the environment or a mode-restricted file.
+*Rationale*: `argv` is readable by other local users; the specification
+said nothing about this — `argv`, `process list` and `process table`
+appeared on 0 lines of this document before this entry — while
+`backup.md` itself already explained the hazard, in one section while
+walking into it in another.
+*Source*: `RFC 032`, accepted 2026-12-08 by the owner.
+*Status*: **Implemented** — `BAK-001`, series `076`. `backup.md`'s
+PostgreSQL section now builds a password-stripped connection string
+and supplies the password through `PGPASSWORD`, the same property its
+MariaDB section already had; the credential's absence from `argv` was
+confirmed directly via `strace -e trace=execve` against a real
+`postgres:17` server, for both the dump and the restore commands, not
+inferred from reading the script.
+*Priority*: P2.
+
 ### 5.6 Performance and scale — `NFR-PERF`
 
 **NFR-PERF-001 — Target scale**
@@ -11134,15 +11153,27 @@ it is in progress, not deferred.
 | Concurrency | 9 | 9 | — | — | — | — |
 | Accessibility | 12 | 9 | — | — | 1 | 2 (residual, unguarded) |
 | Language | 5 | 2 | 1 | — | 1 | 1 |
-| Security | 7 | 7 | — | — | — | — |
+| Security | 8 | 8 | — | — | — | — |
 | Performance | 4 | 4 | — | — | — | — |
 | Maintainability | 10 | 9 | 1 | — | — | — |
 | Release | 12 | 10 | 1 | — | — | 1 undefined |
 | Compatibility | 8 | 8 | — | — | — | — |
-| **Non-functional total** | **75** | **66** | **3** | **0** | **2** | **4** |
+| **Non-functional total** | **76** | **67** | **3** | **0** | **2** | **4** |
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.78.0 (series 076), one row and the total:
+Security, on `NFR-SEC-008` being added** (`BAK-001`, the owner's
+2026-12-08 acceptance of `RFC 032`). Re-summed from each entry's own
+`*Status*` line rather than incremented by the delta, per `DEC-028`'s
+own standing instruction: all **eight** `NFR-SEC` entries read
+`Implemented`, so the row is `8 | 8 | — | — | — | —`, and the
+non-functional total re-sums across its nine rows to
+`67+3+0+2+4 = 76` — the column sums being
+`8+9+9+2+8+4+9+10+8 = 67` Implemented and
+`8+9+12+5+8+4+10+12+8 = 76` in total, against `spec_scan`'s own
+178-entry population assertion.
 
 **Re-derived at 0.78.0 (series 076), one row and the total:
 Concurrency, on `NFR-CONC-009` being added** (`ISO-003`, the owner's

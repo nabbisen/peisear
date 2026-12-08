@@ -132,6 +132,21 @@ not an environment variable.
   key, generated or explicit; if the key changes, all existing
   sessions invalidate. This is intentional.
 
+## Keeping the password out of `argv`
+
+**PostgreSQL and MariaDB, both below, connect with a password-bearing
+connection string. Supply that password through the environment,
+never as a command-line argument or as part of a URL passed on the
+command line** — anything on the command line lands in `argv`,
+readable by any other local process for as long as this one runs
+(`ps`, `/proc/<pid>/cmdline` on Linux), and in your shell history
+afterward. The environment is not a secret store either — the same
+process's environment is still readable by that same user and by
+root (`/proc/<pid>/environ` on Linux) — but it keeps the password out
+of those two specific places, which is what the commands below
+guarantee, stated once here rather than twice in different words for
+each backend.
+
 ## PostgreSQL
 
 **A supported configuration since `0.59.0`**, reached by `cargo
@@ -156,38 +171,56 @@ because peisear never configures the server, only connects to it.
 
 **If you want a logical dump anyway**, `pg_dump`/`pg_restore` work
 against whatever `DATABASE_URL` already names, with no peisear-specific
-step:
+step — but `DATABASE_URL` itself carries the password, so passing it
+straight through puts that password in `argv` (see
+[above](#keeping-the-password-out-of-argv)). Pull the password out
+into `PGPASSWORD` and pass `pg_dump`/`psql`/`pg_restore` a connection
+string with the password removed instead — everything else
+`DATABASE_URL` carries (scheme, user, host, port, database name, and
+any query parameters such as `?sslmode=require`) passes through
+unchanged, since only the `user:password@` segment is touched:
 
 ```bash
-pg_dump "$DATABASE_URL" --format=custom --file="peisear-$(date +%F).dump"
+proto="${DATABASE_URL%%://*}"
+rest="${DATABASE_URL#*://}"
+userinfo="${rest%%@*}"
+after_at="${rest#*@}"
+export PGPASSWORD="${userinfo#*:}"
+NO_PASSWORD_URL="${proto}://${userinfo%%:*}@${after_at}"
+
+pg_dump "$NO_PASSWORD_URL" --format=custom --file="peisear-$(date +%F).dump"
 ```
 
 Restore into a fresh, empty database (never the live one a server is
-still serving from) — same connection details as `DATABASE_URL`, a
-different database name, so there is nothing new to configure:
+still serving from) — same connection details as `$NO_PASSWORD_URL`
+above, a different database name, so there is nothing new to
+configure:
 
 ```bash
-psql "$DATABASE_URL" -c "CREATE DATABASE peisear_restored"
-pg_restore --dbname "<your own DATABASE_URL, with peisear_restored in place of the database name>" "peisear-2026-04-23.dump"
+psql "$NO_PASSWORD_URL" -c "CREATE DATABASE peisear_restored"
+pg_restore --dbname "<the same \$NO_PASSWORD_URL above, with peisear_restored in place of the database name>" "peisear-2026-04-23.dump"
 ```
 
 **If `DATABASE_URL` carries query parameters** (`?sslmode=require`,
 say — the normal shape against a managed provider, and the one case
-this pattern must not be automated past): keep them, changing only the
-database-name segment. A blind `bash` string transform like
-`${DATABASE_URL%/*}/peisear_restored` drops everything from the last
-`/` onward — the database name **and** the query parameters together
-— and the restore then connects with neither, which can simply fail
-rather than fail loudly. Build the new connection string by hand for
-this reason, not by habit.
+this pattern must not be automated past): the parsing above keeps
+them untouched in `$NO_PASSWORD_URL`, since it only ever touches the
+segment before `@`. Building the restore target still means changing
+only the database-name segment of `$NO_PASSWORD_URL`, by hand — a
+blind `bash` string transform like
+`${NO_PASSWORD_URL%/*}/peisear_restored` drops everything from the
+last `/` onward — the database name **and** the query parameters
+together — and the restore then connects with neither, which can
+simply fail rather than fail loudly.
 
-Both commands were run against this project's own CI service container
-(`postgres:17`) before this section was written, including a full
-round trip — seed a row, dump, create a fresh database, restore into
-it, confirm the row reads back — not merely typed and assumed to
-work. **That server's own `DATABASE_URL` carries no query parameters**,
-so the round trip proves the dump/restore mechanism itself, not this
-particular shape of connection string against one that has them.
+Both commands were run against this project's own CI service
+container (`postgres:17`) before this section was written, including
+a full round trip — seed a row, dump, create a fresh database,
+restore into it, confirm the row reads back — not merely typed and
+assumed to work, and with **`DATABASE_URL` carrying `?sslmode=disable`**
+(harmless against a container that speaks no TLS), so the round trip
+proves the query-parameter-preserving case this section exists to
+describe, not only the dump/restore mechanism in isolation.
 
 **No generated signing-key file exists on this backend to back up.**
 `JWT_SECRET` must already be set explicitly for peisear to have started
@@ -226,10 +259,8 @@ connection details as flags rather than as a single URL the way
 PostgreSQL's `pg_dump`/`psql` accept `DATABASE_URL` directly — read
 the host, port, user, password and database name out of your own
 `DATABASE_URL` (`mysql://user:password@host:port/dbname`) and pass
-them explicitly. Export the password as `MYSQL_PWD` rather than typing
-it after `-p`: a value on the command line lands in `argv`, which any
-other process on the host can read for as long as this one runs, and
-in your shell history afterward.
+them explicitly, the password through `MYSQL_PWD` rather than `-p`
+(see [above](#keeping-the-password-out-of-argv)).
 
 ```bash
 export MYSQL_PWD="<password>"
@@ -245,11 +276,6 @@ export MYSQL_PWD="<password>"
 mariadb -h <host> -P <port> -u <user> -e "CREATE DATABASE peisear_restored"
 mariadb -h <host> -P <port> -u <user> peisear_restored < "peisear-2026-04-23.sql"
 ```
-
-**`MYSQL_PWD` is narrower than `argv`, not a secret store**: a process's
-environment is still readable by that same user and by root (`/proc/<pid>/environ`
-on Linux), so this keeps the password out of `ps` output and shell
-history, nothing more.
 
 `.github/workflows/test.yml`'s own "backup.md's own MariaDB commands,
 proved against a real server" step runs the same round trip — seed a

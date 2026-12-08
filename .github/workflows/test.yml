@@ -1385,25 +1385,78 @@ jobs:
         # the normal shape against a managed provider) -- this step's
         # own `DATABASE_URL` carried none, so it proved the dump/
         # restore mechanism without ever proving the case the document
-        # exists to warn about. Now carries `?sslmode=disable`
-        # (harmless against this container, which speaks no TLS) and
-        # builds the restore target the same way the document says:
-        # the database-name segment changes, the query string survives
-        # unmodified, written explicitly rather than by a generic
-        # string transform -- the thing `${DATABASE_URL%/*}` got wrong.
+        # exists to warn about. Carries `?sslmode=disable` (harmless
+        # against this container, which speaks no TLS).
+        #
+        # `BAK-001`: the `pg_dump`/`psql`/`pg_restore` lines below (from
+        # the `unset PGPASSWORD` line on) are the document's own
+        # password-out-of-argv commands, run exactly as documented --
+        # not the CI job's own bootstrapping (creating/dropping the two
+        # scratch databases above and below), which keeps using
+        # discrete `-h`/`-U`/`-d` flags with the admin `PGPASSWORD`
+        # already set, since that part is this step's own setup, not
+        # the procedure under test. `RESTORE_TARGET` changes the
+        # database-name segment and keeps the query string unmodified,
+        # written explicitly rather than by a generic string transform
+        # -- the thing `${NO_PASSWORD_URL%/*}` would get wrong, the
+        # same reasoning `backup.md` itself gives.
+        #
+        # `§3` item 2: "not by reasoning" -- `pg_dump` and `pg_restore`
+        # (the dump half and the restore half, `§3` item 3) each run
+        # under `strace -e trace=execve`, which logs the exact `argv`
+        # the kernel received at the moment of `exec`, before the
+        # process does anything else -- deterministic, unlike polling
+        # `/proc/<pid>/cmdline` against a dump this small, which could
+        # finish before a poll ever observed it. This step fails if
+        # the logged `argv` contains the password, or if `strace`
+        # never logged an `execve` for the binary at all (a silent
+        # pass proving nothing is exactly the failure mode this check
+        # exists to rule out).
         run: |
           set -euo pipefail
+          sudo apt-get install -y --no-install-recommends strace
           export PATH="/usr/lib/postgresql/17/bin:$PATH"
           export PGPASSWORD=postgres
           psql -h localhost -U postgres -d postgres -c "DROP DATABASE IF EXISTS backup_doc_check"
           psql -h localhost -U postgres -d postgres -c "CREATE DATABASE backup_doc_check"
           DATABASE_URL="postgres://postgres:postgres@localhost:5432/backup_doc_check?sslmode=disable"
           psql "$DATABASE_URL" -c "CREATE TABLE t (id int); INSERT INTO t VALUES (42);"
-          pg_dump "$DATABASE_URL" --format=custom --file="peisear-$(date +%F).dump"
+
+          unset PGPASSWORD
+          proto="${DATABASE_URL%%://*}"
+          rest="${DATABASE_URL#*://}"
+          userinfo="${rest%%@*}"
+          after_at="${rest#*@}"
+          export PGPASSWORD="${userinfo#*:}"
+          NO_PASSWORD_URL="${proto}://${userinfo%%:*}@${after_at}"
+
+          check_argv_has_no_password() {
+            local trace_file="$1" binary_name="$2"
+            local logged
+            logged=$(grep -F "execve(\"$(command -v "$binary_name")\"" "$trace_file" || true)
+            if [ -z "$logged" ]; then
+              echo "::error::strace never logged an execve for $binary_name -- this proves nothing"
+              exit 1
+            fi
+            echo "$binary_name's own argv per strace: $logged"
+            if printf '%s' "$logged" | grep -q "postgres:postgres@"; then
+              echo "::error::$binary_name's own argv (captured via strace) still carries the password"
+              exit 1
+            fi
+          }
+
+          strace -f -e trace=execve -s 2000 -o pg_dump.strace -- \
+            pg_dump "$NO_PASSWORD_URL" --format=custom --file="peisear-$(date +%F).dump"
+          check_argv_has_no_password pg_dump.strace pg_dump
+
           psql -h localhost -U postgres -d postgres -c "DROP DATABASE IF EXISTS peisear_restored"
-          psql "$DATABASE_URL" -c "CREATE DATABASE peisear_restored"
-          RESTORE_TARGET="postgres://postgres:postgres@localhost:5432/peisear_restored?sslmode=disable"
-          pg_restore --dbname "$RESTORE_TARGET" "peisear-$(date +%F).dump"
+          psql "$NO_PASSWORD_URL" -c "CREATE DATABASE peisear_restored"
+          RESTORE_TARGET="postgres://postgres@localhost:5432/peisear_restored?sslmode=disable"
+
+          strace -f -e trace=execve -s 2000 -o pg_restore.strace -- \
+            pg_restore --dbname "$RESTORE_TARGET" "peisear-$(date +%F).dump"
+          check_argv_has_no_password pg_restore.strace pg_restore
+
           result=$(psql --dbname "$RESTORE_TARGET" -t -c "SELECT id FROM t")
           echo "restored row: $result"
           [ "$(echo "$result" | tr -d '[:space:]')" = "42" ] || { echo "::error::restored row did not read back 42"; exit 1; }
