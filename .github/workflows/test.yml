@@ -1659,9 +1659,9 @@ jobs:
         # does use TCP for `localhost` too -- but `localhost` resolves
         # to the IPv6 loopback (`::1`) first, so the connection would
         # depend on the server's grants covering `::1` rather than
-        # `127.0.0.1`. Measured: `mariadb -h localhost -P ...` without
-        # `-P` hits the Unix socket and fails outright, as expected --
-        # but with `-P` it connects and arrives as `root@::1`, not
+        # `127.0.0.1`. Measured: `mariadb -h localhost` without `-P`
+        # hits the Unix socket and fails outright, as expected -- but
+        # with `-P` it connects and arrives as `root@::1`, not
         # `root@127.0.0.1`. `127.0.0.1` removes the dependency on the
         # IPv6 grant entirely. `MYSQL_PWD` rather than `-p<password>`,
         # same reasoning as the postgres job's own `PGPASSWORD`: keeps
@@ -1678,6 +1678,51 @@ jobs:
           result=$(mariadb -h 127.0.0.1 -P 3306 -u root -N -e "SELECT id FROM t" peisear_restored)
           echo "restored row: $result"
           [ "$result" = "42" ] || { echo "::error::restored row did not read back 42"; exit 1; }
+      # `MDB-010` (`NFR-REL-011`): `install.md`'s own MariaDB path
+      # (`cargo install peisear --no-default-features --features
+      # mariadb`, `MDB-002`) was documented and never walked -- the
+      # three other `--features mariadb` invocations in this job are
+      # a `clippy` pass and two `cargo test` runs, none of which reach
+      # a running, authenticated instance. `CON-001` (`RFC 018` P4)
+      # only proved a build booted; `NFR-REL-011` requires reaching an
+      # authenticated session, the same bar the postgres job's own
+      # install walk above clears. Copies that shape exactly.
+      - name: cargo install --path, with the mariadb feature, to a scratch root
+        run: cargo install --path crates/peisear --no-default-features --features mariadb --root "$HOME/install-walk-mariadb"
+      # A scratch database of its own (`install_walk`), not
+      # `peisear_ci` -- the suite's own leftover rows could collide
+      # with this walk's registration, the same reasoning the backup
+      # round trip above gives for its own scratch database.
+      # `127.0.0.1`, not `localhost`, for the identical reason that
+      # step's own comment gives: this job's `DATABASE_URL` otherwise
+      # resolves `localhost` to the IPv6 loopback under a `-P`-bearing
+      # client, and `127.0.0.1` removes the dependency on `::1`'s own
+      # grants.
+      - name: Walk it -- the mariadb install path, run from outside the repository, register, create a project
+        run: |
+          set -euo pipefail
+          export MYSQL_PWD=mariadb
+          mariadb -h 127.0.0.1 -P 3306 -u root -e "DROP DATABASE IF EXISTS install_walk; CREATE DATABASE install_walk;"
+          mkdir -p "$RUNNER_TEMP/install-walk-mariadb-run"
+          cd "$RUNNER_TEMP/install-walk-mariadb-run"
+          export JWT_SECRET="ci-mariadb-install-walk-not-a-real-secret-$(date +%s)"
+          export DATABASE_URL="mysql://root:mariadb@127.0.0.1:3306/install_walk"
+          "$HOME/install-walk-mariadb/bin/peisear" > peisear-walk.log 2>&1 &
+          pid=$!
+          trap 'cat peisear-walk.log; kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3000/health > /dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:3000/health
+          cookie_jar=cookies.txt
+          code=$(curl -s -o /dev/null -w '%{http_code}' -c "$cookie_jar" \
+            --data-urlencode "email=mariadb-walk@example.com" \
+            --data-urlencode "password=a-real-walk-password-123" \
+            --data-urlencode "display_name=MariaDB Walk" \
+            http://127.0.0.1:3000/register)
+          echo "register: $code"
+          [ "$code" = "303" ] || { echo "::error::register did not redirect (303), got $code"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b "$cookie_jar" http://127.0.0.1:3000/projects)
+          echo "authenticated /projects: $code"
+          [ "$code" = "200" ] || { echo "::error::session from register did not authenticate, got $code"; exit 1; }
 
   build:
     name: cargo build (release-lite)
