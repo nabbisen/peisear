@@ -45,7 +45,7 @@ because the reader meets it already believing they are running the thing.
 | [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Accepted 2026-12-07.** Conditions 1, 2 and 4 met; `--features mariadb` verified published since `0.75.0`. |
 | [`MDB-008`](MDB-008-the-basis-that-is-not-the-oldest.md) | A MariaDB defect five units called a flake: the staleness basis names the wrong issue about one request in five | **Accepted 2026-12-07** (`1be5c74`). Root cause confirmed independently; the fix is deterministic, not merely green. |
 | [`MDB-009`](MDB-009-the-trigger-this-release-fired.md) | `backup.md` and the register owe MariaDB the section and entry `NFR-CMP-004`'s own trigger names, which `MDB-002` fired — **and a CI step that proves that section's own commands against a real server**, which is item 5 and the reason the unit was re-scoped | **Accepted 2026-12-08** (`61dc38d`). All three required edits verified, and the dev team re-proved item 5 itself under working rule 9 — green, then planted red (`ERROR 1146`, exit 1) — rather than resting on the architect's proof of the drafted commands. It also corrected the architect: the runner image is `ubuntu-26.04` and CI's client `1:11.8.6`, not the 24.04/`10.11.14` the review asserted. |
-| [`MDB-010`](MDB-010-the-install-path-nobody-walked.md) | `NFR-REL-011`: the MariaDB install path this release documented, walked by a job | **Scheduled 2026-12-08** — authorized by the owner; **the `0.77.0` cut is held until it is green** |
+| [`MDB-010`](MDB-010-the-install-path-nobody-walked.md) | `NFR-REL-011`: the MariaDB install path this release documented, walked by a job | **Accepted 2026-12-08** — `ddfd1a9`, CI run `48023151237`, 52 of 52 jobs `attempt=1`, `register: 303` and `authenticated /projects: 200` in the job's own log |
 
 **`main` is green, and as of `MDB-008` green by construction rather than by
 luck.** Run `47755030893` (`1be5c74`): **52 of 52 jobs `success`, `attempt=1`**,
@@ -94,8 +94,9 @@ while that step deliberately used `MYSQL_PWD` instead — **the document and its
 own proof disagreeing, which is the defect class the step exists to prevent**.
 The page now documents what CI runs.
 
-**All nine of the conformance units are accepted. A tenth is open, and the
-`0.77.0` cut is held until it is green.** The conformance leg is complete — the
+**All ten units of this series are accepted, and nothing in it is open.**
+`MDB-010` closed the gap the release candidate found, so every install path
+`install.md` offers is now walked by a job and `NFR-REL-011` is true again. The conformance leg is complete — the
 derived population is green on MariaDB and `RFC 021` `§3`'s four conditions are
 met. What reopened the series is the release candidate's own exit-criterion-3
 sweep, not a defect: `MDB-002` documented an install path, and `NFR-REL-011`
