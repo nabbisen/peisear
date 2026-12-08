@@ -45,6 +45,7 @@ because the reader meets it already believing they are running the thing.
 | [`MDB-002`](MDB-002-the-door-that-does-not-exist.md) | `RFC 021` `§3` conditions 1, 2 and 4 for MariaDB | **Accepted 2026-12-07.** Conditions 1, 2 and 4 met; `--features mariadb` verified published since `0.75.0`. |
 | [`MDB-008`](MDB-008-the-basis-that-is-not-the-oldest.md) | A MariaDB defect five units called a flake: the staleness basis names the wrong issue about one request in five | **Accepted 2026-12-07** (`1be5c74`). Root cause confirmed independently; the fix is deterministic, not merely green. |
 | [`MDB-009`](MDB-009-the-trigger-this-release-fired.md) | `backup.md` and the register owe MariaDB the section and entry `NFR-CMP-004`'s own trigger names, which `MDB-002` fired — **and a CI step that proves that section's own commands against a real server**, which is item 5 and the reason the unit was re-scoped | **Accepted 2026-12-08** (`61dc38d`). All three required edits verified, and the dev team re-proved item 5 itself under working rule 9 — green, then planted red (`ERROR 1146`, exit 1) — rather than resting on the architect's proof of the drafted commands. It also corrected the architect: the runner image is `ubuntu-26.04` and CI's client `1:11.8.6`, not the 24.04/`10.11.14` the review asserted. |
+| [`MDB-010`](MDB-010-the-install-path-nobody-walked.md) | `NFR-REL-011`: the MariaDB install path this release documented, walked by a job | **Scheduled 2026-12-08** — authorized by the owner; **the `0.77.0` cut is held until it is green** |
 
 **`main` is green, and as of `MDB-008` green by construction rather than by
 luck.** Run `47755030893` (`1be5c74`): **52 of 52 jobs `success`, `attempt=1`**,
@@ -93,9 +94,14 @@ while that step deliberately used `MYSQL_PWD` instead — **the document and its
 own proof disagreeing, which is the defect class the step exists to prevent**.
 The page now documents what CI runs.
 
-**All nine units of this series are accepted, and nothing in it is open.** The
-leg is complete: `0.77.0`'s cut is now a release-candidate measurement and the
-owner's approval at exit criterion 7, not more unit work.
+**All nine of the conformance units are accepted. A tenth is open, and the
+`0.77.0` cut is held until it is green.** The conformance leg is complete — the
+derived population is green on MariaDB and `RFC 021` `§3`'s four conditions are
+met. What reopened the series is the release candidate's own exit-criterion-3
+sweep, not a defect: `MDB-002` documented an install path, and `NFR-REL-011`
+requires every documented path to be walked by a job reaching an authenticated
+session. Nothing walks the MariaDB one. **`MDB-010`** is that job, and it is the
+architect's own gap — `MDB-002` was accepted without it.
 
 
 **The order is a constraint, not a preference.** `MDB-002` writes the sentence
@@ -165,6 +171,19 @@ ignoring it cost a round.
    identical wall during `MDB-008`'s review the day before, solved it, and
    wrote the solution into a reply rather than into this file. Working rules
    reach you only through this document — that is the whole reason it exists.
+
+10. **Five files in the working tree are the architect's prepared release
+    commit. Do not commit them.** `Cargo.toml` (at `0.77.0`), `Cargo.lock`,
+    `CHANGELOG.md`, and both files under `docs/specification/`. They are
+    `0.77.0`'s release commit, prepared and deliberately uncommitted until the
+    owner approves the cut at exit criterion 7, which is why the working tree's
+    version reads a release that does not exist yet. `MDB-010` touches
+    `.github/workflows/test.yml` and nothing else, so there is no overlap —
+    stage your own files by name rather than with `git add -A`, and if `git
+    status` surprises you, say so rather than resolving it. A copy is held
+    outside the repository, so nothing is lost if they are disturbed, but a
+    version bump committed ahead of its tag is the *"candidate is not
+    released"* defect this project has already paid for twice.
 
 
 ## Reporting
