@@ -294,77 +294,55 @@ pub async fn start_guarded(
     sprint_id: &str,
     expected: Option<DateTime<Utc>>,
 ) -> StorageResult<Guarded<()>> {
-    // `MDB-007`: the whole attempt retries, not just the lock -- see
-    // `dialect::STALE_LOCK_RETRY_LIMIT`'s own doc comment for why a
-    // full retry covers every statement this function runs, rather
-    // than a separate patch at each one that can conflict.
-    for attempt in 0..crate::dialect::STALE_LOCK_RETRY_LIMIT {
-        let attempts_left = crate::dialect::STALE_LOCK_RETRY_LIMIT - attempt - 1;
-        let mut tx = crate::dialect::begin_guarded(pool).await?;
-        // `CON-005` Group B: `team_id` is immutable once a sprint exists,
-        // so this first read needs no lock -- only the second, below,
-        // needs to be trusted for `status`/`updated_at`.
-        let team_id = find_by_id(&mut *tx, sprint_id)
-            .await?
-            .ok_or(StorageError::NotFound)?
-            .team_id;
-        if let Err(e) =
-            crate::dialect::lock_scope(&mut tx, "sprints", "team_id", &team_id, "id").await
-        {
-            if crate::dialect::should_retry_stale_lock(&e, attempts_left) {
-                continue;
-            }
-            return Err(e);
-        }
-        let sprint = find_by_id(&mut *tx, sprint_id)
-            .await?
-            .ok_or(StorageError::NotFound)?;
-        if !stamp_matches(expected, sprint.updated_at) {
-            return Ok(Guarded::Stale {
-                current_updated_at: sprint.updated_at,
-            });
-        }
-        match sprint.status {
-            SprintStatus::Planned => {}
-            SprintStatus::Active => {
-                return Err(StorageError::Validation(
-                    peisear_i18n::MessageKey::SprintAlreadyActiveMessage,
-                ));
-            }
-            SprintStatus::Completed => {
-                return Err(StorageError::Validation(
-                    peisear_i18n::MessageKey::SprintCannotRestartCompletedMessage,
-                ));
-            }
-        }
-        if let Some(other) = active_for_team(&mut *tx, &sprint.team_id).await? {
-            return Err(StorageError::Conflict(
-                peisear_i18n::MessageKey::OtherSprintActiveInTeamMessage {
-                    sprint_name: other.name,
-                },
+    let mut tx = crate::dialect::begin_guarded(pool).await?;
+    // `CON-005` Group B: `team_id` is immutable once a sprint exists,
+    // so this first read needs no lock -- only the second, below,
+    // needs to be trusted for `status`/`updated_at`.
+    let team_id = find_by_id(&mut *tx, sprint_id)
+        .await?
+        .ok_or(StorageError::NotFound)?
+        .team_id;
+    crate::dialect::lock_scope(&mut tx, "sprints", "team_id", &team_id, "id").await?;
+    let sprint = find_by_id(&mut *tx, sprint_id)
+        .await?
+        .ok_or(StorageError::NotFound)?;
+    if !stamp_matches(expected, sprint.updated_at) {
+        return Ok(Guarded::Stale {
+            current_updated_at: sprint.updated_at,
+        });
+    }
+    match sprint.status {
+        SprintStatus::Planned => {}
+        SprintStatus::Active => {
+            return Err(StorageError::Validation(
+                peisear_i18n::MessageKey::SprintAlreadyActiveMessage,
             ));
         }
-        let write = sqlx::query(&crate::dialect::sql(
-            r#"
-            UPDATE sprints
-            SET status = 'active', started_at = CURRENT_TIMESTAMP
-            WHERE id = ?
-            "#,
-        ))
-        .bind(sprint_id)
-        .execute(&mut *tx)
-        .await;
-        if let Err(e) = write {
-            let e: StorageError = e.into();
-            if crate::dialect::should_retry_stale_lock(&e, attempts_left) {
-                continue;
-            }
-            return Err(e);
+        SprintStatus::Completed => {
+            return Err(StorageError::Validation(
+                peisear_i18n::MessageKey::SprintCannotRestartCompletedMessage,
+            ));
         }
-        tx.commit().await?;
-        return Ok(Guarded::Written(()));
     }
-    unreachable!("the loop above always returns before attempts run out")
+    if let Some(other) = active_for_team(&mut *tx, &sprint.team_id).await? {
+        return Err(StorageError::Conflict(
+            peisear_i18n::MessageKey::OtherSprintActiveInTeamMessage {
+                sprint_name: other.name,
+            },
+        ));
+    }
+    sqlx::query(&crate::dialect::sql(
+        r#"
+        UPDATE sprints
+        SET status = 'active', started_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        "#,
+    ))
+    .bind(sprint_id)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Guarded::Written(()))
 }
 
 /// Transition `active` → `completed`. Sprint can only be
@@ -679,76 +657,56 @@ pub async fn reopen_guarded(
     sprint_id: &str,
     expected: Option<DateTime<Utc>>,
 ) -> StorageResult<Guarded<()>> {
-    // `MDB-007`: see `start_guarded`'s own comment -- the whole
-    // attempt retries, not just the lock.
-    for attempt in 0..crate::dialect::STALE_LOCK_RETRY_LIMIT {
-        let attempts_left = crate::dialect::STALE_LOCK_RETRY_LIMIT - attempt - 1;
-        let mut tx = crate::dialect::begin_guarded(pool).await?;
-        let team_id = find_by_id(&mut *tx, sprint_id)
-            .await?
-            .ok_or(StorageError::NotFound)?
-            .team_id;
-        if let Err(e) =
-            crate::dialect::lock_scope(&mut tx, "sprints", "team_id", &team_id, "id").await
-        {
-            if crate::dialect::should_retry_stale_lock(&e, attempts_left) {
-                continue;
-            }
-            return Err(e);
-        }
-        let sprint = find_by_id(&mut *tx, sprint_id)
-            .await?
-            .ok_or(StorageError::NotFound)?;
-        if !stamp_matches(expected, sprint.updated_at) {
-            return Ok(Guarded::Stale {
-                current_updated_at: sprint.updated_at,
-            });
-        }
-        if !matches!(sprint.status, SprintStatus::Completed) {
-            return Err(StorageError::Validation(
-                peisear_i18n::MessageKey::SprintNotCompletedMessage,
-            ));
-        }
-        if let Some(other) = active_for_team(&mut *tx, &sprint.team_id).await? {
-            return Err(StorageError::Conflict(
-                peisear_i18n::MessageKey::OtherSprintActiveInTeamMessage {
-                    sprint_name: other.name,
-                },
-            ));
-        }
-        let write = sqlx::query(&crate::dialect::sql(
-            r#"
-            UPDATE sprints
-            SET status = 'active', completed_at = NULL
-            WHERE id = ?
-            "#,
-        ))
-        .bind(sprint_id)
-        .execute(&mut *tx)
-        .await;
-        if let Err(e) = write {
-            let e: StorageError = e.into();
-            if crate::dialect::should_retry_stale_lock(&e, attempts_left) {
-                continue;
-            }
-            return Err(e);
-        }
-        sqlx::query(&crate::dialect::sql(
-            "DELETE FROM sprint_burndown_points WHERE sprint_id = ?",
-        ))
-        .bind(sprint_id)
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query(&crate::dialect::sql(
-            "DELETE FROM sprint_records WHERE sprint_id = ?",
-        ))
-        .bind(sprint_id)
-        .execute(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        return Ok(Guarded::Written(()));
+    let mut tx = crate::dialect::begin_guarded(pool).await?;
+    let team_id = find_by_id(&mut *tx, sprint_id)
+        .await?
+        .ok_or(StorageError::NotFound)?
+        .team_id;
+    crate::dialect::lock_scope(&mut tx, "sprints", "team_id", &team_id, "id").await?;
+    let sprint = find_by_id(&mut *tx, sprint_id)
+        .await?
+        .ok_or(StorageError::NotFound)?;
+    if !stamp_matches(expected, sprint.updated_at) {
+        return Ok(Guarded::Stale {
+            current_updated_at: sprint.updated_at,
+        });
     }
-    unreachable!("the loop above always returns before attempts run out")
+    if !matches!(sprint.status, SprintStatus::Completed) {
+        return Err(StorageError::Validation(
+            peisear_i18n::MessageKey::SprintNotCompletedMessage,
+        ));
+    }
+    if let Some(other) = active_for_team(&mut *tx, &sprint.team_id).await? {
+        return Err(StorageError::Conflict(
+            peisear_i18n::MessageKey::OtherSprintActiveInTeamMessage {
+                sprint_name: other.name,
+            },
+        ));
+    }
+    sqlx::query(&crate::dialect::sql(
+        r#"
+        UPDATE sprints
+        SET status = 'active', completed_at = NULL
+        WHERE id = ?
+        "#,
+    ))
+    .bind(sprint_id)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(&crate::dialect::sql(
+        "DELETE FROM sprint_burndown_points WHERE sprint_id = ?",
+    ))
+    .bind(sprint_id)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(&crate::dialect::sql(
+        "DELETE FROM sprint_records WHERE sprint_id = ?",
+    ))
+    .bind(sprint_id)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Guarded::Written(()))
 }
 
 /// [`add_issue`], but only if the sprint's status is one of `allowed` **at

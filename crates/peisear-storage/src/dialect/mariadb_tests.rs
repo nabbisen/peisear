@@ -824,7 +824,8 @@ async fn lock_issue_set_for_sprint_runs_without_error() {
 /// script -- found by first showing `sprints::start_guarded`'s shape
 /// (a plain read, then a lock, then a re-read, then a write) does
 /// *not* reproduce it in eleven real trials, then reading
-/// `delete_guarded`'s own doc comment, which already names the actual
+/// `delete_guarded`'s own doc comment (before `ISO-002` deleted it
+/// along with the retry it justified), which already named the actual
 /// pairing: `update_guarded`/`close_at_guarded` hold
 /// `lock_user_capacity_scope` and read-then-blindly-write inside that
 /// transaction, while `delete_guarded` is a single autocommit
@@ -834,19 +835,21 @@ async fn lock_issue_set_for_sprint_runs_without_error() {
 /// pinned a now-stale snapshot.
 ///
 /// This replays one attempt of `update_guarded`'s own sequence by
-/// hand (no retry loop) so the raw, unclassified error is visible,
-/// racing a real call to the public `delete_guarded`. Before
-/// `ISO-001`'s fix (`begin_guarded`'s MariaDB body setting no
-/// isolation level, left on the server's own `REPEATABLE READ`
-/// default): A's `UPDATE`, issued after B's `DELETE` has already
-/// committed, raised `1020`, `is_stale_lock_conflict`-classified --
-/// measured directly, five-for-five trials, before this function's
-/// own fix landed. After it (`READ COMMITTED` explicit): A's same
-/// `UPDATE` sees B's commit at statement execution time instead of
-/// through a pinned snapshot, so it affects zero rows cleanly rather
-/// than raising `1020` -- also five-for-five. This test encodes the
-/// post-fix invariant; a return of the pre-fix behaviour fails loudly
-/// rather than silently passing.
+/// hand, racing a real call to the public `delete_guarded` -- the
+/// hand-rolled replay is only to inject a controlled delay between
+/// the read and the write that the real function exposes no hook for
+/// (since `ISO-002`, `update_guarded` has no retry loop to bypass
+/// either; this was already true before it). Before `ISO-001`'s fix
+/// (`begin_guarded`'s MariaDB body setting no isolation level, left on
+/// the server's own `REPEATABLE READ` default): A's `UPDATE`, issued
+/// after B's `DELETE` has already committed, raised a raw `1020`
+/// (`ER_CHECKREAD`) -- measured directly, five-for-five trials, before
+/// this function's own fix landed. After it (`READ COMMITTED`
+/// explicit): A's same `UPDATE` sees B's commit at statement execution
+/// time instead of through a pinned snapshot, so it affects zero rows
+/// cleanly rather than raising `1020` -- also five-for-five. This test
+/// encodes the post-fix invariant; a return of the pre-fix behaviour
+/// fails loudly rather than silently passing.
 #[tokio::test]
 async fn update_guarded_sees_a_concurrent_unguarded_delete_instead_of_raising_1020() {
     let pool = migrated_pool().await;
@@ -873,8 +876,8 @@ async fn update_guarded_sees_a_concurrent_unguarded_delete_instead_of_raising_10
     // Task A: one hand-rolled attempt of update_guarded's own
     // sequence -- begin_guarded, lock_user_capacity_scope, find
     // (pins the snapshot here), then the same unconditional UPDATE
-    // update_in_tx issues -- with the retry loop removed so the raw
-    // error, if any, is directly observable.
+    // update_in_tx issues -- hand-rolled only to inject the sleep
+    // below, which the real function exposes no hook for.
     let a = {
         let pool = pool.clone();
         let user_id = user_id.clone();
@@ -938,8 +941,16 @@ async fn update_guarded_sees_a_concurrent_unguarded_delete_instead_of_raising_10
             "the row B already deleted cannot match A's own UPDATE"
         ),
         Err(e) => {
+            const ER_CHECKREAD: u16 = 1020;
+            let is_1020 = matches!(
+                &e,
+                sqlx::Error::Database(db)
+                    if db
+                        .try_downcast_ref::<sqlx::mysql::MySqlDatabaseError>()
+                        .is_some_and(|m| m.number() == ER_CHECKREAD)
+            );
             assert!(
-                !crate::dialect::is_stale_lock_conflict(&e),
+                !is_1020,
                 "ISO-001 regression: a concurrent unguarded delete raised a raw 1020 \
                  through update_guarded's own statement shape instead of being seen \
                  cleanly at statement execution time: {e}"
