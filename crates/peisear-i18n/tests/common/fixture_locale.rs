@@ -36,6 +36,7 @@ pub fn render(key: MessageKey) -> String {
         MessageKey::Forbidden => "[fx] access denied".to_string(),
         MessageKey::NotFound => "[fx] nothing here".to_string(),
         MessageKey::InternalError => "[fx] internal trouble — try again".to_string(),
+        MessageKey::ServiceUnavailableMessage => "[fx] busy — try again shortly".to_string(),
         MessageKey::OptimisticLockConflict { entity } => format!(
             "[fx] {} changed elsewhere while editing",
             entity_label(entity)
@@ -770,6 +771,7 @@ pub fn render(key: MessageKey) -> String {
         MessageKey::ApiUnauthorizedMessage => "[fx-api-unauthorized]".to_string(),
         MessageKey::ApiForbiddenMessage => "[fx-api-forbidden]".to_string(),
         MessageKey::ApiNotFoundMessage => "[fx-api-not-found]".to_string(),
+        MessageKey::ApiServiceUnavailableMessage => "[fx-api-service-unavailable]".to_string(),
         MessageKey::ApiOptimisticLockConflictMessage { entity } => {
             format!("[fx-api-lock-conflict] {}", entity_label(entity))
         }

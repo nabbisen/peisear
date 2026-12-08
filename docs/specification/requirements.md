@@ -2780,6 +2780,20 @@ invariant any later change could rely on.
 *Status*: **Implemented** — `ISO-001`, series `076`.
 *Priority*: P2.
 
+**NFR-CONC-009 — Contention has one answer**
+When contention prevents a guarded transaction from completing, the
+response MUST be `503` with `Retry-After` on every supported backend,
+and MUST NOT be an opaque 500.
+*Rationale*: `RFC 031` §6 — before this requirement, a lock/busy-timeout
+failure reached `StorageError::Database`, was logged as "database error",
+and became an opaque `Internal` (`500`): not a breach of the optimistic-lock
+contract (`NFR-CONC-001`/`NFR-CONC-006` govern a token mismatch, not
+contention preventing completion at all), but the absence of a decision.
+`SQLITE_BUSY` was mapped nowhere at all before this unit.
+*Source*: `RFC 031`, accepted 2026-12-08 by the owner.
+*Status*: **Implemented** — `ISO-003`, series `076`.
+*Priority*: P2.
+
 ### 5.3 Accessibility — `NFR-A11Y`
 
 Accessibility requirements are acceptance criteria per screen, not a
@@ -11117,7 +11131,7 @@ it is in progress, not deferred.
 | Direct manipulation | 7 | 7 | — | — | — | — |
 | **Functional total** | **102** | **99** | **1** | **1** | **1** | **0** |
 | Privacy | 8 | 8 | — | — | — | — |
-| Concurrency | 8 | 8 | — | — | — | — |
+| Concurrency | 9 | 9 | — | — | — | — |
 | Accessibility | 12 | 9 | — | — | 1 | 2 (residual, unguarded) |
 | Language | 5 | 2 | 1 | — | 1 | 1 |
 | Security | 7 | 7 | — | — | — | — |
@@ -11125,10 +11139,22 @@ it is in progress, not deferred.
 | Maintainability | 10 | 9 | 1 | — | — | — |
 | Release | 12 | 10 | 1 | — | — | 1 undefined |
 | Compatibility | 8 | 8 | — | — | — | — |
-| **Non-functional total** | **74** | **65** | **3** | **0** | **2** | **4** |
+| **Non-functional total** | **75** | **66** | **3** | **0** | **2** | **4** |
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.78.0 (series 076), one row and the total:
+Concurrency, on `NFR-CONC-009` being added** (`ISO-003`, the owner's
+2026-12-08 acceptance of `RFC 031`). Re-summed from each entry's own
+`*Status*` line rather than incremented by the delta, per `DEC-028`'s
+own standing instruction: all **nine** `NFR-CONC` entries read
+`Implemented`, so the row is `9 | 9 | — | — | — | —`, and the
+non-functional total re-sums across its nine rows to
+`66+3+0+2+4 = 75` — the column sums being
+`8+9+9+2+7+4+9+10+8 = 66` Implemented and
+`8+9+12+5+7+4+10+12+8 = 75` in total, against `spec_scan`'s own
+177-entry population assertion.
 
 **Re-derived at 0.78.0 (series 076), one row and the total:
 Concurrency, on `NFR-CONC-008` being added** (`ISO-001`, the owner's

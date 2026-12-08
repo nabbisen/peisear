@@ -84,6 +84,9 @@ pub(crate) fn render(key: MessageKey) -> String {
         MessageKey::Forbidden => "permission denied".to_string(),
         MessageKey::NotFound => "resource not found".to_string(),
         MessageKey::InternalError => "An internal error occurred. Please try again.".to_string(),
+        MessageKey::ServiceUnavailableMessage => {
+            "The server is busy right now. Please try again in a moment.".to_string()
+        }
         MessageKey::OptimisticLockConflict { entity } => format!(
             "Someone else updated this {} while you were editing. \
              Please reload the page and re-apply your change so you \
@@ -1116,6 +1119,9 @@ pub(crate) fn render(key: MessageKey) -> String {
             "You do not have permission to access this resource.".to_string()
         }
         MessageKey::ApiNotFoundMessage => "Resource not found.".to_string(),
+        MessageKey::ApiServiceUnavailableMessage => {
+            "The server is busy right now. Please retry.".to_string()
+        }
         MessageKey::ApiOptimisticLockConflictMessage { entity } => format!(
             "Someone else updated this {} while you were editing. Reload and re-apply your change.",
             entity_label(entity)

@@ -1284,6 +1284,92 @@ pub(crate) fn translate_trigger_error(e: sqlx::Error) -> crate::StorageError {
     e.into()
 }
 
+/// `ISO-003` (`RFC 031` `§6`): is this `sqlx::Error` the shape a
+/// guarded transaction takes when contention prevents it from
+/// completing — SQLite's `busy_timeout` expiring, measured directly
+/// against a real `busy_timeout(300ms)` connection racing a writer
+/// holding `BEGIN IMMEDIATE` open: `sqlx::Error::Database` whose
+/// `.code()` is `"5"` (`SQLITE_BUSY`'s own base result code; no
+/// extended sub-code applied in the measured case). `.code()` returns
+/// SQLite's *extended* result code even when extended codes are
+/// disabled, so a future SQLite that started returning
+/// `SQLITE_BUSY_RECOVERY` (261), `SQLITE_BUSY_SNAPSHOT` (517) or
+/// `SQLITE_BUSY_TIMEOUT` (773) for this same scenario would need this
+/// match widened — not measured to occur in this crate's own
+/// `busy_timeout(5s)` configuration, so not matched speculatively.
+///
+/// **Not SQLite's `SQLITE_LOCKED` (6)** — a different conflict,
+/// between two statements on the *same* connection under
+/// shared-cache mode, which this crate never enables.
+///
+/// Used at the `peisear-web` boundary (`error.rs`'s
+/// `From<StorageError> for AppError`/`ApiAppError`) to answer `503`
+/// instead of `500` — not here, to retry. `§4`: this function
+/// classifies; it does not act.
+#[cfg(feature = "sqlite")]
+pub fn is_contention(e: &sqlx::Error) -> bool {
+    matches!(
+        e,
+        sqlx::Error::Database(db) if db.code().as_deref() == Some("5")
+    )
+}
+
+/// PostgreSQL sibling of the SQLite [`is_contention`] above
+/// (`ISO-003`). `begin_guarded`'s own `SET LOCAL lock_timeout = '5s'`
+/// (`ISO-001`) is what this classifies the expiry of — measured
+/// directly against a real server: a `SELECT … FOR UPDATE` blocked
+/// behind another transaction's own row lock, with `lock_timeout`
+/// shortened to `300ms` on the blocked session, raises
+/// `sqlx::Error::Database` whose `.code()` (PostgreSQL's wire-level
+/// `SQLSTATE`) is `"55P03"` (`lock_not_available`), message
+/// *"canceling statement due to lock timeout"*.
+///
+/// **Not PostgreSQL's own deadlock detector** (`SQLSTATE "40P01"`,
+/// `deadlock_detected`) — a different failure mode `RFC 031` does not
+/// name and this unit did not measure; left a genuine `500` rather
+/// than guessed into this classifier's scope.
+#[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+pub fn is_contention(e: &sqlx::Error) -> bool {
+    matches!(
+        e,
+        sqlx::Error::Database(db) if db.code().as_deref() == Some("55P03")
+    )
+}
+
+/// MariaDB sibling of the SQLite [`is_contention`] above (`ISO-003`).
+/// `begin_guarded`'s own `SET SESSION innodb_lock_wait_timeout = 5`
+/// (`ISO-001`) is what this classifies the expiry of. **MariaDB's own
+/// `.code()` is useless here** — measured directly: a `SELECT … FOR
+/// UPDATE` blocked behind another transaction's row lock, with
+/// `innodb_lock_wait_timeout` shortened to `1` on the blocked session,
+/// raises a `sqlx::Error::Database` whose `.code()` is `"HY000"`, the
+/// generic SQLSTATE dozens of unrelated MySQL/MariaDB errors share —
+/// not specific enough to match on. The specific signal is the
+/// driver-level error *number*, `1205` (`ER_LOCK_WAIT_TIMEOUT`),
+/// reachable only by downcasting to `sqlx::mysql::MySqlDatabaseError`
+/// and calling its own `.number()` — the same downcast `ISO-001`'s own
+/// regression test already uses to recognise `1020`.
+///
+/// **Not MariaDB's own deadlock detector** (`1213`,
+/// `ER_LOCK_DEADLOCK`) — a different failure mode `RFC 031` does not
+/// name and this unit did not measure; left a genuine `500` rather
+/// than guessed into this classifier's scope, symmetric with the
+/// PostgreSQL sibling's own exclusion above.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+pub fn is_contention(e: &sqlx::Error) -> bool {
+    const ER_LOCK_WAIT_TIMEOUT: u16 = 1205;
+    matches!(
+        e,
+        sqlx::Error::Database(db)
+            if db
+                .try_downcast_ref::<sqlx::mysql::MySqlDatabaseError>()
+                .is_some_and(|m| m.number() == ER_LOCK_WAIT_TIMEOUT)
+    )
+}
+
 /// Every `RAISE(ABORT, '…')` message's full quoted text carried by a
 /// **live trigger** in `pool`'s own `sqlite_master` — not a migration
 /// file, after `DIA-001` round 3 found the file-scoped version of

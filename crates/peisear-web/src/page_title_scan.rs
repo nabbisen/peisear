@@ -105,7 +105,10 @@ mod tests {
             // and its success flash, and the one shared
             // `PasswordLengthMessage` that replaced a raw string
             // literal on `RegisterForm::password`).
-            761,
+            // `ISO-003` (`076`): 761 -> 763, two new keys
+            // (`ServiceUnavailableMessage`, `ApiServiceUnavailableMessage`),
+            // each added once to `MessageKey::all()`.
+            763,
             "MessageKey::all()'s own population moved -- re-measure before trusting this guard \
              examined anything"
         );

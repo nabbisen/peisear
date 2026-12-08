@@ -438,6 +438,12 @@ pub enum MessageKey {
     /// leaks into this rendering; that stays in the `tracing::error!`
     /// call at the point the error is constructed.
     InternalError,
+    /// `AppError::ServiceUnavailable`'s public message (`ISO-003`,
+    /// `RFC 031` `§6`): contention prevented a guarded transaction
+    /// from completing — the database itself did not fail, so this is
+    /// deliberately distinct wording from [`Self::InternalError`],
+    /// telling the user the request is retryable rather than broken.
+    ServiceUnavailableMessage,
     /// `AppError::OptimisticLockConflict`'s public message.
     OptimisticLockConflict {
         entity: EntityKind,
@@ -1908,6 +1914,12 @@ pub enum MessageKey {
     ApiUnauthorizedMessage,
     ApiForbiddenMessage,
     ApiNotFoundMessage,
+    /// `ApiAppError::ServiceUnavailable`'s JSON `message` field
+    /// (`ISO-003`), the `/api/*` sibling of
+    /// [`Self::ServiceUnavailableMessage`] — kept as its own key per
+    /// the same no-rewording rule the other `Api*Message` keys above
+    /// already follow, not because the two sentences must differ.
+    ApiServiceUnavailableMessage,
     /// `ApiAppError::OptimisticLockConflict`'s JSON `message` field.
     /// Shorter than [`MessageKey::OptimisticLockConflict`]'s HTML
     /// wording ("Reload and re-apply your change." vs. "Please
@@ -2611,6 +2623,7 @@ impl MessageKey {
             MessageKey::Forbidden,
             MessageKey::NotFound,
             MessageKey::InternalError,
+            MessageKey::ServiceUnavailableMessage,
             MessageKey::LockValueUnreadable,
             MessageKey::InvalidStatus,
             MessageKey::InvalidPriority,
@@ -3318,6 +3331,7 @@ impl MessageKey {
             MessageKey::ApiUnauthorizedMessage,
             MessageKey::ApiForbiddenMessage,
             MessageKey::ApiNotFoundMessage,
+            MessageKey::ApiServiceUnavailableMessage,
             MessageKey::LoginPageTitle,
             MessageKey::RegisterPageTitle,
             MessageKey::SignInTaglineText,

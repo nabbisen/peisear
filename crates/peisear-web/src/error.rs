@@ -74,7 +74,32 @@ pub enum AppError {
 
     #[error("internal error: {0}")]
     Internal(String),
+
+    /// `ISO-003` (`RFC 031` `§6`): contention prevented a guarded
+    /// transaction from completing -- MariaDB's `innodb_lock_wait_timeout`
+    /// exhausted, PostgreSQL's `lock_timeout` exhausted, or SQLite's
+    /// `busy_timeout` exhausted (`peisear_storage::dialect::is_contention`
+    /// classifies all three). Distinct from [`Self::Internal`]: the
+    /// database itself did not fail, so this answers `503` with a
+    /// `Retry-After` header instead of `500` -- `§2`'s own framing,
+    /// "the absence of a decision", is what this variant is.
+    ///
+    /// **Not a retry.** `§4`: the answer is a response, not another
+    /// attempt -- this crate makes none on the caller's behalf.
+    #[error("service unavailable (contention)")]
+    ServiceUnavailable,
 }
+
+/// `ISO-003 §3` item 3: the `Retry-After` value this unit chose, and
+/// why. Every guarded transaction in this crate is a handful of local
+/// statements with no external I/O, so the transaction that *won* the
+/// race this one lost is expected to release its lock well under a
+/// second; `2` gives comfortable margin above that without making the
+/// caller wait as long as the lock/busy timeout itself already did
+/// (`5s`, `ISO-001`) -- a `Retry-After` equal to the timeout would read
+/// as "wait exactly as long as we already made you wait", not as a
+/// distinct, shorter signal that trying again now has a real chance.
+pub const CONTENTION_RETRY_AFTER_SECS: u64 = 2;
 
 impl AppError {
     pub fn status(&self) -> StatusCode {
@@ -85,6 +110,7 @@ impl AppError {
             Self::Validation(_) => StatusCode::BAD_REQUEST,
             Self::Conflict(_) | Self::OptimisticLockConflict { .. } => StatusCode::CONFLICT,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::ServiceUnavailable => StatusCode::SERVICE_UNAVAILABLE,
         }
     }
 
@@ -135,6 +161,7 @@ impl AppError {
             Self::Forbidden => t(MessageKey::Forbidden),
             Self::NotFound => t(MessageKey::NotFound),
             Self::Internal(_) => t(MessageKey::InternalError),
+            Self::ServiceUnavailable => t(MessageKey::ServiceUnavailableMessage),
             Self::OptimisticLockConflict { entity_type, .. } => {
                 t(MessageKey::OptimisticLockConflict {
                     entity: *entity_type,
@@ -161,6 +188,19 @@ impl From<StorageError> for AppError {
     fn from(e: StorageError) -> Self {
         match e {
             StorageError::NotFound => Self::NotFound,
+            // `ISO-003`: contention (a lock/busy timeout exhausted,
+            // not a genuine database failure) answers 503, not 500 --
+            // classified before the catch-all Internal arm below, so
+            // a dropped connection or a syntax error still falls
+            // through to it unchanged (`§3` item 2: narrowing that
+            // would be a worse defect than the one being fixed).
+            StorageError::Database(inner) if peisear_storage::dialect::is_contention(&inner) => {
+                // Expected under concurrent load, not a bug -- info,
+                // not error, the same posture `IntoResponse` already
+                // takes on an optimistic-lock conflict just below.
+                tracing::info!(error = %inner, "contention: lock/busy timeout exhausted");
+                Self::ServiceUnavailable
+            }
             StorageError::Database(inner) => {
                 tracing::error!(error = %inner, "database error");
                 Self::Internal("database error".into())
@@ -258,7 +298,7 @@ impl IntoResponse for AppError {
         // Empty body rendered would fall through to JSON; empty is
         // unlikely but we guard against it anyway.
         let axum::response::Html(body) = &html;
-        if body.is_empty() {
+        let mut response = if body.is_empty() {
             (
                 status,
                 axum::Json(json!({ "error": message, "status": status.as_u16() })),
@@ -266,7 +306,21 @@ impl IntoResponse for AppError {
                 .into_response()
         } else {
             (status, html).into_response()
+        };
+
+        // `ISO-003`: a contention 503 carries the `Retry-After`
+        // header naming when trying again has a real chance. Built
+        // from `CONTENTION_RETRY_AFTER_SECS` rather than a literal,
+        // so the one number this doc comment names is also the one
+        // the header actually carries.
+        if matches!(status, StatusCode::SERVICE_UNAVAILABLE) {
+            response.headers_mut().insert(
+                axum::http::header::RETRY_AFTER,
+                axum::http::HeaderValue::from_str(&CONTENTION_RETRY_AFTER_SECS.to_string())
+                    .expect("an ASCII digit string is always a valid header value"),
+            );
         }
+        response
     }
 }
 
@@ -469,6 +523,13 @@ pub enum ApiAppError {
     /// stable generic message so internals don't leak.
     #[error("internal error: {0}")]
     Internal(String),
+
+    /// `ISO-003`, the `/api/*` sibling of `AppError::ServiceUnavailable`
+    /// — same classification (`peisear_storage::dialect::is_contention`),
+    /// same `Retry-After` header, JSON instead of HTML. Status 503,
+    /// body `{ "error": "service_unavailable", "message": "..." }`.
+    #[error("service unavailable (contention)")]
+    ServiceUnavailable,
 }
 
 impl ApiAppError {
@@ -480,6 +541,7 @@ impl ApiAppError {
             Self::Validation(_) => StatusCode::BAD_REQUEST,
             Self::OptimisticLockConflict { .. } => StatusCode::CONFLICT,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::ServiceUnavailable => StatusCode::SERVICE_UNAVAILABLE,
         }
     }
 }
@@ -488,6 +550,12 @@ impl From<StorageError> for ApiAppError {
     fn from(e: StorageError) -> Self {
         match e {
             StorageError::NotFound => Self::NotFound,
+            // `ISO-003`: see `AppError`'s own sibling arm just above
+            // its identical match in this same file.
+            StorageError::Database(inner) if peisear_storage::dialect::is_contention(&inner) => {
+                tracing::info!(error = %inner, "contention: lock/busy timeout exhausted (api)");
+                Self::ServiceUnavailable
+            }
             StorageError::Database(inner) => {
                 tracing::error!(error = %inner, "database error (api)");
                 Self::Internal("database error".into())
@@ -583,9 +651,21 @@ impl IntoResponse for ApiAppError {
                 "error": "internal",
                 "message": t(MessageKey::InternalError),
             }),
+            Self::ServiceUnavailable => json!({
+                "error": "service_unavailable",
+                "message": t(MessageKey::ApiServiceUnavailableMessage),
+            }),
         };
 
-        (status, axum::Json(body)).into_response()
+        let mut response = (status, axum::Json(body)).into_response();
+        if matches!(status, StatusCode::SERVICE_UNAVAILABLE) {
+            response.headers_mut().insert(
+                axum::http::header::RETRY_AFTER,
+                axum::http::HeaderValue::from_str(&CONTENTION_RETRY_AFTER_SECS.to_string())
+                    .expect("an ASCII digit string is always a valid header value"),
+            );
+        }
+        response
     }
 }
 
