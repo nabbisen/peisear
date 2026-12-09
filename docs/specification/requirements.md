@@ -3766,7 +3766,15 @@ and supplies the password through `PGPASSWORD`, the same property its
 MariaDB section already had; the credential's absence from `argv` was
 confirmed directly via `strace -e trace=execve` against a real
 `postgres:17` server, for both the dump and the restore commands, not
-inferred from reading the script.
+inferred from reading the script. *`BAK-003`, same series*: the parse
+that strips the password is proved against **two** `DATABASE_URL`
+shapes, not one — a password-bearing URL, whose credential must stay
+out of `argv`, and a URL with **no** password, where the procedure
+must leave the environment alone rather than export the username as
+`PGPASSWORD` and override a credential (`.pgpass`, peer auth) that
+already worked. Each shape has its own CI step against a real server;
+the password-less one asserts on the environment rather than on
+`argv`, because for that shape `argv` is clean either way.
 *Priority*: P2.
 
 ### 5.6 Performance and scale — `NFR-PERF`

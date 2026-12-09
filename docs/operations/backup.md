@@ -199,16 +199,6 @@ NO_PASSWORD_URL="${proto}://${userinfo%%:*}@${after_at}"
 pg_dump "$NO_PASSWORD_URL" --format=custom --file="peisear-$(date +%F).dump"
 ```
 
-**The `case` matters**: without it, a `DATABASE_URL` that carries no
-password (`postgres://peisear@host:5432/db`, exactly the "no password
-at all" case named [above](#keeping-the-password-out-of-argv)) would
-have `${userinfo#*:}` return `userinfo` unchanged when there is no
-colon to strip — exporting your own **username** as `PGPASSWORD`,
-which then overrides a working `.pgpass` or peer-auth credential and
-breaks a connection that worked everywhere else in your setup. The
-`case` leaves the environment alone instead, exactly when there is
-nothing in the URL to pull out of it.
-
 **If the password itself contains a literal `@`, percent-encode it in
 `DATABASE_URL`** (`%40` in place of `@`) before running these
 commands. The parse above splits on the first unescaped `@`, the same
@@ -286,7 +276,10 @@ PostgreSQL's `pg_dump`/`psql` accept `DATABASE_URL` directly — read
 the host, port, user, password and database name out of your own
 `DATABASE_URL` (`mysql://user:password@host:port/dbname`) and pass
 them explicitly, the password through `MYSQL_PWD` rather than `-p`
-(see [above](#keeping-the-password-out-of-argv)).
+(see [above](#keeping-the-password-out-of-argv)). **If your
+`DATABASE_URL` carries no password**, omit the `export MYSQL_PWD` line
+entirely rather than exporting an empty value or your username —
+whatever already authenticates you keeps working.
 
 ```bash
 export MYSQL_PWD="<password>"

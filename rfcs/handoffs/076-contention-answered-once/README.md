@@ -15,7 +15,9 @@ authorizes a tag, a publish, or a release.
 
 ## Series state
 
-**Five units delivered and accepted in review 2026-12-09; one follow-up unit open.**
+**All six units delivered and accepted in review 2026-12-09** — five scoped at the
+start, and `BAK-003` opened by the review of `BAK-001` and closed the same day.
+**No unit of this series is open.**
 Two legs, which did not depend on each other.
 
 | Unit | Leg | What it does | Depends on |
@@ -25,7 +27,7 @@ Two legs, which did not depend on each other.
 | `ISO-003` **— done, accepted (365aeec)** | contention | Contention answers `503` with `Retry-After` on all three backends; map `SQLITE_BUSY`; `NFR-CONC-009` | `ISO-001` |
 | `BAK-001` **— done, accepted (281ac43)** | backup | `backup.md`'s PostgreSQL commands stop putting a credential in `argv`; one idiom for all three backends; `NFR-SEC-008` | — |
 | `BAK-002` **— done, accepted (7f7c9d5)** | backup | SQLite's backup procedure is proved by CI against a real file; `NFR-REL-013` | — |
-| `BAK-003` **— open, found in review** | backup | `PGPASSWORD` must not be set to the username when `DATABASE_URL` carries no password; **`0.78.0` cannot be cut before this lands** | — |
+| `BAK-003` **— done, accepted (d6c28d6)** | backup | `PGPASSWORD` must not be set to the username when `DATABASE_URL` carries no password; same `NFR-SEC-008`, no new requirement; **the blocker on cutting `0.78.0` is cleared** | — |
 
 **The measurement is already done and is in `RFC 031` `§2`.** Do not re-derive
 it. A real `mariadb:11` server (`11.8.10-MariaDB`) was measured at
@@ -99,6 +101,18 @@ and both are the architect's own failures from this round's scoping.
     experiment prove it ran** — print the script's byte count, assert the output
     is non-empty, and say explicitly when a trial measured nothing. An error you
     cannot see is indistinguishable from an error that did not happen.
+
+11. **A default read from a configuration file is not a default observed on
+    the path you use.** `BAK-003` read `postgres:17`'s generated
+    `pg_hba.conf`, saw `host all all 127.0.0.1/32 trust`, and concluded its
+    own explicit `trust` rule was belt and braces — *"this step would pass
+    by accident regardless of which network path the connection takes"*. It
+    would not: a connection arriving through a published port presents the
+    forwarder's address, never loopback, so those lines are inert and the
+    rule is the only reason the step works. **Its own red CI run already
+    said so** — `fe_sendauth: no password supplied` is impossible if a
+    default trusted the path. When a measurement decides whether a line can
+    be deleted, exercise the line, do not read the file beside it.
 
 ## Reporting
 

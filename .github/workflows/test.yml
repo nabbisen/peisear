@@ -1420,10 +1420,10 @@ jobs:
         # `PGPASSWORD` for a `DATABASE_URL` with no password at all
         # (peer/ident auth, `.pgpass`, an already-exported
         # `PGPASSWORD`), which overrides a credential that worked.
-        # The step right after this one proves that shape, against an
-        # explicitly-configured `trust` rule for one throwaway role
-        # and one throwaway database, not whichever default the
-        # image happens to apply to `localhost` (`§3` item 1).
+        # The step right after this one proves that shape, against a
+        # `trust` rule it configures itself for one throwaway role
+        # across all databases, rather than leaning on whichever
+        # default the image applies (`§3` item 1).
         run: |
           set -euo pipefail
           sudo apt-get install -y --no-install-recommends strace
@@ -1481,18 +1481,28 @@ jobs:
         # or an already-exported `PGPASSWORD`, all of which hand the
         # parse a `DATABASE_URL` with no password in it at all.
         #
-        # Explicitly configured, not relied on as a default: the
-        # stock `postgres:17` image already trusts `127.0.0.1`/`::1`
-        # for every role, which would make this step pass by
-        # accident regardless of which network path the runner's
-        # connection happens to take -- the exact "whichever default
-        # the image has" `§3` item 1 says not to lean on. A `pg_hba.conf`
-        # line is prepended instead, scoped to one throwaway role
-        # (`nopass_user`) across `all` databases -- the restore half
-        # needs a second scratch database the dump half's own name
-        # cannot cover, and scoping by role alone still leaves every
-        # other role on this server needing a password -- rather than
-        # naming each scratch database the role touches individually.
+        # The auth path is configured here, not inherited (`§3` item
+        # 1), and the rule below is **required**, not belt and
+        # braces. Measured 2026-12-09 by the architect, correcting
+        # this comment's first version: the stock `postgres:17` image
+        # does trust `127.0.0.1/32` and `::1/128` for every role, but
+        # a connection arriving through a published port never
+        # presents either address -- the forwarder's own address
+        # reaches the server, so those two lines are inert here and
+        # the connection falls through to the appended
+        # `host all all all scram-sha-256`. This unit's own run
+        # `48268797678` is the proof: it failed with
+        # `fe_sendauth: no password supplied` on the restore
+        # database, which is only possible because no default
+        # trusted that path. Delete the prepended line and this step
+        # stops working.
+        #
+        # Scoped to one throwaway role (`nopass_user`) across all
+        # databases -- the restore half needs a second scratch
+        # database the dump half's own name cannot cover, and scoping
+        # by role alone still leaves every other role on this server
+        # needing a password -- rather than naming each scratch
+        # database the role touches individually.
         run: |
           set -euo pipefail
           export PATH="/usr/lib/postgresql/17/bin:$PATH"
