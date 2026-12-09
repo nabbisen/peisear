@@ -51,8 +51,10 @@ under either lever.
   silent about MariaDB rather than wrong about it, and `RFC 021` `§2` ranks
   invisible above oversold.
 - **Deleting `issue_events::days_since_last_status_change_per_in_flight_issue`.**
-  The architect recommended it and **the owner has not decided it**. It has no
-  governing RFC, so it could not be a unit here even if he had. Leave it alone.
+  Still not this series'. **Corrected 2026-12-09**: this entry said *"the owner
+  has not decided it"*, and he has — he authorized the rider that day, ordering
+  it before the cut. It is `RFC 033`'s subject and will be its own series, not a
+  seventh unit here; this series' two legs are unaffected. Leave it alone.
 
 ## Working rules
 
