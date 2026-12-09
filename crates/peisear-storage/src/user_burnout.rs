@@ -120,12 +120,12 @@ async fn consecutive_overload_days(pool: &Pool, user_id: &SubjectId) -> StorageR
 async fn oldest_assigned_stalled_days(pool: &Pool, user_id: &SubjectId) -> StorageResult<i64> {
     // `PG-004` §3: the same `julianday('now') - julianday(X)` ->
     // `EXTRACT(EPOCH FROM (now() - X)) / 86400.0` equivalence as
-    // `issue_events::days_since_last_status_change_per_in_flight_issue`,
-    // proved the same way. `EXTRACT(EPOCH FROM ...)` returns `NUMERIC`
-    // on PostgreSQL regardless of its argument, caught by a real-server
-    // run before review -- the division's own result carries an
-    // explicit `::double precision` cast so `MAX(...)` and `sqlx`'s
-    // decode into `f64` both see a plain float.
+    // `project_health::for_project`'s own query, proved the same way.
+    // `EXTRACT(EPOCH FROM ...)` returns `NUMERIC` on PostgreSQL
+    // regardless of its argument, caught by a real-server run before
+    // review -- the division's own result carries an explicit
+    // `::double precision` cast so `MAX(...)` and `sqlx`'s decode
+    // into `f64` both see a plain float.
     #[cfg(feature = "sqlite")]
     const QUERY: &str = r#"
         SELECT MAX(

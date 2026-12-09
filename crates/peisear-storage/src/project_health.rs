@@ -68,13 +68,14 @@ pub async fn for_project(pool: &Pool, project_id: &str) -> StorageResult<Project
     // touch (long-stale's event-aware clock). Folded below into
     // every in-flight-derived count *and* its membership, from
     // this one evaluation.
-    // `PG-004` §3: the same `julianday` age-diff equivalence as
-    // `issue_events::days_since_last_status_change_per_in_flight_issue`,
-    // applied twice in this one query. `EXTRACT(EPOCH FROM ...)`
-    // returns `NUMERIC` on PostgreSQL regardless of its argument's own
-    // type -- a real-server run caught `sqlx` refusing to decode that
-    // into `f64` before this reached review, so both columns carry an
-    // explicit `::double precision` cast.
+    // `PG-004` §3: SQLite's `julianday('now') - julianday(X)` has no
+    // identical PostgreSQL spelling -- `EXTRACT(EPOCH FROM (now() - X))
+    // / 86400.0` is the equivalent, applied twice in this one query.
+    // `EXTRACT(EPOCH FROM ...)` returns `NUMERIC` on PostgreSQL
+    // regardless of its argument's own type -- a real-server run
+    // caught `sqlx` refusing to decode that into `f64` before this
+    // reached review, so both columns carry an explicit
+    // `::double precision` cast.
     #[cfg(feature = "sqlite")]
     const IN_FLIGHT_QUERY: &str = r#"
         SELECT

@@ -6,12 +6,8 @@
 //! 1. **`insert_event`** — write a single event row inside an
 //!    existing transaction. Callers are mutating helpers in
 //!    [`crate::issues`] which already own a `&mut Transaction`.
-//! 2. **Read helpers** for querying the log:
-//!    [`days_since_last_status_change_per_in_flight_issue`]
-//!    (most-recent status_changed event per in-flight issue, used
-//!    by long-stale detection) and [`in_progress_seconds_for_issue`]
-//!    (sum of in_progress dwell time for one issue, used by
-//!    personal estimation skew).
+//! 2. **`in_progress_seconds_for_issue`** — sum of in_progress
+//!    dwell time for one issue, used by personal estimation skew.
 //!
 //! All event writes go through this module so the schema stays in
 //! one place. Read queries can be added freely; writes shouldn't be.
@@ -65,88 +61,6 @@ pub async fn insert_event(
     .execute(&mut **tx)
     .await?;
     Ok(())
-}
-
-/// For each in-flight (`open` / `in_progress`) issue in `project_id`,
-/// the timestamp of its most recent `status_changed` event, in days
-/// before now. `None` for issues that have no status_changed events
-/// (most likely pre-0.8.0 issues whose status changes happened
-/// before this release).
-///
-/// Returned as `(issue_id, days_since_last_status_change)`. The
-/// caller decides what to do with `None` vs missing rows; the
-/// `project_health` long-stale path falls back to the 0.7.0
-/// `updated_at`-based approximation when this query has no entry
-/// for a given issue.
-pub async fn days_since_last_status_change_per_in_flight_issue(
-    pool: &crate::Pool,
-    project_id: &str,
-) -> StorageResult<Vec<(String, f64)>> {
-    // `PG-004` §3: SQLite's `julianday('now') - julianday(X)` has no
-    // identical PostgreSQL spelling -- `EXTRACT(EPOCH FROM (now() - X))
-    // / 86400.0` is the equivalent (an `INTERVAL`'s total seconds,
-    // divided down to fractional days), proved equal rather than
-    // assumed: `dialect::postgres_tests::age_in_days_matches_julianday_within_a_tenth_of_a_day`
-    // seeds a known elapsed time and asserts both backends' own
-    // arithmetic against it. `EXTRACT(EPOCH FROM ...)` returns
-    // `NUMERIC` on PostgreSQL regardless of its argument -- a
-    // real-server run caught `sqlx` refusing to decode that into
-    // `f64` before this reached review, so the division's result
-    // carries an explicit `::double precision` cast.
-    #[cfg(feature = "sqlite")]
-    const QUERY: &str = r#"
-        SELECT
-            i.id AS issue_id,
-            julianday('now') - julianday(MAX(e.occurred_at)) AS days
-        FROM issues i
-        JOIN issue_events e
-            ON e.issue_id = i.id
-           AND e.event_type = 'status_changed'
-        WHERE i.project_id = ?
-          AND i.status IN ('open', 'in_progress')
-        GROUP BY i.id
-        "#;
-    #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
-    const QUERY: &str = r#"
-        SELECT
-            i.id AS issue_id,
-            (EXTRACT(EPOCH FROM (now() - MAX(e.occurred_at))) / 86400.0)::double precision AS days
-        FROM issues i
-        JOIN issue_events e
-            ON e.issue_id = i.id
-           AND e.event_type = 'status_changed'
-        WHERE i.project_id = $1
-          AND i.status IN ('open', 'in_progress')
-        GROUP BY i.id
-        "#;
-    // MariaDB's own body (`MDB-001`): `TIMESTAMPDIFF(SECOND, …)`,
-    // the same measured equivalent `project_health.rs`'s own
-    // identically-shaped query uses, with the identical `CAST(… AS
-    // DOUBLE)` requirement -- confirmed directly that MariaDB's
-    // division resolves to `DECIMAL`, which `sqlx` refuses to decode
-    // into `f64` without it, the same class of defect PostgreSQL's
-    // own `::double precision` cast above exists to avoid.
-    #[cfg(all(
-        feature = "mariadb",
-        not(any(feature = "sqlite", feature = "postgres"))
-    ))]
-    const QUERY: &str = r#"
-        SELECT
-            i.id AS issue_id,
-            CAST(TIMESTAMPDIFF(SECOND, MAX(e.occurred_at), NOW()) / 86400.0 AS DOUBLE) AS days
-        FROM issues i
-        JOIN issue_events e
-            ON e.issue_id = i.id
-           AND e.event_type = 'status_changed'
-        WHERE i.project_id = ?
-          AND i.status IN ('open', 'in_progress')
-        GROUP BY i.id
-        "#;
-    let rows: Vec<(String, f64)> = sqlx::query_as(&crate::dialect::sql(QUERY))
-        .bind(project_id)
-        .fetch_all(pool)
-        .await?;
-    Ok(rows)
 }
 
 /// Sum of seconds spent in `in_progress` for one issue, computed
