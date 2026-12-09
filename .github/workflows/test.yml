@@ -1509,15 +1509,18 @@ jobs:
             cp /tmp/hba_new.conf /var/lib/postgresql/data/pg_hba.conf
           '
           psql -h localhost -U postgres -d postgres -c "SELECT pg_reload_conf()"
-          # Seeded as the admin, who still needs PGPASSWORD on this
-          # server's own loopback-address catch-all rule -- the
-          # trust rule for nopass_user is proved by the connection
-          # right below, not relied on for the seed step itself.
-          psql -h localhost -U postgres -d backup_doc_check_nopass -c "CREATE TABLE t (id int); INSERT INTO t VALUES (42);"
 
           unset PGPASSWORD
           DATABASE_URL="postgres://nopass_user@localhost:5432/backup_doc_check_nopass"
           psql "$DATABASE_URL" -c "SELECT 1" > /dev/null || { echo "::error::the trust rule for nopass_user did not take effect"; exit 1; }
+          # Seeded as nopass_user itself, not the admin: pg_dump runs
+          # as nopass_user below, and a table owning the database
+          # does not grant privileges on another role's own objects
+          # within it -- the admin creating this table, as an earlier
+          # version of this step did, failed `pg_dump` with "permission
+          # denied for table t" even though nopass_user owned the
+          # database it sat in.
+          psql "$DATABASE_URL" -c "CREATE TABLE t (id int); INSERT INTO t VALUES (42);"
 
           proto="${DATABASE_URL%%://*}"
           rest="${DATABASE_URL#*://}"
