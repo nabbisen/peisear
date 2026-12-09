@@ -15,15 +15,17 @@ authorizes a tag, a publish, or a release.
 
 ## Series state
 
-**Five units, none started.** Two legs, and they do not depend on each other.
+**Five units delivered and accepted in review 2026-12-09; one follow-up unit open.**
+Two legs, which did not depend on each other.
 
 | Unit | Leg | What it does | Depends on |
 |---|---|---|---|
-| `ISO-001` | contention | `begin_guarded` sets `READ COMMITTED` explicitly; `NFR-CONC-008`; prove `1020` cannot arise **against this product's own query shapes** | — |
-| `ISO-002` | contention | Delete `should_retry_stale_lock`, its 9 call sites, and the tests that exist to exercise the retry | `ISO-001` |
-| `ISO-003` | contention | Contention answers `503` with `Retry-After` on all three backends; map `SQLITE_BUSY`; `NFR-CONC-009` | `ISO-001` |
-| `BAK-001` | backup | `backup.md`'s PostgreSQL commands stop putting a credential in `argv`; one idiom for all three backends; `NFR-SEC-008` | — |
-| `BAK-002` | backup | SQLite's backup procedure is proved by CI against a real file; `NFR-REL-013` | — |
+| `ISO-001` **— done, accepted (86fd4d3)** | contention | `begin_guarded` sets `READ COMMITTED` explicitly; `NFR-CONC-008`; prove `1020` cannot arise **against this product's own query shapes** | — |
+| `ISO-002` **— done, accepted (64dbea0)** | contention | Delete `should_retry_stale_lock`, its 9 call sites, and the tests that exist to exercise the retry | `ISO-001` |
+| `ISO-003` **— done, accepted (365aeec)** | contention | Contention answers `503` with `Retry-After` on all three backends; map `SQLITE_BUSY`; `NFR-CONC-009` | `ISO-001` |
+| `BAK-001` **— done, accepted (281ac43)** | backup | `backup.md`'s PostgreSQL commands stop putting a credential in `argv`; one idiom for all three backends; `NFR-SEC-008` | — |
+| `BAK-002` **— done, accepted (7f7c9d5)** | backup | SQLite's backup procedure is proved by CI against a real file; `NFR-REL-013` | — |
+| `BAK-003` **— open, found in review** | backup | `PGPASSWORD` must not be set to the username when `DATABASE_URL` carries no password; **`0.78.0` cannot be cut before this lands** | — |
 
 **The measurement is already done and is in `RFC 031` `§2`.** Do not re-derive
 it. A real `mariadb:11` server (`11.8.10-MariaDB`) was measured at
