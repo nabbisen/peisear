@@ -1,12 +1,15 @@
 # RFC 033: The API nothing calls
 
-**Status**: **Proposed** 2026-12-09 by the architect. *Awaiting the owner's
-acceptance.*
-*The **scope** was authorized 2026-12-09 — the owner chose "rider first, then
-cut" when asked what a bare "Authorized." authorized. That settles **whether**
-this happens and **in which order**. Accepting this RFC authorizes `§2`'s
-decision as written; the two are separate decisions and this document does not
-treat the first as the second.*
+**Status**: **Accepted** 2026-12-09 by the owner — "Accepted." — on the document
+as proposed the same day, **with no amendment before acceptance**.
+*Accepting it authorizes `§2`'s decision and the three obligations `§2` attaches
+to it.*
+*Proposed 2026-12-09 by the architect.*
+*The **scope** was authorized separately, earlier the same day: the owner chose
+"rider first, then cut" when asked what a bare "Authorized." authorized. That
+settled **whether** this happens and **in which order**; this acceptance settles
+**what** happens. **Neither is the cut**, which is exit criterion 7 and a third
+decision still outstanding.*
 *This is release-cycle entry criterion 1 for `0.78.0`'s rider, recorded in
 `ROADMAP.md`'s *What ships next* row authorized 2026-12-08.*
 *Short by intent. Criterion 1's own words: **"An RFC may be as short as its
