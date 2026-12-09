@@ -22,11 +22,36 @@ shape, and `RFC 033` governs it alone.
 
 ## Series state
 
-**One unit, not started.**
+**One unit, delivered and accepted in review 2026-12-09. No unit of this series
+is open.**
 
 | Unit | What it does | Depends on |
 |---|---|---|
-| `API-001` **— open** | Delete `issue_events::days_since_last_status_change_per_in_flight_issue` and the three things that must go with it; record the public API removal | — |
+| `API-001` **— done, accepted (2e2059e)** | Delete `issue_events::days_since_last_status_change_per_in_flight_issue` and the three things that must go with it | — |
+
+**What the review found.** The deletion is complete (0 occurrences in the
+workspace, from 4 in 3 files), the three references are repaired, the declined
+sweep is proved absent — the only SQL in the diff is *deleted* from the removed
+function — and every gate is green, including `rustdoc-links`, which the module
+header edit put at risk. CI run `48297702020`: **54 of 54 jobs `success`,
+`attempt=1`**, verified at job level, its two real-server jobs included.
+
+**Better than asked**: the deleted function's comment carried the *content* of
+the `PG-004` `§3` equivalence while both surviving comments only pointed at it,
+so deleting it would have deleted the explanation. The unit moved the full
+explanation into `project_health.rs` and had `user_burnout.rs` cite that query.
+The crate now explains it once and cross-references it once.
+
+**One paragraph retracted**: the unit reported the handoff's line range as wrong
+by four lines and attributed the shift to series `076`. Measured at both
+commits, the range was right and the file was untouched between them; `66`–`146`
+is the range after the unit's own header edit. See the note in `API-001`'s
+handoff. The deletion is unaffected.
+
+**Corrected by the architect on review**, one line, gate re-run: the rewritten
+module header had dropped the *surviving* helper's own rustdoc intra-doc link —
+`rustdoc-links` denies broken links, not absent ones — and credited one of its
+two call sites.
 
 ## Entry criteria, stated rather than assumed
 

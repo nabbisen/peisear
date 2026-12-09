@@ -16,6 +16,18 @@ the doc comment beginning *"For each in-flight (`open` / `in_progress`) issue in
 source before cutting it** — a line number in a handoff is a claim, and this
 project has shipped wrong ones.
 
+> **Recorded after review, 2026-12-09.** The unit reported this range as wrong
+> by four lines — `66`–`146` at its own start commit `dbf8adf`, *"the shift
+> fully explained by series `076`'s intervening commits"*. **Measured at both
+> commits, the function ran `70`–`150` at each, and `git log` lists no commit
+> touching this file between them**; `076`'s commits all precede `c84887a`. The
+> range above was right. `66`–`146` is the range *after the unit's own module
+> header edit*, which is net −4 lines — a real observation attributed to someone
+> else's commits. The deletion itself was correct and is unaffected. **Retracted
+> here so the series' record does not carry a correction that measurement
+> refutes** — the three times this team has corrected an architect instruction
+> and been right are worth more when the record tells them apart.
+
 It is `pub`, it is published, and **nothing calls it**: four occurrences in the
 workspace, which `RFC 033` `§1` lists individually. Three of those four are the
 references `§2` below makes you repair; the fourth is the definition.

@@ -6,8 +6,10 @@
 //! 1. **`insert_event`** — write a single event row inside an
 //!    existing transaction. Callers are mutating helpers in
 //!    [`crate::issues`] which already own a `&mut Transaction`.
-//! 2. **`in_progress_seconds_for_issue`** — sum of in_progress
-//!    dwell time for one issue, used by personal estimation skew.
+//! 2. [`in_progress_seconds_for_issue`] — sum of in_progress dwell
+//!    time for one issue, used by personal estimation skew
+//!    ([`crate::personal_metrics`]) and by burnout's own dwell
+//!    reconstruction ([`crate::user_burnout`]).
 //!
 //! All event writes go through this module so the schema stays in
 //! one place. Read queries can be added freely; writes shouldn't be.
