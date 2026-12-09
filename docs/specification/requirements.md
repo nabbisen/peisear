@@ -4543,6 +4543,34 @@ stranger which advisories to try against an instance they have only just
 found. The operator who needs the version has the log line and the
 binary. `RFC 026` §4.3.
 
+**NFR-REL-013 — Every documented backup procedure is proved**
+Every backup and restore procedure `backup.md` documents MUST be
+exercised by CI against a real instance of the backend it describes.
+*Rationale*: the exact shape of `NFR-REL-011` for install paths, which
+exists because *"the check is a job doing it, not a person walking it
+before a release."* The two existing backup proofs (PostgreSQL,
+MariaDB) cited `CON-004` and a handoff section, so the practice had
+precedent but no requirement — which is how the default backend, the
+only one any released archive or container image builds against,
+came to be the unproved one.
+*Source*: `RFC 032`, accepted 2026-12-08 by the owner.
+*Status*: **Partial** — `BAK-002`, series `076`. `test-backup-sqlite`
+now exercises the SQLite "Online backup" and "Restore" sections (the
+`.backup` command plus the key file's `cp`, round-tripped) and the
+"Cold backup" section's own `cp -r` pair, against a real database
+file. PostgreSQL's and MariaDB's own dump/restore procedures are
+already exercised. **What this status does not claim**: the "Offsite
+rotation" section's `rsync -a ... offsite:/backups/peisear/` line
+names a placeholder remote host — proving it would require inventing
+a real offsite target to prove nothing peisear-specific about, so it
+stays unexercised; its own `.backup` call and `find -mtime +30
+-delete` retention line are mechanically identical to pieces already
+proved elsewhere in this job, but the line itself is not. This
+requirement is not fully `Implemented` while that line exists
+undocumented as an exception — stated here rather than silently
+claimed closed.
+*Priority*: P2.
+
 ### 5.9 Compatibility and portability — `NFR-CMP`
 
 **NFR-CMP-001 — Rust edition and MSRV**
@@ -11156,12 +11184,29 @@ it is in progress, not deferred.
 | Security | 8 | 8 | — | — | — | — |
 | Performance | 4 | 4 | — | — | — | — |
 | Maintainability | 10 | 9 | 1 | — | — | — |
-| Release | 12 | 10 | 1 | — | — | 1 undefined |
+| Release | 13 | 10 | 2 | — | — | 1 undefined |
 | Compatibility | 8 | 8 | — | — | — | — |
-| **Non-functional total** | **76** | **67** | **3** | **0** | **2** | **4** |
+| **Non-functional total** | **77** | **67** | **4** | **0** | **2** | **4** |
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.78.0 (series 076), one row and the total:
+Release, on `NFR-REL-013` being added** (`BAK-002`, the owner's
+2026-12-08 acceptance of `RFC 032`). Re-summed from each entry's own
+**governing** `*Status*` line (`§0.6`'s "last line governs" rule —
+`NFR-REL-010` carries two and its governing line reads `Implemented`,
+not the `Divergent` its opening paragraph states) rather than
+incremented by the delta, per `DEC-028`'s own standing instruction:
+`NFR-REL-001/002/003/006/007/008/009/010/011/012` all read
+`Implemented` (**ten**), `NFR-REL-004` and the new `NFR-REL-013` read
+`Partial` (**two**), and `NFR-REL-005` reads `Not defined` (the row's
+one `undefined` entry) — `10 | 2 | — | — | 1 undefined`, total
+`13`. The non-functional total re-sums across its nine rows to
+`67+4+0+2+4 = 77` — the column sums being
+`8+9+9+2+8+4+9+10+8 = 67` Implemented and
+`8+9+12+5+8+4+10+13+8 = 77` in total, against `spec_scan`'s own
+179-entry population assertion.
 
 **Re-derived at 0.78.0 (series 076), one row and the total:
 Security, on `NFR-SEC-008` being added** (`BAK-001`, the owner's

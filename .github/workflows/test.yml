@@ -1786,6 +1786,94 @@ jobs:
           echo "authenticated /projects: $code"
           [ "$code" = "200" ] || { echo "::error::session from register did not authenticate, got $code"; exit 1; }
 
+  test-backup-sqlite:
+    name: backup.md's own SQLite commands, proved against a real database file
+    runs-on: ubuntu-latest
+    # `BAK-002` (`NFR-REL-013`): the postgres and mariadb jobs above
+    # each prove backup.md's own commands against a real server. The
+    # SQLite section -- the default backend, the only one any
+    # released archive or container image builds against -- had no
+    # equivalent. This job needs no service container at all, which
+    # is part of why its own absence was hard to justify.
+    steps:
+      - uses: actions/checkout@v6
+      - name: backup.md's own SQLite commands, proved against a real database file
+        # Proves the exact commands the "Online backup" and "Restore"
+        # sections name, not a paraphrase -- the same scratch-table
+        # idiom (seed a `t(id)` row, not peisear's own schema) the
+        # postgres/mariadb jobs use for the same reason: proving the
+        # backup *mechanism*, not exercising peisear's own schema.
+        # `backup.md`'s own key-file paragraph ("the key file has no
+        # such restriction and may be cp'd live") is proved alongside
+        # the database file, the same pairing the "Restore" section's
+        # own two-line example backs up and restores together.
+        #
+        # The key file's own content is never peisear's real
+        # JWT_SECRET; CI generates it as a throwaway marker string
+        # purely to prove the cp round-trips, the same reasoning
+        # `ci-mariadb-install-walk-not-a-real-secret-...` already uses
+        # above for a real signing secret elsewhere in this file.
+        #
+        # Planted red locally (working rule 2: by copying this
+        # script, never by checking out or stashing this tree) by
+        # deleting the `cp ".../app-....db" ".../app.db"` restore
+        # line: `Parse error ...: no such table: t`, exit 1 -- then
+        # confirmed the real script, restored, passes clean. Same
+        # discipline the postgres/mariadb jobs' own comments record.
+        run: |
+          set -euo pipefail
+          DATA_DIR="$RUNNER_TEMP/peisear-backup-sqlite/data"
+          BACKUP_DIR="$RUNNER_TEMP/peisear-backup-sqlite/backups"
+          RESTORE_DIR="$RUNNER_TEMP/peisear-backup-sqlite/restored"
+          mkdir -p "$DATA_DIR" "$BACKUP_DIR" "$RESTORE_DIR"
+
+          sqlite3 "$DATA_DIR/app.db" "CREATE TABLE t (id INT); INSERT INTO t VALUES (42);"
+          echo "ci-sqlite-backup-walk-not-a-real-secret-$(date +%s)" > "$DATA_DIR/jwt_secret"
+
+          sqlite3 "$DATA_DIR/app.db" ".backup ${BACKUP_DIR}/app-$(date +%F).db"
+          cp "$DATA_DIR/jwt_secret" "${BACKUP_DIR}/jwt_secret-$(date +%F)" 2>/dev/null || true
+
+          cp "${BACKUP_DIR}/app-$(date +%F).db" "$RESTORE_DIR/app.db"
+          cp "${BACKUP_DIR}/jwt_secret-$(date +%F)" "$RESTORE_DIR/jwt_secret" 2>/dev/null || true
+
+          result=$(sqlite3 "$RESTORE_DIR/app.db" "SELECT id FROM t")
+          echo "restored row: $result"
+          [ "$result" = "42" ] || { echo "::error::restored row did not read back 42"; exit 1; }
+
+          key_result=$(cat "$RESTORE_DIR/jwt_secret")
+          echo "restored key file: $key_result"
+          diff <(cat "$DATA_DIR/jwt_secret") <(cat "$RESTORE_DIR/jwt_secret") || { echo "::error::restored key file did not match the original"; exit 1; }
+      - name: backup.md's own Cold backup commands, proved against a real database file
+        # Same `DATA_DIR` the step above seeded -- the "Cold backup"
+        # section's own `cp -r .../data/ .../data-$(date +%F)/` and
+        # restore commands are the directory-copy half of the page;
+        # `systemctl stop`/`start` bracket it in the document because
+        # a *running* peisear must stop holding the WAL/SHM files, but
+        # there is no running peisear process in this job to begin
+        # with (this step's own `DATA_DIR` was never opened by one),
+        # so there is nothing for this job itself to stop or start --
+        # the thing under test is the `cp -r` pair, not systemd.
+        #
+        # Planted red the same way as the step above (working rule 2):
+        # dropped the restore `cp -r` line, got `Error: unable to open
+        # database file`, exit 1 -- then restored.
+        run: |
+          set -euo pipefail
+          DATA_DIR="$RUNNER_TEMP/peisear-backup-sqlite/data"
+          COLD_BACKUP_DIR="$RUNNER_TEMP/peisear-backup-sqlite/cold-backups/data-$(date +%F)"
+          COLD_RESTORE_DIR="$RUNNER_TEMP/peisear-backup-sqlite/cold-restored"
+          rm -rf "$COLD_BACKUP_DIR" "$COLD_RESTORE_DIR"
+          mkdir -p "$(dirname "$COLD_BACKUP_DIR")"
+
+          cp -r "$DATA_DIR/" "$COLD_BACKUP_DIR/"
+
+          cp -r "$COLD_BACKUP_DIR" "$COLD_RESTORE_DIR"
+
+          result=$(sqlite3 "$COLD_RESTORE_DIR/app.db" "SELECT id FROM t")
+          echo "cold-restored row: $result"
+          [ "$result" = "42" ] || { echo "::error::cold-restored row did not read back 42"; exit 1; }
+          diff "$DATA_DIR/jwt_secret" "$COLD_RESTORE_DIR/jwt_secret" || { echo "::error::cold-restored key file did not match the original"; exit 1; }
+
   build:
     name: cargo build (release-lite)
     runs-on: ubuntu-latest
