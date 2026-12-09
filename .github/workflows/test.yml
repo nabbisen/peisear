@@ -1488,10 +1488,11 @@ jobs:
         # connection happens to take -- the exact "whichever default
         # the image has" `§3` item 1 says not to lean on. A `pg_hba.conf`
         # line is prepended instead, scoped to one throwaway role
-        # (`nopass_user`) and one throwaway database
-        # (`backup_doc_check_nopass`) only, so this step's own
-        # intent is explicit and every other role on this server
-        # still needs a password.
+        # (`nopass_user`) across `all` databases -- the restore half
+        # needs a second scratch database the dump half's own name
+        # cannot cover, and scoping by role alone still leaves every
+        # other role on this server needing a password -- rather than
+        # naming each scratch database the role touches individually.
         run: |
           set -euo pipefail
           export PATH="/usr/lib/postgresql/17/bin:$PATH"
@@ -1504,7 +1505,7 @@ jobs:
           CID=$(docker ps -q --filter "ancestor=postgres:17")
           docker exec "$CID" bash -c '
             set -euo pipefail
-            echo "host backup_doc_check_nopass nopass_user 0.0.0.0/0 trust" > /tmp/hba_new.conf
+            echo "host all nopass_user 0.0.0.0/0 trust" > /tmp/hba_new.conf
             cat /var/lib/postgresql/data/pg_hba.conf >> /tmp/hba_new.conf
             cp /tmp/hba_new.conf /var/lib/postgresql/data/pg_hba.conf
           '
