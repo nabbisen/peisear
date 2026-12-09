@@ -1412,6 +1412,18 @@ jobs:
         # never logged an `execve` for the binary at all (a silent
         # pass proving nothing is exactly the failure mode this check
         # exists to rule out).
+        #
+        # `BAK-003` (found in review of `BAK-001`, `281ac43`,
+        # 2026-12-09): the `case` around `export PGPASSWORD` matters.
+        # Without it, `${userinfo#*:}` returns `userinfo` unchanged
+        # when there is no colon -- exporting the **username** as
+        # `PGPASSWORD` for a `DATABASE_URL` with no password at all
+        # (peer/ident auth, `.pgpass`, an already-exported
+        # `PGPASSWORD`), which overrides a credential that worked.
+        # The step right after this one proves that shape, against an
+        # explicitly-configured `trust` rule for one throwaway role
+        # and one throwaway database, not whichever default the
+        # image happens to apply to `localhost` (`§3` item 1).
         run: |
           set -euo pipefail
           sudo apt-get install -y --no-install-recommends strace
@@ -1427,7 +1439,9 @@ jobs:
           rest="${DATABASE_URL#*://}"
           userinfo="${rest%%@*}"
           after_at="${rest#*@}"
-          export PGPASSWORD="${userinfo#*:}"
+          case "$userinfo" in
+            *:*) export PGPASSWORD="${userinfo#*:}" ;;
+          esac
           NO_PASSWORD_URL="${proto}://${userinfo%%:*}@${after_at}"
 
           check_argv_has_no_password() {
@@ -1457,6 +1471,76 @@ jobs:
             pg_restore --dbname "$RESTORE_TARGET" "peisear-$(date +%F).dump"
           check_argv_has_no_password pg_restore.strace pg_restore
 
+          result=$(psql --dbname "$RESTORE_TARGET" -t -c "SELECT id FROM t")
+          echo "restored row: $result"
+          [ "$(echo "$result" | tr -d '[:space:]')" = "42" ] || { echo "::error::restored row did not read back 42"; exit 1; }
+      - name: backup.md's own PostgreSQL commands, proved against a password-less URL
+        # `BAK-003 §3` item 1: the step above only ever exercised a
+        # password-bearing `DATABASE_URL`; this one proves the shape
+        # `BAK-003 §1` found uncovered -- peer/ident auth, `.pgpass`,
+        # or an already-exported `PGPASSWORD`, all of which hand the
+        # parse a `DATABASE_URL` with no password in it at all.
+        #
+        # Explicitly configured, not relied on as a default: the
+        # stock `postgres:17` image already trusts `127.0.0.1`/`::1`
+        # for every role, which would make this step pass by
+        # accident regardless of which network path the runner's
+        # connection happens to take -- the exact "whichever default
+        # the image has" `§3` item 1 says not to lean on. A `pg_hba.conf`
+        # line is prepended instead, scoped to one throwaway role
+        # (`nopass_user`) and one throwaway database
+        # (`backup_doc_check_nopass`) only, so this step's own
+        # intent is explicit and every other role on this server
+        # still needs a password.
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/postgresql/17/bin:$PATH"
+          export PGPASSWORD=postgres
+          psql -h localhost -U postgres -d postgres -c "DROP ROLE IF EXISTS nopass_user"
+          psql -h localhost -U postgres -d postgres -c "CREATE ROLE nopass_user LOGIN"
+          psql -h localhost -U postgres -d postgres -c "DROP DATABASE IF EXISTS backup_doc_check_nopass"
+          psql -h localhost -U postgres -d postgres -c "CREATE DATABASE backup_doc_check_nopass OWNER nopass_user"
+
+          CID=$(docker ps -q --filter "ancestor=postgres:17")
+          docker exec "$CID" bash -c '
+            set -euo pipefail
+            echo "host backup_doc_check_nopass nopass_user 0.0.0.0/0 trust" > /tmp/hba_new.conf
+            cat /var/lib/postgresql/data/pg_hba.conf >> /tmp/hba_new.conf
+            cp /tmp/hba_new.conf /var/lib/postgresql/data/pg_hba.conf
+          '
+          psql -h localhost -U postgres -d postgres -c "SELECT pg_reload_conf()"
+          # Seeded as the admin, who still needs PGPASSWORD on this
+          # server's own loopback-address catch-all rule -- the
+          # trust rule for nopass_user is proved by the connection
+          # right below, not relied on for the seed step itself.
+          psql -h localhost -U postgres -d backup_doc_check_nopass -c "CREATE TABLE t (id int); INSERT INTO t VALUES (42);"
+
+          unset PGPASSWORD
+          DATABASE_URL="postgres://nopass_user@localhost:5432/backup_doc_check_nopass"
+          psql "$DATABASE_URL" -c "SELECT 1" > /dev/null || { echo "::error::the trust rule for nopass_user did not take effect"; exit 1; }
+
+          proto="${DATABASE_URL%%://*}"
+          rest="${DATABASE_URL#*://}"
+          userinfo="${rest%%@*}"
+          after_at="${rest#*@}"
+          case "$userinfo" in
+            *:*) export PGPASSWORD="${userinfo#*:}" ;;
+          esac
+          NO_PASSWORD_URL="${proto}://${userinfo%%:*}@${after_at}"
+          if [ -n "${PGPASSWORD+x}" ]; then
+            echo "::error::PGPASSWORD was exported for a URL with no password in it"
+            exit 1
+          fi
+          echo "PGPASSWORD correctly left unset"
+
+          pg_dump "$NO_PASSWORD_URL" --format=custom --file="peisear-nopass-$(date +%F).dump"
+
+          export PGPASSWORD=postgres
+          psql -h localhost -U postgres -d postgres -c "DROP DATABASE IF EXISTS peisear_restored_nopass"
+          psql -h localhost -U postgres -d postgres -c "CREATE DATABASE peisear_restored_nopass OWNER nopass_user"
+          unset PGPASSWORD
+          RESTORE_TARGET="postgres://nopass_user@localhost:5432/peisear_restored_nopass"
+          pg_restore --dbname "$RESTORE_TARGET" "peisear-nopass-$(date +%F).dump"
           result=$(psql --dbname "$RESTORE_TARGET" -t -c "SELECT id FROM t")
           echo "restored row: $result"
           [ "$(echo "$result" | tr -d '[:space:]')" = "42" ] || { echo "::error::restored row did not read back 42"; exit 1; }

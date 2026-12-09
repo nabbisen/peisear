@@ -147,6 +147,12 @@ of those two specific places, which is what the commands below
 guarantee, stated once here rather than twice in different words for
 each backend.
 
+**If your own connection string carries no password at all** — peer
+or ident authentication, a `.pgpass` file, or a credential you have
+already exported as `PGPASSWORD`/`MYSQL_PWD` yourself — the commands
+below leave the environment untouched rather than exporting your
+username as a password: never export a credential you don't have.
+
 ## PostgreSQL
 
 **A supported configuration since `0.59.0`**, reached by `cargo
@@ -185,11 +191,31 @@ proto="${DATABASE_URL%%://*}"
 rest="${DATABASE_URL#*://}"
 userinfo="${rest%%@*}"
 after_at="${rest#*@}"
-export PGPASSWORD="${userinfo#*:}"
+case "$userinfo" in
+  *:*) export PGPASSWORD="${userinfo#*:}" ;;
+esac
 NO_PASSWORD_URL="${proto}://${userinfo%%:*}@${after_at}"
 
 pg_dump "$NO_PASSWORD_URL" --format=custom --file="peisear-$(date +%F).dump"
 ```
+
+**The `case` matters**: without it, a `DATABASE_URL` that carries no
+password (`postgres://peisear@host:5432/db`, exactly the "no password
+at all" case named [above](#keeping-the-password-out-of-argv)) would
+have `${userinfo#*:}` return `userinfo` unchanged when there is no
+colon to strip — exporting your own **username** as `PGPASSWORD`,
+which then overrides a working `.pgpass` or peer-auth credential and
+breaks a connection that worked everywhere else in your setup. The
+`case` leaves the environment alone instead, exactly when there is
+nothing in the URL to pull out of it.
+
+**If the password itself contains a literal `@`, percent-encode it in
+`DATABASE_URL`** (`%40` in place of `@`) before running these
+commands. The parse above splits on the first unescaped `@`, the same
+way any URL parser must; an unescaped `@` inside the password is
+already invalid in the URL itself, not a new restriction these
+commands add, and handling it here would need more machinery than a
+documented shell snippet should carry.
 
 Restore into a fresh, empty database (never the live one a server is
 still serving from) — same connection details as `$NO_PASSWORD_URL`
