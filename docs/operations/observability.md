@@ -26,7 +26,15 @@ conditional on `stderr` before either half of that was true.*
 ### Levels
 
 - **`info`** — startup, listening, shutdown, snapshot loop start /
-  stop. Quiet.
+  stop. Quiet in normal operation, **with one exception worth knowing
+  about**: from 0.78.0, each request that gives up waiting for a
+  database lock logs one `info` line,
+  `contention: lock/busy timeout exhausted` (or the same with
+  `(api)` on `/api/*`), carrying the driver's own error in an
+  `error=` field. It is `info` and not `error` on purpose — see
+  *HTTP error rate* below — so under heavy concurrent write load
+  this level stops being quiet, and the volume of that one line is
+  itself the signal.
 - **`debug`** — per-tick snapshot pass summaries, request lines.
   Verbose.
 - **`error`** — actual problems: per-row snapshot failures, request
@@ -121,8 +129,36 @@ fine starting point.
 ### 4. HTTP error rate
 
 Standard reverse-proxy / load-balancer metric. peisear returns
-4xx for unauth / not-found and 5xx for server errors. A 5xx
-spike is the signal.
+4xx for unauth / not-found and 5xx for server errors.
+
+**Split 500 from 503 before you alert on this.** From 0.78.0 the two
+mean different things, and alerting on "5xx" alone pages you for the
+one that is working as designed:
+
+| Status | Means | Alert on it? |
+|---|---|---|
+| `500` | Something failed and peisear does not know what. | **Yes.** Should be near-zero. |
+| `503` + `Retry-After: 2` | Contention — a request waited out the 5-second lock/busy timeout and gave up without completing. Nothing failed; retrying is correct. | **Not per-event.** Alert on a sustained *rate*. |
+
+A `503` is not an error in the sense this page means elsewhere: the
+database was healthy, the request was valid, and two writers wanted the
+same rows. peisear answers it deliberately rather than returning an
+opaque `500`, and the matching `info` log line is the same event seen
+from the other side. **A handful under a burst is normal.** A `503`
+rate that stays elevated is the signal, and what it is telling you is
+that write concurrency has outgrown the backend — which is the question
+[scaling.md](scaling.md) exists to answer, not an incident to
+investigate.
+
+**One asymmetry to be aware of**, because it means the same underlying
+condition appears at two levels. Only *request* paths classify
+contention. The background snapshot tick does not: a tick that loses a
+lock still logs at `error` as
+`snapshot_loop: capture_one failed error=database is locked`, the
+example under *Structured fields* above. That is deliberate — there is
+no caller to answer and the next tick retries anyway — but it does mean
+a locked database can show up as `error` from the job and `info` from
+requests in the same minute.
 
 ## Metrics
 

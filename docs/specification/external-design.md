@@ -2,15 +2,25 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.77.0` (**Nothing in this document is amended, and one
-change deserves saying so explicitly.** Series `075`'s nine units; `RFC 030`,
-`RFC 028` `§7`, `RFC 021` `§3`. `MDB-007` changed what a losing concurrent
-write receives on the MariaDB backend — a `409` conflict where it had been
-answered a `500` — but that is this document's contract being **honoured**
-rather than altered: the conflict response was already specified, and MariaDB
-alone was failing to produce it, because error `1020` was translated nowhere.
-No screen, route, status code, copy string or API contract specified here
-changes.)
+**Covers release**: `0.78.0` (**This document is amended, and it was not the
+release that noticed.** Two series — `076`'s six units and `077`'s one;
+`RFC 031`, `RFC 032`, `RFC 033`. `ISO-003` gave contention a single answer
+across all three backends — **`503` with a `Retry-After` header**, where a
+lock, busy or `innodb_lock_wait` timeout had previously reached the caller
+as an opaque `500` — and that is **a new status code, a new response
+header and a new stable API error code** on the contract this document
+owns, not a contract being honoured. **Three amendments follow from it**:
+`§8.4` gains the `service_unavailable` error body, `§9` gains its row, and
+`§10.3` gains the message as a fixed text beside **Concurrency conflict**,
+whose shape it deliberately copies. **None of the seven units touched this
+file.** The release amended `requirements.md` alone and would have tagged
+that way; the three amendments were found by the cut's own `DEC-028`
+sweep, at pass 2, by asking which entry's *subject* the release had
+changed rather than which entry it had edited — which is the exact failure
+`§10.36` instance 7 records, caught this time by the procedure written for
+it rather than by a reader after the fact. **No screen, route, template,
+asset or copy rendered on a screen changed**, measured rather than
+assumed, which is why the documentation screenshots were not regenerated.)
 
 **What did change is that this document is read by something.** Until
 `0.76.0` **nothing in `crates/` referenced it at all** — measured
@@ -42,15 +52,27 @@ trigger rather than left for a later cut to rediscover. `RFC 026` `§7` still
 names the one thing that **would** otherwise reach this document — a version
 line in the authenticated interface — and `RFC 027` `§7` restates that it is
 not proposed. **This field is updated at every cut, amendment or not, and
-the neighbouring *Amended* field only when something is amended**; this cut
-moves **this field only**, and leaves *Amended* at `0.75.0` because nothing
-here is amended — which is the distinction the two fields exist to carry,
-and `0.76.0` is the first cut to exercise it while a check watches this one)
+the neighbouring *Amended* field only when something is amended**; `0.76.0`
+and `0.77.0` each moved **this field only**, leaving *Amended* at `0.75.0`
+because nothing here was amended — which is the distinction the two fields
+exist to carry, and those were the first cuts to exercise it while a check
+watches this one. **`0.78.0` moves both**, for the first time since that
+check landed, and the distinction earns itself in the opposite direction:
+the *Amended* field moving is what tells a reader this document's contract
+changed, where two cuts of it standing still told them the opposite,
+truthfully)
 **Supersedes**: [`history/peisear-0.19.1-external-design-en.md`](https://github.com/nabbisen/peisear/blob/main/docs/specification/history/peisear-0.19.1-external-design-en.md)
 (on GitHub; excluded from this book, see `docs/README.md`),
 retained unedited as the record of that release
 **Language**: English (normative)
-**Prepared**: 2026-10-07 · **Amended**: 2026-12-04 (0.75.0 — `§1.1`'s
+**Prepared**: 2026-10-07 · **Amended**: 2026-12-10 (0.78.0 — `§8.4` gains
+the `service_unavailable` error body, `§9` the contention row (`503` with
+`Retry-After`, citing `NFR-CONC-009`), and `§10.3` the contention message
+as a fixed text beside **Concurrency conflict**. All three are `ISO-003`'s
+one decision reaching the three places this document states a contract,
+and **all three were found at the cut rather than written by the unit** —
+the release that made the change touched `requirements.md` and not this
+file. Previously 2026-12-04 (0.75.0 — `§1.1`'s
 backend count, *“between the two backends”* to *“between any of the three”*,
 the substance re-checked and unchanged; MariaDB deliberately not added to
 the system-context box, on the condition stated in **Covers release**
@@ -59,7 +81,7 @@ a fifth section (change password), its own behaviour paragraph stating the
 sign-out scope and the re-issue, `§8` the route and form rows, and the
 screen-to-requirement table `FR-AUTH-006`; **no new `§9` row and no second
 use of `§5.3`'s session notice**, both deliberate and both recorded in
-`RFC 025` `§5`. Before it, 2026-11-27 (0.71.0 — `§9` gains two rows (a credential that verifies and is refused, HTML and API), `§5.3` a fourth flash kind, `SCR-02` a fourth state and a fourth entry, `§3.1`'s diagram one line, `§4.2`'s `/logout` row its real reach; **and two pre-existing claims corrected to what ships** — `§5.3`'s `Role` column and `§3.1`'s flash-region obligation both named `role="status"` for a carrier neither renderer has ever carried, and no check reads either row. Before it, 2026-11-12 (0.62.0 — `§5.10` added, `§3.1`/`§3.2`/`SCR-04` renamed to `Me`); `0.63.0` through `0.70.0` amend nothing in this document, each checked at its own cut rather than assumed. This field read `2026-11-01 (0.60.0)` through three cuts — `§10.36` instance 8))
+`RFC 025` `§5`. Before it, 2026-11-27 (0.71.0 — `§9` gains two rows (a credential that verifies and is refused, HTML and API), `§5.3` a fourth flash kind, `SCR-02` a fourth state and a fourth entry, `§3.1`'s diagram one line, `§4.2`'s `/logout` row its real reach; **and two pre-existing claims corrected to what ships** — `§5.3`'s `Role` column and `§3.1`'s flash-region obligation both named `role="status"` for a carrier neither renderer has ever carried, and no check reads either row. Before it, 2026-11-12 (0.62.0 — `§5.10` added, `§3.1`/`§3.2`/`SCR-04` renamed to `Me`); `0.63.0` through `0.70.0` amend nothing in this document, each checked at its own cut rather than assumed. This field read `2026-11-01 (0.60.0)` through three cuts — `§10.36` instance 8)))
 **Location**: `docs/specification/external-design.md`. **Normative**, English
 only, placed 2026-09-24 (`DEC-020`, closed). See
 [the directory README](./README.md) for how its citations resolve
@@ -1730,10 +1752,23 @@ carries a stable `code` so clients need not parse human labels.
 { "error": "conflict",     "message": "…",
   "entity_type": "issue", "entity_id": "…",
   "current_updated_at": "…" }
+{ "error": "service_unavailable", "message": "…" }
 ```
 
 The `error` value is a stable code. The `message` is human-readable and
 subject to the vocabulary rules in §10.
+
+*`service_unavailable` added 0.78.0 (`ISO-003`, `RFC 031` §6,
+`NFR-CONC-009`).* Returned when contention prevented a guarded
+transaction from completing — a lock, busy or `innodb_lock_wait` timeout
+exhausted — and **accompanied by a `Retry-After` header**, which no other
+error body in this section carries. It is flat, like `unauthorized` and
+`validation`, rather than structured like `conflict`: a conflict tells
+the caller *what* to reconcile and with which `current_updated_at`, while
+contention has nothing to reconcile and one thing to say, which is *when
+to try again*. **The distinction this code exists to draw** is that the
+request did not fail — it did not complete, and repeating it unchanged is
+a correct response (`§9`).
 
 ---
 
@@ -1754,6 +1789,7 @@ subject to the vocabulary rules in §10.
 | Non-member team request | 404 | Page | `FR-TEAM-004` |
 | Validation failure | 400 | Re-rendered form / JSON | §7 |
 | Concurrency conflict | 409 | Structured | `NFR-CONC-006` |
+| **Contention — a lock, busy or `innodb_lock_wait` timeout exhausted** | **503**, with `Retry-After: 2` | Neutral page / JSON `service_unavailable` (§8.4) | `NFR-CONC-009` |
 | Unexpected failure | 500 | Neutral page | §10 |
 
 *Amended 0.71.0 (`SES-001`, `RFC 024` §5).* **Two rows are added, and the
@@ -1772,6 +1808,38 @@ two do not. **The API row is identical to `Unauthenticated, API`**, and that
 is accepted rather than overlooked: a 401 JSON body has nowhere to put a
 flash, and an API caller has no reader to inform. The asymmetry is between
 what the two surfaces can carry, not between two judgements.
+
+*Amended 0.78.0 (`ISO-003`, `RFC 031` §6, `NFR-CONC-009`).* **One row is
+added, and the reason it belongs in this table is that it is the first
+5xx this product returns deliberately.** Until `0.78.0` contention
+reached the caller as `Unexpected failure` — the row below it — because a
+lock, busy or `innodb_lock_wait` timeout arrived as a generic database
+error and nothing classified it; `SQLITE_BUSY` was mapped nowhere at all.
+That was not a breach of any contract in this table. It was **the absence
+of a decision**, and `RFC 031` §6 made it.
+
+**The status is chosen against the row below, not beside it.** A `500`
+says *something went wrong and we do not know what*. A `503` with
+`Retry-After` says *nothing went wrong, we could not finish, and this is
+when to ask again*. The two are indistinguishable to a caller only if the
+product declines to tell them apart, which is what it had been doing.
+
+**`Retry-After: 2`, and the number is reasoned rather than round.** Every
+guarded transaction here is a handful of local statements with no external
+I/O, so the transaction that won the race is expected to release its lock
+well inside a second. Two seconds clears that with margin while staying
+visibly **shorter than the 5-second timeout the caller already waited** —
+a `Retry-After` equal to that timeout would read as *wait exactly as long
+as we just made you wait*, which is a restatement rather than a signal.
+
+**It is one row, not two, and that is the deliberate part.** Unlike the
+`0.71.0` pair above, the HTML and API surfaces answer this case
+identically in status, header and meaning; only the body's shape differs,
+as it does for every other row here. **This is also the one row in this
+table that is not a judgement about the request** — the caller did
+nothing wrong and is not being refused. **Which is why no row above it
+moved**: `409` still governs a token mismatch under `NFR-CONC-006`, and
+contention preventing completion at all was never that.
 
 **Pressing sign out on an already-ended session lands on the HTML row**, by
 construction — `/logout` is itself a protected route, so the same refusal
@@ -1888,6 +1956,49 @@ The fix was structural: every variant now has an explicit user-facing arm and
 there is no catch-all, so a future variant cannot inherit log wording by
 default. **Copy can be correct in the table and wrong on the screen**; §10.4's
 tone rules constrain what is written, not what a fallthrough appends to it.
+
+**Contention** — shipped at 0.78.0 (`ISO-003`, `RFC 031` §6,
+`NFR-CONC-009`). States that the server is busy and that the reader may
+try again in a moment. Neutral tone, no failure vocabulary, and
+**retryable rather than broken** → §10.1's *Failure framing* row, which
+forbids exactly the *"Failed to update"* register this message would
+otherwise have fallen into. The `/api/*` surface carries its own sibling
+key rather than a reworded reuse of this one, the convention every other
+`Api*` message key already follows.
+
+**The wording is deliberately not reproduced here, and that is this
+section's own lesson applied to itself.** Two entries above record the
+only two times this project shipped conflicting normative versions of one
+string, both because the text lived in a document as well as in the code.
+`MessageKey::ServiceUnavailableMessage` and its `Api*` sibling are the
+single home of these two sentences. **What holds them is a test, and it
+is a narrower test than the footnotes above get**: the vocabulary guard
+(`shipped_and_fixture_tables_contain_no_prohibited_vocabulary`) renders
+**every** key of `MessageKey::all()` in both the shipped English table
+and the fixture locale and asserts no prohibited phrase appears, so
+§10.1's rule is enforced over this message by machine from the day it
+landed. **There is no byte-identity test**, unlike
+`FR-TEAM-005`'s footnote and the calendar footnote — so this entry claims
+**no** *MUST NOT be paraphrased* status, because nothing would catch a
+paraphrase. Stated rather than left to be inferred from its absence: the
+tone is guarded, the exact sentence is not.
+
+*Recorded with this entry rather than inside it: this message is the
+direct beneficiary of the structural fix described just above.* It is a
+new error variant, and the reason it could not ship rendering
+`"service unavailable (contention): …"` to a reader is that the
+catch-all those two defects came through no longer exists. **The
+0.20.0 and 0.21.0 defects were the cost of a fallthrough; this is the
+first new user-facing error message to arrive after it was removed, and
+it was correct on the screen without anyone having to notice.**
+
+**Where it is deliberately *not* stated.** This sentence is the whole of
+what a reader is told, and `RFC 031` §6 declines to explain contention to
+them — no lock, no backend, no timeout, no retry count. A reader who
+retried successfully needs none of it, and a reader who did not is not
+helped by vocabulary they cannot act on. The mechanism is the operator's
+concern and lives in `docs/operations/observability.md`, which `0.78.0`
+amended for exactly that reason.
 
 *Amended at 0.26.0.* The board's three status-change sentences — its conflict
 notice, its stale-page notice and its unavailable notice — had been authored
@@ -2586,7 +2697,8 @@ entries about what is executed by nothing.
 | Version | Change |
 |---|---|
 | GUI v0.1 | Original GUI external specification, based on `0.16.0` |
-| **0.77.0 (this baseline)** | **Nothing in this document is amended, and one change deserves saying so explicitly.** Series `075`, ten units. `MDB-007` changed what a losing concurrent write receives on the MariaDB backend — a conflict where it had been answered a `500` — but that is this document's contract being **honoured** rather than altered: the conflict response was already specified, and MariaDB alone failed to produce it, because error `1020` was translated nowhere. No screen, route, status code, copy string or API contract specified here changes. |
+| **0.78.0 (this baseline)** | **The first 5xx this product returns deliberately — and the release that caused it never opened this file.** Two series — `076`'s six units and `077`'s one; `RFC 031`, `RFC 032`, `RFC 033`. `ISO-003` gave contention one answer on all three backends, **`503` with `Retry-After: 2`**, where a lock, busy or `innodb_lock_wait` timeout had reached the caller as an opaque `500` and `SQLITE_BUSY` was classified nowhere at all. **Three amendments, all of them one decision arriving in the three places this document states a contract**: `§8.4` gains the `service_unavailable` error body — flat, not structured like `conflict`, because contention has nothing to reconcile and one thing to say; `§9` gains its row, argued against the `500` below it rather than beside the `409` above it, and no row above it moved; `§10.3` gains the message beside **Concurrency conflict**, **claiming no *MUST NOT be paraphrased* status** because no byte-identity test exists for it — the vocabulary guard covers its tone over every `MessageKey::all()` entry, and that is all, which this entry says rather than leaves to be inferred. Its wording is deliberately **not** copied into this document, which is the lesson of the two drifted normative strings §10.3 already records, applied to itself. **All three were found at the cut by the `DEC-028` sweep's pass 2, not written by any unit** — the release amended `requirements.md` alone and would have tagged that way, which is `requirements.md` `§10.36` instance 7's exact shape, caught this time by the procedure written for it instead of by a reader afterwards. **No screen, route, template, asset or copy rendered on a screen changed** — measured, not assumed, and the reason the documentation screenshots were not regenerated |
+| 0.77.0 | **Nothing in this document is amended, and one change deserves saying so explicitly.** Series `075`, ten units. `MDB-007` changed what a losing concurrent write receives on the MariaDB backend — a conflict where it had been answered a `500` — but that is this document's contract being **honoured** rather than altered: the conflict response was already specified, and MariaDB alone failed to produce it, because error `1020` was translated nowhere. No screen, route, status code, copy string or API contract specified here changes. |
 | 0.76.0 | **Nothing in this document is amended** — no screen, route, status code, copy string or API contract changed. Recorded because the release's subject reaches this document another way: `SPEC-006` gave it its **first machine reader** (`spec_scan` rule 4, equality between *Covers release* and the workspace version), after a measurement found **0** references to this file anywhere in `crates/` against 79 for `requirements.md`, with three defects traced to that absence. *Amended* deliberately does **not** move at this cut. |
 | 0.75.0 | **`§1.1` is amended — a count, and the smallest real amendment this table records.** That section asserted that no screen, route, status code or copy string differs *“between the two backends”*; series `073` added a third (`MDB-001`, MariaDB behind `--features mariadb`), so the sentence named a population that had stopped being complete. **The assertion itself was re-checked and holds for all three** — it was the count that was wrong, not the claim. **MariaDB is deliberately *not* added to `§1.1`'s own system-context box.** PostgreSQL entered that box at `0.59.0` on a stated condition — that a reader following this project's own getting-started documentation could reach a running instance whose database it is. `RFC 028` `§6` excludes a published archive, a container tag and a getting-started path for MariaDB, so that condition is unmet by the third backend and the box still shows two. **The day a documented path reaches it, this box gains a third** — recorded as this document's own trigger. Nothing else here is amended: a build-time storage backend reaches none of the screen inventory, URL design, form contracts, JSON API contract, HTTP status semantics, message catalogue or per-screen accessibility `§0.4` puts in scope. |
 | 0.74.0 | **Nothing in this document is amended, and this is the first cut since the field above was repaired where that was checked before the claim was written rather than after.** Series `072` closed `RFC 027`: the `version` field in the startup log was coloured whether or not anything was watching, so the command `upgrade-runbook.md` gives an operator matched nothing — measured on the released `0.73.0` binary, `grep -c 'version=0.73.0'` returning **0** against **5** `ESC`-carrying lines — and the runbook's *Per-version notes* section claimed to be empty while holding four entries, the newest labelling `0.10.1` *"(this release)"*. **Re-read at this cut**: `§0.4` puts screens, URLs, forms, the JSON API, HTTP semantics, messages and accessibility in scope and neither terminal output nor `docs/operations/` in any of them; `§9`'s table governs rejections a reader meets on a screen, and a log line's colour is not one. **No screen, route, state or copy changed.** `RFC 026` `§7` names the surface that would change this — a version line in the authenticated interface — and `RFC 027` `§7` declines to propose it again, so the first row this document owes on the subject remains owed by a later release. |

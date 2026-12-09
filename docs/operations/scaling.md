@@ -63,6 +63,25 @@ useful — beyond a few seconds, a "wait" becomes
 "indistinguishable from hung" — but checking that you have
 *some* timeout is worth doing.
 
+**What happens when the 5 seconds runs out, since 0.78.0.** The
+request is answered **`503` with `Retry-After: 2`**, not an opaque
+`500`, and one `info` line is logged. Nothing has failed: the
+database is healthy and retrying the request is the correct
+response. That matters here because it gives this whole page a
+number to work from — **the `503` rate is the measurement that
+tells you whether you have a contention problem at all**, rather
+than an impression that saves get slow sometimes. See
+[observability.md](observability.md#4-http-error-rate), and do
+not page yourself on it per-event.
+
+**This lever is no longer SQLite-only.** The same 5-second bound
+is now set explicitly on the other two backends as well —
+PostgreSQL's `lock_timeout` and MariaDB's
+`innodb_lock_wait_timeout`, both applied per guarded transaction —
+so moving to PostgreSQL does not remove the ceiling this section
+describes. It removes the *single-writer* constraint below, which
+is a different thing and the actual reason to move.
+
 ### Easy lever 3: Tune the snapshot tick
 
 If the snapshot tick is causing lock contention with regular

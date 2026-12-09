@@ -9,6 +9,218 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.78.0] — 2026-12-10
+
+**Contention, answered once instead of three ways.** When two people saved the
+same thing at the same time, what peisear told them depended on which database
+it was running against. On MariaDB a collision could surface as a raw error
+`1020`, compensated for by a silent retry nobody could observe. On PostgreSQL a
+blocked write **waited indefinitely** — there was no lock timeout set anywhere.
+On SQLite the five-second busy timeout expired and the result was an opaque
+`500`; `SQLITE_BUSY` was classified nowhere in the codebase at all.
+
+None of that breached a requirement. `NFR-CONC-001` and `NFR-CONC-006` govern
+what happens when a client's lock token **does not match** — they say nothing
+about contention preventing a write from completing in the first place. **It
+was the absence of a decision rather than a broken promise**, which is a
+smaller thing and a different thing to fix.
+
+This release makes the decision once: **one stated isolation level on every
+backend that has one, and one answer to the caller — `503` with
+`Retry-After`.** The compensation that existed to paper over the divergence is
+deleted rather than extended, because once the divergence is gone there is
+nothing left for it to compensate for.
+
+Two other things ship with it. **The backup page stopped teaching the unsafe
+form of a command in one section while teaching the safe form in another**, and
+the default backend's backup procedure — the only one almost every operator
+actually runs — is now executed by CI rather than merely published. And **one
+public function nothing has ever called is removed**.
+
+### Added
+
+- **Contention has one answer: `503` with `Retry-After: 2`.** A lock, busy or
+  `innodb_lock_wait` timeout that runs out is now classified on all three
+  backends and answered deliberately, on both the HTML and `/api/*` surfaces —
+  the API body carrying a new stable error code, `service_unavailable`. A `503`
+  says *nothing went wrong, we could not finish, and this is when to ask
+  again*; a `500` says *something broke and we do not know what*. Those are
+  different sentences and the product had only been able to say the second one.
+  The retry value is two seconds rather than the five the caller already
+  waited: a `Retry-After` equal to the timeout reads as *wait exactly as long
+  as we just made you wait*. (`NFR-CONC-009`, `RFC 031` §6.)
+- **One stated isolation level, set explicitly rather than inherited.** Guarded
+  transactions now run at `READ COMMITTED` on PostgreSQL and MariaDB, declared
+  by the code that opens them instead of being whatever the vendor happened to
+  default to. SQLite has no isolation level to set. This was measured rather
+  than assumed, including the ordering: PostgreSQL refuses to change a
+  transaction's level once it has run its first query, and MariaDB refuses to
+  retarget a transaction already open — so its level is set on the connection
+  *before* `BEGIN`, which is why that backend takes its own connection. Setting
+  the same statement *after* `BEGIN` on MariaDB left the snapshot unchanged and
+  error `1020` still fired; that difference was found on a real server, not
+  reasoned about. (`NFR-CONC-008`, `RFC 031` §3.)
+- **The default backend's backup procedure is now proved, not just printed.**
+  A CI job runs `backup.md`'s own SQLite commands — the "Online backup",
+  "Restore" and "Cold backup" sections, the `.backup` call, the key file's
+  copy and the directory `cp -r` pair — against a real database file and reads
+  the row back. PostgreSQL's and MariaDB's procedures were each already
+  exercised by a job; the default backend, the one every released archive and
+  container image builds against, was the unproved one. (`NFR-REL-013`,
+  `RFC 032`.)
+- **A `DATABASE_URL` that carries no password is now handled, and proved
+  separately.** The password-stripping procedure is exercised against **two**
+  URL shapes against a real server: one carrying a credential, which must stay
+  out of `argv`, and one carrying none, where the procedure must leave the
+  environment alone instead of exporting the username as a password and
+  overriding a `.pgpass` or peer-auth setup that already worked. The
+  password-less case asserts on the environment rather than on `argv`, because
+  for that shape `argv` is clean either way and an `argv` check would have
+  passed without testing anything.
+
+### Security
+
+- **A documented procedure no longer puts the operator's password in `argv`.**
+  `backup.md`'s PostgreSQL section told operators to run
+  `pg_dump "$DATABASE_URL"`, which places the password in the process list —
+  readable by other local users — and in shell history. Its MariaDB section
+  had already used `MYSQL_PWD` and explained why. One published page was
+  teaching the hazard and the remedy in adjacent sections. The PostgreSQL
+  section now builds a password-stripped connection string and supplies the
+  credential through `PGPASSWORD`. **The credential's absence from `argv` was
+  confirmed with `strace -e trace=execve` against a real server**, for both
+  the dump and the restore, rather than inferred from reading the script.
+  (`NFR-SEC-008`, `RFC 032`.)
+
+### Changed
+
+- **On PostgreSQL, a blocked write now fails after five seconds instead of
+  waiting forever.** Guarded transactions set `lock_timeout = '5s'`. This is a
+  behaviour change in its own right and not only a side effect of the `503`
+  above: before this release a write blocked behind another transaction's lock
+  had **no bound at all** on this backend, so the request hung for as long as
+  the lock was held. It now gives up at five seconds and the caller is told to
+  retry. The number matches SQLite's existing `busy_timeout` rather than
+  introducing a second one to justify separately.
+- **On MariaDB, guarded transactions run at `READ COMMITTED` instead of
+  `REPEATABLE READ`.** The practical effect is that error `1020`
+  (`ER_CHECKREAD`) — a consistent-read error that MariaDB's default level plus
+  `innodb_snapshot_isolation` could raise on a real collision — stops arising.
+  **The optimistic lock does not depend on the isolation level**, which was
+  measured rather than asserted: it is a conditional `UPDATE`, and a row-level
+  conditional update is atomic at every isolation level — if the row moved, the
+  `WHERE` fails and nothing is written. So the level was free to be chosen for
+  consistency across backends rather than for safety.
+- **The silent `1020` retry is deleted.** It had one definition and nine call
+  sites, five in `user_capacities` and four in `sprints`, and logged nothing —
+  an operator could not distinguish a deployment that never retried from one
+  retrying on every request. With the isolation level stated, the condition it
+  compensated for does not occur, so the compensation goes rather than gaining
+  the logging it lacked. Deleting machinery was the point, not a bonus.
+- **API clients that treat every 5xx alike will now see `503` where they saw
+  `500`.** This is the one externally visible contract change in the release:
+  `§9` of the external design specification gains a row, `§8.4` gains the
+  `service_unavailable` error body, and both are additions rather than
+  alterations — no existing status code, route or error body changed meaning.
+
+### Removed
+
+- **`peisear_storage::issue_events::days_since_last_status_change_per_in_flight_issue`.**
+  A public function with **no callers anywhere in the workspace**. This is a
+  breaking change to a published crate's API surface and is recorded here for
+  that reason, which is the whole of why it needed the owner's approval rather
+  than being a tidy-up.
+  **Nothing has ever read a wrong answer from it**, because nothing read it at
+  all — but it was the only remaining site carrying the shape that actually
+  broke: a `TIMESTAMPDIFF(SECOND, …, NOW())` age computed **per row and then
+  ordered against other rows**, whose one-second granularity made the
+  staleness basis name the wrong issue at `0.77.0`. It was wrong in exactly
+  that way for its whole life. Three live sites still use the same pair and
+  none of them can be harmed by it — two are `>= ?` day thresholds inside a
+  `SUM(CASE …)` and one is a single `MAX(…)` aggregate, so no per-row age is
+  ever compared with another. **There was no sweep this function was left
+  behind by**: `MDB-008` changed exactly one query, the one whose ages were
+  ordered. Its own documentation also named a consumer it did not have:
+  it claimed to serve long-stale detection, which computes staleness inline in
+  its own query and never called this function.
+  **Repairing it was the alternative and was declined on design, not cost**
+  (`RFC 033` §2): both options were cheap. Fixing it would have made an
+  uncalled function return a more precise number nobody reads, and kept a
+  fourth MariaDB query body alive against every future change to the event
+  schema and the dialect seam. Keeping a dead API correct is paying maintenance
+  forever for something nothing calls.
+  **Measured before being described as a risk**: `peisear-storage` has exactly
+  three reverse dependencies on crates.io — `peisear-notify`, `peisear-web` and
+  `peisear`, all of them this project's own — and `peisear` itself has none. No
+  third party depends on this crate.
+
+### Documentation
+
+- **`observability.md` no longer tells you to page yourself for normal load.**
+  Its HTTP-error-rate guidance said *"a 5xx spike is the signal"*, which after
+  this release would wake someone up for contention the product answers
+  deliberately. It now separates `500` from `503`, says which to alert on
+  per-event and which only as a sustained rate, and records the asymmetry that
+  comes with the change: only request paths classify contention, so the
+  background snapshot tick still logs the same underlying condition at `error`
+  while requests log it at `info`.
+- **`scaling.md`'s contention lever says what happens when the timeout runs
+  out.** The page advised tuning `busy_timeout` so contention *"waits instead
+  of failing"* and never said what failing looked like. It now names the `503`
+  and the fact that its **rate is the measurement** that answers this page's
+  own question — whether write concurrency has outgrown the backend — and
+  records that the five-second bound is no longer SQLite-only.
+- **`backup.md`'s password guidance is stated once**, under its own heading,
+  rather than explained a second time inside the PostgreSQL section, and its
+  shared sentence is now true of both backends it covers.
+- **Both specifications are amended at this release, and `external-design.md`
+  needed it most.** Three amendments — the new error body, the new status row,
+  and the contention message as a fixed text — were owed by a change that
+  never touched that file. They were found at the cut by the specification
+  sweep, by asking which entry's *subject* the release had changed rather than
+  which entry it had edited.
+
+### What this release does not do
+
+- **`NFR-REL-013` ships `Partial`, deliberately.** One line of `backup.md`
+  remains unproved: the "Offsite rotation" `rsync` to a placeholder remote
+  host. Proving it would mean inventing a real offsite target in order to
+  demonstrate nothing peisear-specific. The requirement says so in its own
+  status rather than claiming to be closed, and whether that line should
+  instead be **removed** — on the project's own ranking that an invisible gap
+  beats an oversold one — is an open question, not an oversight.
+- **The specification sweep did not come back clean, so `§10.34` stays open.**
+  It found seven things, and four of them were nobody's unit: a verification
+  limit that had been false for fifty-eight releases while a **P1**
+  requirement rested on it, that requirement's own status, a file-size
+  measurement five releases stale whose trend had reversed, and the three
+  `external-design.md` amendments above. That register closes after two
+  consecutive clean sweeps. This is not one of them.
+- **`NFR-REL-004` is still `Partial`**, now resting on one limit instead of
+  two. The surviving one is that the suite passes **single-threaded** — 41 run
+  lines in CI pin the thread count — so a developer running `cargo test`
+  without `--test-threads=1` does not reproduce the run the gate performed.
+  Whether a pinned-concurrency run satisfies that requirement's clause in full
+  is left as the entry's open question rather than answered at a cut.
+- **`NFR-MNT-004`'s drift is recorded rather than acted on.** The share of
+  source files over 500 effective lines moved from 12.1% to 13.9% across five
+  releases, reversing the direction the entry's `P3` was argued from. It stays
+  `P3` on a restated basis — the three files that crossed are two test files
+  and the one module they test, and this release caused none of it; the figures
+  at `0.77.0` were already identical.
+- **No migration, and nothing a user looks at changed.** No screen, route,
+  template, static asset or on-screen copy was touched, which was measured
+  rather than assumed and is why the documentation screenshots were not
+  regenerated.
+- **Carried, unfixed, and each for a stated reason**: `scaling.md`,
+  `background-jobs.md` and `guides/README.md` remain silent about MariaDB
+  rather than wrong about it; `TestDatabase`'s `Drop` still leaks throwaway
+  databases and can manufacture local failures that CI does not see;
+  `placeholder_order` still cannot read test files; `peisear-notify`'s
+  `postgres` and `mariadb` features are still untested; the
+  `proc-macro-error2` future-incompatibility warning is still emitted; and the
+  documentation site's deployment is still wedged.
+
 ## [0.77.0] — 2026-12-08
 
 **A backend an operator cannot find is not a backend.** MariaDB's storage layer

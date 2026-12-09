@@ -439,9 +439,13 @@ fn requirement_entries_is_179_on_the_real_tree() {
     // `§6.5` amendment set at `REL-0.75.0` and `MDB-002` fired on
     // 2026-12-07 -- the sibling-entry shape `NFR-CMP-007` itself set as
     // precedent, decided by the owner's 2026-12-07 re-authorization of
-    // the `0.77.0` ROADMAP row (not a cut -- `0.77.0` has not been cut)
-    // rather than left as the open question `MDB-002` named it. Renamed
-    // with the count, same rule as every change above.
+    // the `0.77.0` ROADMAP row -- a row authorization and not the cut,
+    // which `0.77.0` had not yet reached when this was decided (it was
+    // tagged on 2026-12-08; tense corrected at the `0.78.0` cut, where
+    // the original parenthetical's "has not been cut" had become false
+    // while the distinction it exists to draw had not) -- rather than
+    // left as the open question `MDB-002` named it. Renamed with the
+    // count, same rule as every change above.
     //
     // 0.78.0 (series 076): 175 -> 176, NFR-CONC-008 (stated, equal
     // transaction isolation) added by `ISO-001`, on the owner's

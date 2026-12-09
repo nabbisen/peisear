@@ -1,16 +1,27 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.77.0` (**a backend an operator cannot find is not a
-backend.** Series `075`'s nine units; `RFC 030`, `RFC 028` `§7`, `RFC 021`
-`§3`. **One requirement is new**: `NFR-CMP-008 — Persistent state on the
-MariaDB backend`, opened by `MDB-009` on the trigger `NFR-CMP-004` set for
-itself at `REL-0.75.0` and `MDB-002` fired, on exactly the terms
-`NFR-CMP-007` carries for PostgreSQL. **Appendix A changes**: Compatibility
-`7 → 8` and the non-functional total `72 → 73`, both re-summed from the
-entries' own governing status rather than incremented. `NFR-CMP-004`'s own
-`§6.5` note is amended to record that trigger fired and honoured in the same
-release.)
+**Covers release**: `0.78.0` (**contention, answered once instead of three
+ways.** Two series — `076`'s six units (`ISO-001`–`003`, `BAK-001`–`003`)
+and `077`'s one (`API-001`); `RFC 031`, `RFC 032`, `RFC 033`. **Four
+requirements are new**: `NFR-CONC-008 — Stated, equal transaction
+isolation` and `NFR-CONC-009 — Contention has one answer` (`RFC 031`),
+`NFR-SEC-008 — No credential in argv in a documented procedure` and
+`NFR-REL-013 — Every documented backup procedure is proved` (`RFC 032`).
+`NFR-REL-013` ships **`Partial`**, with the one line it does not cover
+named in its own status rather than claimed closed. **`API-001` removes a
+public function and adds no requirement**, deliberately — `RFC 033` `§3`
+records why the property is about shape of use, not text a rule can read.
+**Appendix A changes**: Concurrency `7 → 9`, Security `7 → 8`, Release
+`12 → 13`, non-functional total `73 → 77`, every row re-summed from the
+entries' own governing status rather than incremented, and re-derived a
+second time at this cut independently of those notes. **This cut's own
+`DEC-028` sweep found seven things, so `§10.34` does not close**:
+`external-design.md` owes three amendments this release never gave it,
+`§9.4`'s first verification limit is false, `NFR-MNT-004`'s figures are
+five releases stale with the direction its priority rests on reversed, and
+two operations pages describe a contention behaviour that changed under
+them.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**
@@ -43,7 +54,17 @@ and through it
 (on GitHub; excluded from this book, see `docs/README.md`).
 Both retained unedited as the record of their releases
 **Language**: English (normative)
-**Prepared**: 2026-07-27 · **Amended**: 2026-12-08 (0.77.0 — `NFR-CMP-008` new,
+**Prepared**: 2026-07-27 · **Amended**: 2026-12-10 (0.78.0 — `NFR-CONC-008`,
+`NFR-CONC-009`, `NFR-SEC-008` and `NFR-REL-013` new; Appendix A's
+Concurrency, Security and Release rows and the non-functional total
+re-summed; and **four corrections this cut's own sweep found, none of them
+written by the units**: `§9.4`'s first verification limit, false since the
+browser gates landed and naming two requirements that now read
+`Implemented`; `NFR-REL-004`'s status, which rested on it; `§9.4`'s second
+limit, true but narrower than the truth; and `NFR-MNT-004`'s figures,
+re-measured five releases on, where the share of files over 500 effective
+lines moved `12.1% → 13.9%` and reversed the direction that entry's `P3`
+was argued from. Previously 2026-12-08 (0.77.0 — `NFR-CMP-008` new,
 `NFR-CMP-004`'s `§6.5` note, `NFR-REL-011`'s dated `MDB-010` note, and
 Appendix A's Compatibility row and non-functional total re-summed; previously
 2026-12-05, 0.76.0 — `§10.34`'s own
@@ -60,7 +81,7 @@ product cannot mint inside one second; `§10.36` gains instances 14 and 15, both
 by this cut's own sweep and both in this document: its evidence field, and
 a table cell that had been rendering torn in the published book while
 `mdbook build` printed the warning and exited `0`. Before it,
-2026-11-27 (0.71.0 — `FR-AUTH-003`'s acceptance replaced (verified the credential itself, not that the client forgot it) and `FR-AUTH-001`'s second clause given its first real test; `§10.66` opened and closed, `§10.36` gains instances 10, 11 and 12 — the last two both found at the cut, and 12 in my own candidate's criterion-2 evidence row. **Two corrections at review, both the architect's**: this field and `Covers release` above had moved to `0.71.0` while the release did not exist — reverted for the cycle and moved here, at the cut, with Appendix C's row and the other specification (`DEC-028`); and `FR-AUTH-003` claimed a `Divergent` status the document never carried, replaced by the stated reason it was not carried. Before it, 2026-11-26 (0.70.0 — `NFR-A11Y-005` widened a fourth time and `NFR-A11Y-010` a third, to the browser-rendered check covering both at once; `§10.65` opened and closed; and at that release's own cut, **`§10.36` gains instance 9** — three rules whose only evidence is a person following them (a release tag's own message, a relative link that a `DEC-055` archive move relocates, a doc link written on a private item), all three the architect's, none fixed at the cut and all three measured — together with two stale counts inside that entry, one of them its own. Before it, 2026-11-25 (0.69.0 — the register's own reading rule (last `*Status*:` line governs) stated in `§0.6` for the first time; three multi-status entries marked; `§10.64` opened and closed. Before it, 2026-11-24 (0.68.0 — `NFR-A11Y-010`'s acceptance widened to the other half of its own first sentence, the boundaries of interactive controls, unmeasured since 0.42.0; `§10.63` opened and closed. Before it, 2026-11-23 (0.67.0 — `NFR-A11Y-005`'s acceptance widened a second time, to a third mechanism covering colours no component class writes at all; `§10.62` opened and closed. Before it, 2026-11-22 (0.66.0 — the same entry's acceptance widened to all four token families, `§10.61` opened and closed); before that, 2026-11-12 (0.62.0); `0.63.0`, `0.64.0` and `0.65.0` amend no entry. This field read `2026-11-01 (0.60.0)` through three cuts, which is the drift `§10.36` instance 7 asked each sweep to check and instances 7 and 8 both record — checked again at that cut, and it moved, two cuts running))))))
+2026-11-27 (0.71.0 — `FR-AUTH-003`'s acceptance replaced (verified the credential itself, not that the client forgot it) and `FR-AUTH-001`'s second clause given its first real test; `§10.66` opened and closed, `§10.36` gains instances 10, 11 and 12 — the last two both found at the cut, and 12 in my own candidate's criterion-2 evidence row. **Two corrections at review, both the architect's**: this field and `Covers release` above had moved to `0.71.0` while the release did not exist — reverted for the cycle and moved here, at the cut, with Appendix C's row and the other specification (`DEC-028`); and `FR-AUTH-003` claimed a `Divergent` status the document never carried, replaced by the stated reason it was not carried. Before it, 2026-11-26 (0.70.0 — `NFR-A11Y-005` widened a fourth time and `NFR-A11Y-010` a third, to the browser-rendered check covering both at once; `§10.65` opened and closed; and at that release's own cut, **`§10.36` gains instance 9** — three rules whose only evidence is a person following them (a release tag's own message, a relative link that a `DEC-055` archive move relocates, a doc link written on a private item), all three the architect's, none fixed at the cut and all three measured — together with two stale counts inside that entry, one of them its own. Before it, 2026-11-25 (0.69.0 — the register's own reading rule (last `*Status*:` line governs) stated in `§0.6` for the first time; three multi-status entries marked; `§10.64` opened and closed. Before it, 2026-11-24 (0.68.0 — `NFR-A11Y-010`'s acceptance widened to the other half of its own first sentence, the boundaries of interactive controls, unmeasured since 0.42.0; `§10.63` opened and closed. Before it, 2026-11-23 (0.67.0 — `NFR-A11Y-005`'s acceptance widened a second time, to a third mechanism covering colours no component class writes at all; `§10.62` opened and closed. Before it, 2026-11-22 (0.66.0 — the same entry's acceptance widened to all four token families, `§10.61` opened and closed); before that, 2026-11-12 (0.62.0); `0.63.0`, `0.64.0` and `0.65.0` amend no entry. This field read `2026-11-01 (0.60.0)` through three cuts, which is the drift `§10.36` instance 7 asked each sweep to check and instances 7 and 8 both record — checked again at that cut, and it moved, two cuts running))))))))
 **Location**: `docs/specification/requirements.md`. **This document is the
 normative source of truth** — English only, placed 2026-09-24 (`DEC-020`,
 closed). See [the directory README](./README.md) for how its citations
@@ -3845,12 +3866,53 @@ MUST NOT be introduced.
 **NFR-MNT-004 — File size discipline**
 A source file exceeding 300 effective lines SHOULD be considered for
 splitting; exceeding 500 effective lines, strongly so.
-*Source*: project convention. *Status*: Partial — **re-measured at the 0.73.0
-cut, 2026-12-02**: of **132** `src` files, **16 exceed 500 effective lines**
-(largest `message.rs`, **2,258**) and **18** more exceed 300. *Priority*: P3.
-*Was: re-measured 0.46.0 — 86 files, 11 over 500, largest 2,106, 11 more over
-300. Was: measured 0.40.0 (`REQ-001`) — 85 files, 10 over 500, largest 2,088,
-11 more over 300.*
+*Source*: project convention. *Status*: Partial — **re-measured at the 0.78.0
+cut, 2026-12-10**: of **137** `src` files, **19 exceed 500 effective lines**
+(largest `message.rs`, **2,262**) and **18** more exceed 300. *Priority*: P3.
+*Was: re-measured at the 0.73.0 cut, 2026-12-02 — 132 files, 16 over 500,
+largest 2,258, 18 more over 300. Was: re-measured 0.46.0 — 86 files, 11 over
+500, largest 2,106, 11 more over 300. Was: measured 0.40.0 (`REQ-001`) — 85
+files, 10 over 500, largest 2,088, 11 more over 300.*
+
+**The 0.78.0 re-measurement reverses the direction the 0.73.0 note argued
+this entry's `P3` from, and that is the finding.** That note rested the
+priority explicitly on a proportion rather than on the raw counts —
+*"this is the measurement that decides the priority"* — and reported the
+share over 500 effective lines **improving**, `12.8% → 12.1%`. Five
+releases on it is **13.9%** (19/137), and the share over 300 is
+**27.0%** (37/137) against that note's `25.8%`. So the stricter
+threshold moved **+1.8 points the wrong way**, not a fifth of a point the
+right way.
+**This release is not the cause, and saying so is part of the
+measurement.** The same instrument on the `0.77.0` tree returns
+**137 files, 19 over 500, 37 over 300, 27.0% and 13.9%** — identical to
+`0.78.0` on every figure. `0.78.0` added no `src` file and removed none
+(every `crates/*/src` change in it is a modification), pushed no file
+across 500, and moved only `message.rs`, by four effective lines, for
+two new message keys. **The three files that crossed 500 did so in the
+`0.74.0`–`0.77.0` window**: `dialect/mariadb_tests.rs`, `dialect.rs` and
+`spec_scan/tests.rs`, and none dropped back below. Four cuts' sweeps did
+not look, which is why the figures were five releases stale rather than
+one.
+**`P3` is nevertheless kept, on the restated basis**: +1.8 points at the
+stricter threshold across five releases, on a tree that grew 4% by file
+count, is drift rather than deterioration, and all three crossings are
+*test* files plus the one dialect module the two of them test. **What is
+retired is the 0.73.0 note's conclusion, not its method** — the method
+found this, by being re-run.
+*The instrument was validated before the comparison was made, not after.*
+The 0.78.0 measurement was first run against the `0.73.0` tree (from
+`git archive`, this tree untouched) and reproduced that note's figures
+**exactly** — 132, 16, 18, 2,258, 25.8%, 12.1% — so the delta above is a
+change in the tree and not a change in how it was counted. That check
+exists because the trap recorded immediately below cost a
+re-measurement once already.
+**The 0.73.0 note follows, in its own words and superseded on its
+conclusion by the block above.** Its figures and its reasoning are left
+unedited, because the block above is an argument *with* it and editing it
+would erase what that argument is against; its present tense is the
+`0.73.0` cut's, not this one's.
+
 **The 0.46.0 figures were 26 releases stale, and the claim they carried had to
 be re-derived rather than repeated.** That note read *"the figure barely moved
 in six releases, and that is the finding"*, and kept this entry at P3 **on the
@@ -4001,6 +4063,21 @@ Formatting, linting, and the full test suite MUST pass before a release
 is cut.
 *Source*: project convention. *Status*: Partial — see §9.4 on the
 evidence limitation. *Priority*: P1.
+*Status re-read at the 0.78.0 cut, 2026-12-10 (pass 3, rule (e)): still
+`Partial`, and now resting on **one** of `§9.4`'s two limits rather than
+two.* That section's first limit — no browser tooling, naming
+`FR-DM-004` and `FR-DM-002` — is false, and both requirements it names
+read `Implemented`; `§9.4` records the measurement. The limit that
+survives is the second, and it is wider than `§9.4` had it: the suite
+passes **single-threaded**, on 41 run lines of 36 integration tests plus
+five per-crate and per-backend runs, so *"the full test suite MUST
+pass"* is satisfied by a run whose concurrency is pinned, and a
+developer running `cargo test` without `--test-threads=1` does not
+reproduce it. **Deliberately not closed at this cut on the architect's
+own reading**: whether a pinned-concurrency run satisfies a **P1**
+clause in full is this entry's open question, not a measurement, and the
+cut is the wrong moment to answer it by fiat. *Carried, with the false
+half of its basis removed.*
 
 **NFR-REL-005 — Reproducibility**
 The release procedure SHOULD be reproducible and verifiable.
@@ -5449,6 +5526,40 @@ passes, a captured log says so.
   file makes it flake under parallel execution. CI's `--test-threads=1`
   masks this, which makes it a trap for anyone running `cargo test`
   naively.
+
+*Both limits re-read at the 0.78.0 cut, 2026-12-10, by that release's own
+`DEC-028` sweep (pass 3, rule (e)) — because `NFR-REL-004` cites this
+section as the live reason it is `Partial`, and a **P1** requirement
+should not rest on a list nobody has checked for fifty-eight releases.*
+
+**The first limit is no longer true, and it was the stronger of the
+two.** *"No such tooling is available in the development environment"*
+has been false since `RFC 011` bought it: **six** browser gates run in
+CI on the same footing as `fmt` and `clippy`, in one job —
+`overflow-gate`, `undo-mousedown-trap`, `drag-outcome-gate`,
+`occlusion-gate`, `disclosure-marker-gate` and `contrast-gate` — all
+driven through `browser-checks/cdp.mjs` against a real Chromium, with no
+npm dependency. **The drag case this limit names specifically has its own
+gate**: `drag-outcome-gate.mjs` performs one drop per surface on
+`calendar.js` and `plan.js` and asserts the drop's **stored effect read
+back over HTTP**, the live region's announced text, the undo control's
+Tab order, and — after activating Undo with a **real key event** — that
+focus is not `document.body`. Both requirements this limit names now read
+`Implemented`: `FR-DM-004`, and `FR-DM-002`, whose keyboard operability
+stopped resting on the architect's judgement at `0.44.0`.
+**What survives of it is narrower and worth keeping**: these gates
+dispatch **synthetic** pointer and drag events through CDP, not a human's
+mouse. That is a real limit on what they witness. It is not the absence
+of tooling.
+
+**The second limit is true, and understated.** `--test-threads=1` is not
+a `peisear-notify` peculiarity: it is on **41** run lines in
+`test.yml`, **36** of them `peisear-web` integration tests, plus
+`peisear-notify` and all four per-backend `postgres`/`mariadb` runs.
+Counted, not estimated. So the trap it describes for anyone running
+`cargo test` naively is close to the whole suite rather than one crate,
+which makes it the limit `NFR-REL-004`'s own status should be read
+against.
 
 ---
 
@@ -11443,7 +11554,8 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 | V3 (`V3`) | Reconciliation with implemented state through 0.19.0 |
 | 0.19.1 baseline | Consolidation into English normative requirements; identifiers assigned; §10 compliance gaps recorded |
 | 0.20.0 | Compliance pass. Nine recorded statuses corrected — five of them P0 or P1 requirements annotated as satisfied while the code did the opposite. `NFR-PRIV-002` scoped (`DEC-019`); `NFR-CMP-001` extended with the toolchain/MSRV distinction (`DEC-044`/`DEC-045`); `NFR-LANG-005` rescheduled to 0.21.0 (`DEC-022`). §10 gains a state table and six new entries, five of which close in this release. Test inventory 65 → 82 active, 0 disabled. `RSK-001` closed |
-| **0.77.0 (this baseline)** | **A backend an operator cannot find is not a backend.** Series `075`, **ten units** (`SUP-006`, `MDB-002`–`MDB-010`); `RFC 030`, `RFC 028` `§7`, `RFC 021` `§3`. **`NFR-CMP-008` is new** — persistent state on the MariaDB backend, on the trigger `NFR-CMP-004` set for itself and `MDB-002` fired, in the sibling-entry shape `NFR-CMP-007` established for PostgreSQL. `NFR-CMP-004`'s `§6.5` note amended. **`NFR-REL-011` carries a dated note and does not move**: this release documented a fifth install path and for eight commits nothing walked it, which `DEC-028` pass 2 found and `MDB-010` closed before the cut — nothing in that entry's text was wrong, its subject had changed. Appendix A: Compatibility `7 → 8`, non-functional total `72 → 73`, both re-summed from the entries' own governing status rather than incremented. **Eleven pre-existing production defects fixed**, every one shipped at `0.75.0` and invisible until `RFC 030` made CI derive the test population instead of reading a hand-written list. |
+| **0.78.0 (this baseline)** | **Contention, answered once instead of three ways.** Two series — `076`, **six units** (`ISO-001`–`ISO-003`, `BAK-001`–`BAK-003`) and `077`, **one** (`API-001`); `RFC 031`, `RFC 032`, `RFC 033`. **Four requirements are new**: `NFR-CONC-008` (one stated isolation level, `READ COMMITTED`, set explicitly on both backends that have one — MariaDB's own default plus `innodb_snapshot_isolation` had been letting a real collision raise a raw `1020`), `NFR-CONC-009` (contention answers `503` with `Retry-After` on all three backends instead of an opaque `500`; `SQLITE_BUSY` had been mapped nowhere at all), `NFR-SEC-008` (no credential in `argv` in any documented procedure — confirmed by `strace -e trace=execve` against a real server, for two `DATABASE_URL` shapes, not inferred from the script) and `NFR-REL-013` (**`Partial`** — every documented backup procedure proved, with the one `rsync` line it does not cover named in its own status rather than claimed closed). **`API-001` deletes a public function and adds no requirement**, by decision: `RFC 033` `§3` records that the property is about shape of use, not text a rule can read. Appendix A: Concurrency `7 → 9`, Security `7 → 8`, Release `12 → 13`, non-functional total `73 → 77` — re-summed from each entry's governing status by the units, then **re-derived independently at this cut**, which reproduced the table cell for cell at a population of 179. **This release's own `DEC-028` sweep found seven things and so `§10.34` does not close**, and four of them were nobody's unit: `§9.4`'s first verification limit, false for fifty-eight releases while a **P1** rested on it; `NFR-REL-004`'s status, re-read and carried on one limit instead of two; `NFR-MNT-004`'s figures, five releases stale with the proportion its `P3` was argued from reversed `12.1% → 13.9%`, measured against the `0.73.0` tree with the same instrument to prove the delta was the tree and not the count; and **three amendments owed to `external-design.md`**, which this release had not touched at all — the exact shape `§10.36` instance 7 records. **No migration. No screen, route, template, asset or copy on a screen changed** — measured, which is why the documentation screenshots were not regenerated |
+| 0.77.0 | **A backend an operator cannot find is not a backend.** Series `075`, **ten units** (`SUP-006`, `MDB-002`–`MDB-010`); `RFC 030`, `RFC 028` `§7`, `RFC 021` `§3`. **`NFR-CMP-008` is new** — persistent state on the MariaDB backend, on the trigger `NFR-CMP-004` set for itself and `MDB-002` fired, in the sibling-entry shape `NFR-CMP-007` established for PostgreSQL. `NFR-CMP-004`'s `§6.5` note amended. **`NFR-REL-011` carries a dated note and does not move**: this release documented a fifth install path and for eight commits nothing walked it, which `DEC-028` pass 2 found and `MDB-010` closed before the cut — nothing in that entry's text was wrong, its subject had changed. Appendix A: Compatibility `7 → 8`, non-functional total `72 → 73`, both re-summed from the entries' own governing status rather than incremented. **Eleven pre-existing production defects fixed**, every one shipped at `0.75.0` and invisible until `RFC 030` made CI derive the test population instead of reading a hand-written list. |
 | 0.76.0 | **Only a check keeps a document honest.** Series `074`'s four units; `RFC 029`. **No requirement is new and none changes status**; Appendix A is unchanged. What is amended is `§10.34`'s closure note, which had gone stale **at this release's own hand** — `spec_scan` read as four rules with 39 tests where the runner now counts **five** and **51**. The *Covers release* field above gains its **first machine reader** (`spec_scan` rule 4, equality with the workspace version), after drifting two releases at `0.73.0`–`0.74.0` for want of one. `RFC 029` `§3.2` **declines** an Appendix C row check for this table, measured to have caught nothing in 69 releases. |
 | 0.75.0 | **A third database, and the truth about the second.** Series `073`, **four units** (`DOC-008`, `SUP-005`, `DIA-005`, `MDB-001`), governed by `RFC 028` — the **fifth** consecutive series to meet entry criterion 1. **No requirement is new and none changes status.** The register change is `NFR-CMP-004`'s, **re-derived rather than carried**: its status read `(0001–0023)` and described two backends' sequences, and both halves went stale at `0.71.0` when `0024_session_generation.sql` landed — **four releases and four cuts** before this one re-measured. `§6.5`'s *“Current counts: 22 … 23”* drifted in the same release for the same reason; both now read from `ls` on 2026-12-04: **23 / 24 / 24** across `migrations/`, `migrations-postgres/`, `migrations-mariadb/`, SQLite's set skipping `0023` because the `rowid` surrogate is a backend-only migration on the two engines that lack an implicit one. **MariaDB is implemented and is not a supported configuration**, by `RFC 021`'s own four conditions — CI exercises it on `peisear-storage --lib`, not the 35-target population PostgreSQL has, and `RFC 028` `§6` excludes the artefact, tag and getting-started path the other three conditions need; `§6.5` records the trigger that would open its own `Persistent state` entry, unfired. Of the release's other three units, `DOC-008` repaired `README.md`'s denial that PostgreSQL is supported — **false for 15 minor versions** while `NFR-CMP-007` read `Implemented` — and `SUP-005` made that class mechanical: no in-scope document may deny a backend's support while the register says `Implemented`, the rule reading the register's own governing word rather than a frozen answer. `DIA-005` renumbered **26 call sites in 9 files** so every production query's placeholders read strictly left to right, after `MDB-001`'s own probing found that MariaDB has no placeholder numbering at all and the obvious port would have bound the wrong value to the wrong column at 16 of them **without erroring** — a hazard that was never live, since both shipped backends address by number. |
 | 0.74.0 | **The upgrade an operator can actually follow.** Series `072`, **two independent units** (`LOG-001`, `OPS-001`), governed by `RFC 027` — the **fourth** consecutive series to meet entry criterion 1. **No requirement is new and none changes status**: `NFR-REL-012`'s **acceptance** widens, which is this release's whole register change and is why no number is spent and no `§10.x` entry opens. `0.73.0` gave an instance the ability to say which release it is; `upgrade-runbook.md` then gives an operator two instructions and **both failed**. **The first, measured on the released `0.73.0` binary with stdout redirected**: `5` lines carried `ESC` bytes and `grep -c 'version=0.73.0'` returned **0**, because the subscriber coloured its output whether or not anything was watching and `version` and `=` were each wrapped in escapes — the field was written and the documented string was never contiguous. `with_ansi(std::io::stdout().is_terminal())` closes it, and **the evidence is that Case 6's ANSI-stripping `sed` is deleted**: a guard that had to erase the product's output before reading it now reads it raw. **The second**: the runbook's *Per-version notes* section stated that it was for migrations warranting an operator's attention, stated that it was **empty**, held **four** entries, and labelled the newest *"(this release)"* — about `0.10.1`, **64** minor versions on. Retired rather than reworded, because the runbook already gave the same instruction **twice** elsewhere and the CHANGELOG's per-release section is machine-enforced by `changelog_scan` rule 6 while that section was enforced by nothing. **Two measurements of this architect's were wrong and were withdrawn in the round that found them**: the audit behind the retirement first said **5** of 23 migrations postdate `0.10.1`, then **16**, and both are withdrawn — one commit (`e59f796`) adds five migrations across seven releases, so `git describe --contains` cannot attribute them, and the retired section's own note places `0008` before the boundary; **at least 11 and at most 15** is the defensible bound, and the decision never rested on the aggregate but on `0018` and on `0.38.0`'s own 94-line section, both verified by the dev team. **And what no check covers is stated rather than discovered**: the colour-when-a-terminal-is-attached branch was measured at review under a real pty and is guarded by nothing, the asymmetry being that colour-always fails Case 6 while plain-always costs only a convenience. |
