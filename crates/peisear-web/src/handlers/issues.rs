@@ -212,6 +212,11 @@ pub async fn project_detail(
     Query(q): Query<ProjectViewQuery>,
 ) -> AppResult<impl IntoResponse> {
     let project = projects::find_accessible(&state.db, &project_id, &user.id).await?;
+    // `PERM-002` (`RFC 035` §3): the write controls this page renders
+    // (the new-issue link, and the board/list status forms) are gated
+    // on the same rule `PERM-001`'s route-level check enforces, read
+    // here as a value rather than a refusal.
+    let can_write = access::can_write_project(&state.db, &project, &user.id).await?;
     let all_issues = issues::list_in_project(&state.db, &project_id).await?;
     let assignees = issues::list_assignee_candidates(&state.db, &project_id).await?;
     let workload = issues::project_workload(&state.db, &project_id).await?;
@@ -293,6 +298,7 @@ pub async fn project_detail(
         merged.assignee.unwrap_or_default(),
         merged.sort.unwrap_or_default(),
         unread_count,
+        can_write,
     ))
 }
 
@@ -733,6 +739,16 @@ async fn render_detail_or_edit(
     } else {
         projects::find_accessible(&state.db, &project_id, &user.id).await?
     };
+    // `PERM-002` (`RFC 035` §3): edit mode's own route already proved
+    // write access above, so `can_write` is trivially `true` there;
+    // detail mode is a read reachable by anyone who can see the
+    // project, so it needs the same check `PERM-001`'s route-level
+    // helper applies, read here as a value instead of a refusal.
+    let can_write = if is_edit_mode {
+        true
+    } else {
+        access::can_write_project(&state.db, &project, &user.id).await?
+    };
     let issue = issues::find(&state.db, &issue_id, &project_id).await?;
 
     // `CAL-005`: the target is any day, chosen through a native date
@@ -809,6 +825,7 @@ async fn render_detail_or_edit(
             parent_issue,
             flash,
             editing: is_edit_mode,
+            can_write,
             move_context: components::issues::ScheduleMoveContext {
                 return_view: move_calendar_view.as_str().to_string(),
                 return_date: move_calendar_anchor.format("%Y-%m-%d").to_string(),

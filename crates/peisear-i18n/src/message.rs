@@ -2567,6 +2567,14 @@ pub enum MessageKey {
     ScheduleMoveHelperText,
     /// The move control's submit button.
     ScheduleMoveButton,
+    /// `PERM-002` (`RFC 035` §3): the move *value* for an actor the
+    /// move *control* is hidden from — the schedule stays visible,
+    /// only the form that changes it does not render. `formatted` is
+    /// an already-formatted date (data, not copy), the same shape
+    /// [`MessageKey::CreatedAt`] uses.
+    ScheduleReadOnlyLabel {
+        formatted: String,
+    },
     /// Defensive: the move route reached for an issue with no
     /// `planned_start_at` to shift from. Not reachable through the
     /// rendered page — the control only renders when the issue has
@@ -3577,6 +3585,9 @@ impl MessageKey {
             MessageKey::ScheduleMoveHeading,
             MessageKey::ScheduleMoveHelperText,
             MessageKey::ScheduleMoveButton,
+            MessageKey::ScheduleReadOnlyLabel {
+                formatted: "2026-12-11".to_string(),
+            },
             MessageKey::IssueHasNoScheduledStartMessage,
             MessageKey::CalendarMovedToFlash {
                 date_label: "Friday, October 10".to_string(),

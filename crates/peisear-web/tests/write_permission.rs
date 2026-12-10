@@ -778,3 +778,225 @@ async fn a_viewer_still_reads_the_project_page_and_the_health_basis() {
         .await;
     assert_eq!(resp.status_code(), StatusCode::OK, "health_indicator_basis");
 }
+
+// ── `PERM-002` (`RFC 035` §3): controls a refused actor cannot use ──
+//
+// `PERM-001` proved the route; this proves the half a user sees --
+// a control is rendered only to an actor the server would accept.
+// One test per surface, each asserting both halves on the same
+// request sequence (absence of the control for a viewer, the route
+// still refusing a viewer's POST regardless of what rendered), a
+// negative control (a member sees exactly the control the viewer did
+// not, ruling out a test that would also pass against broken
+// rendering), and that a refused actor still sees at least one value
+// the page must keep. Assertions are on structure (`href`/`action`
+// substrings), never on translated copy.
+
+#[tokio::test]
+async fn viewer_sees_no_board_write_controls_member_does_and_the_route_still_refuses() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let status_action = format!("/projects/{project_id}/issues/{issue_id}/status/board");
+    let new_issue_href = format!("/projects/{project_id}/issues/new");
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}?view=board"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK);
+    let body = resp.text();
+    for needle in [
+        status_action.as_str(),
+        "draggable=\"true\"",
+        "draggable=\"false\"",
+        new_issue_href.as_str(),
+    ] {
+        assert!(
+            !body.contains(needle),
+            "a viewer must see no board write control -- found {needle:?}: {body}"
+        );
+    }
+    assert!(
+        body.contains(&format!("data-issue-id=\"{issue_id}\"")),
+        "a viewer must still see the issue card itself: {body}"
+    );
+
+    let resp = app
+        .server
+        .post(&status_action)
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", "irrelevant"),
+        ])
+        .await;
+    assert_eq!(
+        resp.status_code(),
+        StatusCode::FORBIDDEN,
+        "the route itself still refuses a viewer regardless of what rendered"
+    );
+
+    // Negative control: a member sees exactly the controls the viewer
+    // did not, ruling out a test that would pass against rendering
+    // that is simply broken for everyone.
+    add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}?view=board"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK);
+    let body = resp.text();
+    assert!(
+        body.contains(&status_action),
+        "a member must see the board status form: {body}"
+    );
+    assert!(
+        body.contains("draggable=\"true\""),
+        "a member must see the drag affordance: {body}"
+    );
+    assert!(
+        body.contains(&new_issue_href),
+        "a member must see the new-issue link: {body}"
+    );
+}
+
+#[tokio::test]
+async fn viewer_sees_no_list_write_controls_member_does_and_the_route_still_refuses() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let status_action = format!("/projects/{project_id}/issues/{issue_id}/status/list");
+    let new_issue_href = format!("/projects/{project_id}/issues/new");
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}?view=list"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK);
+    let body = resp.text();
+    for needle in [status_action.as_str(), new_issue_href.as_str()] {
+        assert!(
+            !body.contains(needle),
+            "a viewer must see no list write control -- found {needle:?}: {body}"
+        );
+    }
+    assert!(
+        body.contains("Issue"),
+        "a viewer must still see the issue's own row: {body}"
+    );
+
+    let resp = app
+        .server
+        .post(&status_action)
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", "irrelevant"),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN);
+
+    // Negative control.
+    add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}?view=list"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK);
+    let body = resp.text();
+    assert!(
+        body.contains(&status_action),
+        "a member must see the list row's status form: {body}"
+    );
+    assert!(
+        body.contains(&new_issue_href),
+        "a member must see the new-issue link: {body}"
+    );
+}
+
+#[tokio::test]
+async fn viewer_sees_no_detail_write_controls_but_keeps_the_required_values_member_does() {
+    let app = TestApp::spawn().await;
+    let (admin_id, team_id, project_id, _plain_issue_id) = team_project_with_issue(&app).await;
+    // Scheduled, not plain: this is the only issue shape that
+    // exercises the move card's own read-only fallback (`RFC 035`
+    // §2's "its schedule as a value" must still render).
+    let issue_id = create_scheduled_issue(&app, &project_id, &admin_id).await;
+    let edit_href = format!("/projects/{project_id}/issues/{issue_id}/edit");
+    let delete_href = format!("/projects/{project_id}/issues/{issue_id}/delete");
+    let status_action = format!("/projects/{project_id}/issues/{issue_id}/status/detail");
+    let move_action = format!("/projects/{project_id}/issues/{issue_id}/schedule/move");
+    let sub_issue_href = format!("/projects/{project_id}/issues/{issue_id}/sub-issues/new");
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK);
+    let body = resp.text();
+    for needle in [
+        edit_href.as_str(),
+        delete_href.as_str(),
+        status_action.as_str(),
+        move_action.as_str(),
+        sub_issue_href.as_str(),
+    ] {
+        assert!(
+            !body.contains(needle),
+            "a viewer must see no detail write control -- found {needle:?}: {body}"
+        );
+    }
+    assert!(
+        body.contains("Scheduled Issue"),
+        "a viewer must still see the issue's own title: {body}"
+    );
+
+    let resp = app
+        .server
+        .post(&status_action)
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", "irrelevant"),
+        ])
+        .await;
+    assert_eq!(
+        resp.status_code(),
+        StatusCode::FORBIDDEN,
+        "status/detail still refuses regardless of what rendered"
+    );
+    let resp = app
+        .server
+        .post(&move_action)
+        .form(&[
+            ("target_date", "2026-12-20"),
+            ("client_updated_at", "irrelevant"),
+        ])
+        .await;
+    assert_eq!(
+        resp.status_code(),
+        StatusCode::FORBIDDEN,
+        "schedule/move still refuses regardless of what rendered"
+    );
+
+    // Negative control: a member sees every one of the five controls
+    // the viewer did not.
+    add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK);
+    let body = resp.text();
+    for needle in [
+        edit_href.as_str(),
+        delete_href.as_str(),
+        status_action.as_str(),
+        move_action.as_str(),
+        sub_issue_href.as_str(),
+    ] {
+        assert!(
+            body.contains(needle),
+            "a member must see the detail write control -- missing {needle:?}: {body}"
+        );
+    }
+}

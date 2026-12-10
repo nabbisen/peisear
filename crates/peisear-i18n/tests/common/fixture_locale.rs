@@ -1051,6 +1051,9 @@ pub fn render(key: MessageKey) -> String {
         MessageKey::ScheduleMoveHeading => "[fx-schedule-move-heading]".to_string(),
         MessageKey::ScheduleMoveHelperText => "[fx-schedule-move-helper]".to_string(),
         MessageKey::ScheduleMoveButton => "[fx-schedule-move-button]".to_string(),
+        MessageKey::ScheduleReadOnlyLabel { formatted } => {
+            format!("[fx-schedule-read-only] {formatted}")
+        }
         MessageKey::IssueHasNoScheduledStartMessage => "[fx-issue-no-scheduled-start]".to_string(),
         MessageKey::CalendarMovedToFlash { date_label } => {
             format!("[fx-calendar-moved-to] {date_label}")

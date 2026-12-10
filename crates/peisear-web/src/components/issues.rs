@@ -38,6 +38,10 @@ pub fn ProjectDetailPage(
     /// "updated". Empty string = storage-default order.
     active_sort: String,
     unread_count: i64,
+    /// `PERM-002` (`RFC 035` §3): whether this actor may write this
+    /// project's content. Gates the "New issue" link here, and the
+    /// board/list status forms one level down.
+    can_write: bool,
 ) -> impl IntoView {
     let title = t(MessageKey::ProjectDetailPageTitle {
         project_name: project.name.clone(),
@@ -46,6 +50,8 @@ pub fn ProjectDetailPage(
 
     let board_link = format!("/projects/{}?view=board", project.id);
     let list_link = format!("/projects/{}?view=list", project.id);
+    // Project edit: `components/issues.rs:49`'s own known gap
+    // (series `078` README) — left exactly as-is, not this unit's.
     let edit_link = format!("/projects/{}/edit", project.id);
     let new_issue_link = format!("/projects/{}/issues/new", project.id);
     let calendar_link = format!("/projects/{}/calendar", project.id);
@@ -111,7 +117,11 @@ pub fn ProjectDetailPage(
                         {t(MessageKey::CalendarBreadcrumbWord)}
                     </a>
                     <a href=edit_link class=grow("btn btn-ghost btn-sm")>{t(MessageKey::EditWord)}</a>
-                    <a href=new_issue_link class=grow("btn btn-primary btn-sm")>{t(MessageKey::NewIssueLabel)}</a>
+                    // `PERM-002`: a refused actor sees no link into a
+                    // form the route would refuse to accept.
+                    {can_write.then(|| view! {
+                        <a href=new_issue_link class=grow("btn btn-primary btn-sm")>{t(MessageKey::NewIssueLabel)}</a>
+                    })}
                 </div>
             </div>
 
@@ -141,7 +151,7 @@ pub fn ProjectDetailPage(
             <div id="status-announcements-assertive" role="alert" class="text-sm text-base-content/70 mb-2 empty:hidden"></div>
 
             {if is_board {
-                view! { <BoardView project_id=project_id_for_board columns=columns assignees=assignees.clone()/> }.into_any()
+                view! { <BoardView project_id=project_id_for_board columns=columns assignees=assignees.clone() can_write=can_write/> }.into_any()
             } else {
                 view! {
                     <ListView
@@ -151,6 +161,7 @@ pub fn ProjectDetailPage(
                         active_status=active_status
                         active_assignee=active_assignee
                         active_sort=active_sort
+                        can_write=can_write
                     />
                 }.into_any()
             }}
@@ -861,6 +872,8 @@ fn BoardView(
     project_id: String,
     columns: Vec<Column>,
     assignees: Vec<AssigneeOption>,
+    /// `PERM-002` (`RFC 035` §3): threaded to each [`IssueCard`].
+    can_write: bool,
 ) -> impl IntoView {
     view! {
         <div class="grid gap-3 md:grid-cols-3" id="board">
@@ -902,7 +915,7 @@ fn BoardView(
                         <div class="p-2 flex-1 flex flex-col gap-2 column-drop"
                              data-status=status_slug>
                             {column.issues.into_iter().map(|issue| {
-                                view! { <IssueCard project_id=project_id.clone() issue=issue assignees=assignees_for_col.clone()/> }
+                                view! { <IssueCard project_id=project_id.clone() issue=issue assignees=assignees_for_col.clone() can_write=can_write/> }
                             }).collect_view()}
                             // `TYPE-003` (`§10.60`): kept as information
                             // (removal considered -- this is the only
@@ -1061,7 +1074,19 @@ fn render_board_copy_assets() -> impl IntoView {
 }
 
 #[component]
-fn IssueCard(project_id: String, issue: Issue, assignees: Vec<AssigneeOption>) -> impl IntoView {
+fn IssueCard(
+    project_id: String,
+    issue: Issue,
+    assignees: Vec<AssigneeOption>,
+    /// `PERM-002` (`RFC 035` §3): gates the keyboard status form and
+    /// the card's own `draggable` attribute — the same shape
+    /// `sprint_plan.rs`'s `can_move` precedent gates both a move
+    /// form and `draggable` on. The drag path's own refusal is
+    /// `PERM-001`'s route-level `403`; this is the half a user sees
+    /// (`RFC 035` §3), so an actor who cannot write sees neither
+    /// drag affordance nor keyboard form.
+    can_write: bool,
+) -> impl IntoView {
     let href = format!("/projects/{}/issues/{}", project_id, issue.id);
     let badge = format!("badge badge-sm {}", issue.priority.badge_class());
     let date = issue.updated_at.format("%m-%d").to_string();
@@ -1105,6 +1130,21 @@ fn IssueCard(project_id: String, issue: Issue, assignees: Vec<AssigneeOption>) -
     let status_form_action = format!("/projects/{}/issues/{}/status/board", project_id, issue.id);
     let title_for_status = issue.title.clone();
     let current_status = issue.status;
+    // `PERM-002` (`RFC 035` §3): "its status as a *value*" must still
+    // render for a refused actor even with the form hidden — same
+    // colour mapping the sub-issue list below already uses for a
+    // read-only status.
+    let status_readonly_label = t(MessageKey::IssueStatusName {
+        label: current_status.to_i18n_label(),
+    });
+    let status_readonly_class = format!(
+        "badge badge-sm {}",
+        match current_status {
+            IssueStatus::Open => "badge-ghost",
+            IssueStatus::InProgress => "badge-primary",
+            IssueStatus::Done => "badge-success",
+        }
+    );
     let status_buttons = IssueStatus::all()
         .into_iter()
         .filter(|s| *s != current_status)
@@ -1129,6 +1169,15 @@ fn IssueCard(project_id: String, issue: Issue, assignees: Vec<AssigneeOption>) -
         })
         .collect_view();
 
+    // `PERM-002` (`RFC 035` §3): same shape `sprint_plan.rs`'s
+    // `can_move` precedent uses — a refused actor gets neither drag
+    // source. `None` on the outer div reverts to a plain div's own
+    // default (not draggable); `None` on the inner `<a>` reverts to
+    // a link's own browser default, harmless once the outer div no
+    // longer initiates a drag at all.
+    let card_draggable = can_write.then_some("true");
+    let link_draggable = can_write.then_some("false");
+
     view! {
         // The outer element carries the drag identity
         // (`board.js` matches `.issue-card`, reads
@@ -1142,7 +1191,7 @@ fn IssueCard(project_id: String, issue: Issue, assignees: Vec<AssigneeOption>) -
             class="issue-card bg-base-100 border border-base-300 hover:border-primary rounded-md p-3 shadow-sm cursor-grab active:cursor-grabbing transition"
             data-issue-id=issue_id
             data-updated-at=updated_at
-            draggable="true">
+            draggable=card_draggable>
             // `draggable="false"`: an <a href> is draggable by
             // browser default. Without this, dragstart still
             // bubbles to the outer div's listener (so the drop
@@ -1151,7 +1200,7 @@ fn IssueCard(project_id: String, issue: Issue, assignees: Vec<AssigneeOption>) -
             // link ghost — since two nested drag sources now
             // exist (DEV-002-005-review.md §1.3). This makes the
             // outer div the sole drag source.
-            <a href=href class=grow("block") draggable="false">
+            <a href=href class=grow("block") draggable=link_draggable>
                 // `break-words` gives the unbreakable run a break
                 // opportunity so the clamped two lines still read as
                 // the title, rather than being cut mid-word at the
@@ -1185,13 +1234,23 @@ fn IssueCard(project_id: String, issue: Issue, assignees: Vec<AssigneeOption>) -
                     <span>{date}</span>
                 </div>
             </a>
-            <form
-                method="post"
-                action=status_form_action
-                class="flex flex-wrap items-center gap-1 mt-2 pt-2 border-t border-base-300">
-                <input type="hidden" name="client_updated_at" value=updated_at_for_form/>
-                {status_buttons}
-            </form>
+            {if can_write {
+                view! {
+                    <form
+                        method="post"
+                        action=status_form_action
+                        class="flex flex-wrap items-center gap-1 mt-2 pt-2 border-t border-base-300">
+                        <input type="hidden" name="client_updated_at" value=updated_at_for_form/>
+                        {status_buttons}
+                    </form>
+                }.into_any()
+            } else {
+                view! {
+                    <div class="flex items-center gap-1 mt-2 pt-2 border-t border-base-300">
+                        <span class=status_readonly_class>{status_readonly_label}</span>
+                    </div>
+                }.into_any()
+            }}
         </div>
     }
 }
@@ -1207,6 +1266,8 @@ fn ListView(
     active_assignee: String,
     /// Active sort key.
     active_sort: String,
+    /// `PERM-002` (`RFC 035` §3): gates each row's status form.
+    can_write: bool,
 ) -> impl IntoView {
     let is_empty = issues.is_empty();
     let toolbar_action = format!("/projects/{project_id}");
@@ -1376,6 +1437,20 @@ fn ListView(
                                 issue_title: issue.title.clone(),
                             });
                             let current_status = issue.status;
+                            // `PERM-002` (`RFC 035` §3): "its status
+                            // as a *value*" must still render for a
+                            // refused actor with the form hidden.
+                            let status_readonly_label = t(MessageKey::IssueStatusName {
+                                label: current_status.to_i18n_label(),
+                            });
+                            let status_readonly_class = format!(
+                                "badge badge-sm {}",
+                                match current_status {
+                                    IssueStatus::Open => "badge-ghost",
+                                    IssueStatus::InProgress => "badge-primary",
+                                    IssueStatus::Done => "badge-success",
+                                }
+                            );
                             let status_segments = IssueStatus::all().into_iter().map(|s| {
                                 let is_current = s == current_status;
                                 let pressed = if is_current { "true" } else { "false" };
@@ -1404,23 +1479,31 @@ fn ListView(
                                         </a>
                                     </td>
                                     <td>
-                                        // `class="js-status-form"` and the two `data-*`
-                                        // attributes are `dm.js`'s hook (`STATUS-002`):
-                                        // it needs the project/issue ids to build the
-                                        // JSON endpoint's URL without parsing `action`,
-                                        // which points at `/status/list`, not `/status`.
-                                        <form method="post" action=status_form_action
-                                              class="js-status-form"
-                                              data-project-id=project_id.clone()
-                                              data-issue-id=issue.id.clone()>
-                                            <input type="hidden" name="client_updated_at" value=status_client_updated_at/>
-                                            <input type="hidden" name="filter_status" value=active_status.clone()/>
-                                            <input type="hidden" name="filter_assignee" value=active_assignee.clone()/>
-                                            <input type="hidden" name="sort" value=active_sort.clone()/>
-                                            <div class="join" role="group" aria-label=status_group_label>
-                                                {status_segments}
-                                            </div>
-                                        </form>
+                                        {if can_write {
+                                            view! {
+                                                // `class="js-status-form"` and the two `data-*`
+                                                // attributes are `dm.js`'s hook (`STATUS-002`):
+                                                // it needs the project/issue ids to build the
+                                                // JSON endpoint's URL without parsing `action`,
+                                                // which points at `/status/list`, not `/status`.
+                                                <form method="post" action=status_form_action
+                                                      class="js-status-form"
+                                                      data-project-id=project_id.clone()
+                                                      data-issue-id=issue.id.clone()>
+                                                    <input type="hidden" name="client_updated_at" value=status_client_updated_at/>
+                                                    <input type="hidden" name="filter_status" value=active_status.clone()/>
+                                                    <input type="hidden" name="filter_assignee" value=active_assignee.clone()/>
+                                                    <input type="hidden" name="sort" value=active_sort.clone()/>
+                                                    <div class="join" role="group" aria-label=status_group_label>
+                                                        {status_segments}
+                                                    </div>
+                                                </form>
+                                            }.into_any()
+                                        } else {
+                                            view! {
+                                                <span class=status_readonly_class>{status_readonly_label}</span>
+                                            }.into_any()
+                                        }}
                                     </td>
                                     <td><span class=pri_class>{priority_text}</span></td>
                                     // `TYPE-003` (`§10.60`): raised to
@@ -1799,6 +1882,11 @@ pub fn IssueDetailPage(
     editing: bool,
     move_context: ScheduleMoveContext,
     unread_count: i64,
+    /// `PERM-002` (`RFC 035` §3): whether this actor may write this
+    /// project's content. Always `true` in edit mode (the route
+    /// already proved it); the real value in detail mode, which is
+    /// reachable by anyone who can read the project.
+    can_write: bool,
 ) -> impl IntoView {
     let title = t(MessageKey::IssueDetailPageTitle {
         issue_title: issue.title.clone(),
@@ -1843,6 +1931,7 @@ pub fn IssueDetailPage(
                 edit_href=edit_href
                 delete_href=delete_href
                 status_form_action=status_form_action
+                can_write=can_write
             />
         }
         .into_any()
@@ -1863,6 +1952,25 @@ pub fn IssueDetailPage(
         // `IssueEditForm`'s own `datetime-local` defaults already
         // follow.
         let default_value = current_start.format("%Y-%m-%d").to_string();
+        // `PERM-002` (`RFC 035` §3): this card is the *only* place
+        // the detail page renders the schedule as a value at all —
+        // hiding it entirely for a refused actor would violate "its
+        // schedule as a value" must still render. A refused actor
+        // gets the value without the form, same idiom as
+        // `MessageKey::CreatedAt`/`UpdatedAt`.
+        if !can_write {
+            return view! {
+                <section class="card bg-base-100 border border-base-300 shadow-sm mt-4"
+                         aria-label=t(MessageKey::ScheduleMoveHeading)>
+                    <div class="card-body py-3">
+                        <p class="text-sm text-base-content/70">
+                            {t(MessageKey::ScheduleReadOnlyLabel { formatted: default_value })}
+                        </p>
+                    </div>
+                </section>
+            }
+            .into_any();
+        }
         view! {
             <section class="card bg-base-100 border border-base-300 shadow-sm mt-4"
                      aria-label=t(MessageKey::ScheduleMoveHeading)>
@@ -1893,6 +2001,7 @@ pub fn IssueDetailPage(
                 </div>
             </section>
         }
+        .into_any()
     });
 
     let has_sprint_options = !sprint_options.is_empty();
@@ -1934,9 +2043,16 @@ pub fn IssueDetailPage(
                 <div class="card-body py-3">
                     <div class="flex items-center justify-between mb-2">
                         <h2 class="text-sm font-medium">{t(MessageKey::SubIssuesLabel)}</h2>
-                        <a href=new_sub_issue_href class=grow("btn btn-ghost btn-xs")>
-                            {t(MessageKey::AddSubIssueLink)}
-                        </a>
+                        // `PERM-002`: the sub-issues list itself stays
+                        // visible regardless (`RFC 035` §2's "its
+                        // sub-issues" must still render); only this
+                        // link into a form the route would refuse
+                        // needs gating.
+                        {can_write.then(|| view! {
+                            <a href=new_sub_issue_href class=grow("btn btn-ghost btn-xs")>
+                                {t(MessageKey::AddSubIssueLink)}
+                            </a>
+                        })}
                     </div>
                     {if sub_issues.is_empty() {
                         // `TYPE-003` (`§10.60`): kept as information
@@ -2245,12 +2361,27 @@ fn IssueView(
     edit_href: String,
     delete_href: String,
     status_form_action: String,
+    /// `PERM-002` (`RFC 035` §3): gates `edit_href`/`delete_href` and
+    /// the status form; the issue, its description, and its status
+    /// as a *value* render regardless.
+    can_write: bool,
 ) -> impl IntoView {
     let pri_class = format!("badge badge-sm {}", issue.priority.badge_class());
     let created = issue.created_at.format("%Y-%m-%d %H:%M").to_string();
     let updated = issue.updated_at.format("%Y-%m-%d %H:%M").to_string();
     let status_client_updated_at = issue.updated_at.to_rfc3339();
     let current_status = issue.status;
+    let status_readonly_label = t(MessageKey::IssueStatusName {
+        label: current_status.to_i18n_label(),
+    });
+    let status_readonly_class = format!(
+        "badge badge-sm {}",
+        match current_status {
+            IssueStatus::Open => "badge-ghost",
+            IssueStatus::InProgress => "badge-primary",
+            IssueStatus::Done => "badge-success",
+        }
+    );
     let has_desc = !issue.description.is_empty();
     let description = issue.description.clone();
     let assignee_node = issue.assignee_id.as_ref().map(|aid| {
@@ -2279,26 +2410,30 @@ fn IssueView(
             // `min-w-0` an unbreakable run in the title sets its
             // min-content width and pushes Edit/Delete off the page.
             <h1 class="text-xl font-semibold tracking-tight min-w-0 break-words">{issue.title}</h1>
-            <div class="flex gap-2 shrink-0">
-                <a href=edit_href.clone() class=grow("btn btn-ghost btn-sm")>{t(MessageKey::EditWord)}</a>
-                // `CLR-001`: `text-error` dropped. This page's own
-                // background is `base-200` (confirmed by render, not
-                // assumed `base-100`), so the real move is 2.50:1 ->
-                // 14.01:1 (series `064` README §1's own table), not
-                // the headline 3.08:1/17.21:1 figure measured against
-                // `base-100`. This link only reaches the confirmation
-                // interstitial (`confirmation.rs`), which already
-                // carries the warning properly: a solid `btn-error`
-                // at 6.83:1. The colour on the way in was decoration
-                // failing contrast while the step that commits was
-                // already correct. Hover/focus: same `.btn-ghost`/
-                // `.btn:focus-visible` reasoning as `layout.rs:417`'s
-                // own comment -- the measured hover composite on this
-                // page's own `base-200` background reads 14.05:1.
-                <a href=delete_href class=grow("btn btn-ghost btn-sm")>
-                    {t(MessageKey::DeleteButton)}
-                </a>
-            </div>
+            // `PERM-002` (`RFC 035` §3): a refused actor sees neither
+            // link into a form the route would refuse to accept.
+            {can_write.then(|| view! {
+                <div class="flex gap-2 shrink-0">
+                    <a href=edit_href.clone() class=grow("btn btn-ghost btn-sm")>{t(MessageKey::EditWord)}</a>
+                    // `CLR-001`: `text-error` dropped. This page's own
+                    // background is `base-200` (confirmed by render, not
+                    // assumed `base-100`), so the real move is 2.50:1 ->
+                    // 14.01:1 (series `064` README §1's own table), not
+                    // the headline 3.08:1/17.21:1 figure measured against
+                    // `base-100`. This link only reaches the confirmation
+                    // interstitial (`confirmation.rs`), which already
+                    // carries the warning properly: a solid `btn-error`
+                    // at 6.83:1. The colour on the way in was decoration
+                    // failing contrast while the step that commits was
+                    // already correct. Hover/focus: same `.btn-ghost`/
+                    // `.btn:focus-visible` reasoning as `layout.rs:417`'s
+                    // own comment -- the measured hover composite on this
+                    // page's own `base-200` background reads 14.05:1.
+                    <a href=delete_href class=grow("btn btn-ghost btn-sm")>
+                        {t(MessageKey::DeleteButton)}
+                    </a>
+                </div>
+            })}
         </div>
 
         // `STATUS-001` (RFC 004a step 1): status segment control.
@@ -2324,33 +2459,45 @@ fn IssueView(
         // `class="js-status-form"` and the two `data-*` attributes are
         // `dm.js`'s hook (`STATUS-002`) — see the identical note on the
         // list view's per-row form.
-        <form method="post" action=status_form_action
-              class="js-status-form"
-              data-project-id=issue.project_id.clone()
-              data-issue-id=issue.id.clone()>
-            <input type="hidden" name="client_updated_at" value=status_client_updated_at/>
-            <div class="join mb-3" role="group" aria-label=t(MessageKey::IssueStatusAriaLabel)>
-                {IssueStatus::all().into_iter().map(|s| {
-                    let is_current = s == current_status;
-                    let pressed = if is_current { "true" } else { "false" };
-                    let cls = grow(if is_current {
-                        "join-item btn btn-sm btn-primary"
-                    } else {
-                        "join-item btn btn-sm btn-ghost"
-                    });
-                    let label = t(MessageKey::IssueStatusName { label: s.to_i18n_label() });
-                    view! {
-                        <button type="submit"
-                                name="status"
-                                value=s.as_str()
-                                class=cls
-                                aria-pressed=pressed>
-                            {label}
-                        </button>
-                    }
-                }).collect_view()}
-            </div>
-        </form>
+        {if can_write {
+            view! {
+                <form method="post" action=status_form_action
+                      class="js-status-form"
+                      data-project-id=issue.project_id.clone()
+                      data-issue-id=issue.id.clone()>
+                    <input type="hidden" name="client_updated_at" value=status_client_updated_at/>
+                    <div class="join mb-3" role="group" aria-label=t(MessageKey::IssueStatusAriaLabel)>
+                        {IssueStatus::all().into_iter().map(|s| {
+                            let is_current = s == current_status;
+                            let pressed = if is_current { "true" } else { "false" };
+                            let cls = grow(if is_current {
+                                "join-item btn btn-sm btn-primary"
+                            } else {
+                                "join-item btn btn-sm btn-ghost"
+                            });
+                            let label = t(MessageKey::IssueStatusName { label: s.to_i18n_label() });
+                            view! {
+                                <button type="submit"
+                                        name="status"
+                                        value=s.as_str()
+                                        class=cls
+                                        aria-pressed=pressed>
+                                    {label}
+                                </button>
+                            }
+                        }).collect_view()}
+                    </div>
+                </form>
+            }.into_any()
+        } else {
+            // `PERM-002`: "its status as a *value*" must still
+            // render with the form hidden.
+            view! {
+                <div class="mb-3">
+                    <span class=status_readonly_class>{status_readonly_label}</span>
+                </div>
+            }.into_any()
+        }}
 
         // Same ids, same pattern as the board/list surfaces' regions
         // (see `ProjectDetailPage`) — `dm.js` announces into them on an
@@ -2429,6 +2576,11 @@ pub fn render_project_detail(
     active_assignee: String,
     active_sort: String,
     unread_count: i64,
+    // `PERM-002` (`RFC 035` §3): whether this actor may write this
+    // project's content, computed by the handler via the same
+    // helper `PERM-001`'s route-level check applies — this route is
+    // a plain read, reachable by anyone who can see the project.
+    can_write: bool,
 ) -> Html<String> {
     super::render_to_html(move || {
         view! {
@@ -2446,6 +2598,7 @@ pub fn render_project_detail(
                 active_assignee=active_assignee
                 active_sort=active_sort
                 unread_count=unread_count
+                can_write=can_write
             />
         }
     })
@@ -2627,6 +2780,13 @@ pub(crate) struct IssueDetailView {
     /// lays out what it's given.
     pub move_context: ScheduleMoveContext,
     pub unread_count: i64,
+    /// `PERM-002` (`RFC 035` §3): whether this actor may write this
+    /// project's content, computed by the handler via the same
+    /// helper `PERM-001`'s route-level check applies. Always `true`
+    /// in edit mode (the route already proved it); detail mode
+    /// passes the actual value, since it is reachable by anyone who
+    /// can read the project.
+    pub can_write: bool,
 }
 
 /// See `IssueDetailView::move_context`. `CAL-005`: the target day is
@@ -2664,6 +2824,7 @@ pub(crate) fn render_issue_detail(view: IssueDetailView) -> Html<String> {
                 editing=view.editing
                 move_context=view.move_context
                 unread_count=view.unread_count
+                can_write=view.can_write
             />
         }
     })

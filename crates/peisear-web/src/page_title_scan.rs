@@ -108,7 +108,10 @@ mod tests {
             // `ISO-003` (`076`): 761 -> 763, two new keys
             // (`ServiceUnavailableMessage`, `ApiServiceUnavailableMessage`),
             // each added once to `MessageKey::all()`.
-            763,
+            // `PERM-002` (`078`): 763 -> 764, one new key
+            // (`ScheduleReadOnlyLabel`), added once to
+            // `MessageKey::all()`.
+            764,
             "MessageKey::all()'s own population moved -- re-measure before trusting this guard \
              examined anything"
         );

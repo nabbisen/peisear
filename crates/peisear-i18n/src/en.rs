@@ -1539,6 +1539,7 @@ pub(crate) fn render(key: MessageKey) -> String {
             "Move this to a different day. The length stays the same.".to_string()
         }
         MessageKey::ScheduleMoveButton => "Move".to_string(),
+        MessageKey::ScheduleReadOnlyLabel { formatted } => format!("Scheduled for {formatted}."),
         MessageKey::IssueHasNoScheduledStartMessage => {
             "This issue has no planned start date to move from.".to_string()
         }
