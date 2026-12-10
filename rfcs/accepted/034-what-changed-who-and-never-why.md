@@ -1,10 +1,22 @@
 # RFC 034: What changed, who, and never why
 
-**Status**: **Proposed** 2026-12-10 by the architect. Open for review; the
-implementer should not start.
-*Release-cycle entry criterion 1 for `0.79.0`, whose `ROADMAP.md` row the owner
-authorized 2026-12-10 with the instruction that each of its elements be
-verified against his philosophy.*
+**Status**: **Accepted** 2026-12-10 by the owner — "Yes. Accepted." — on the
+document as it stands after **two withdrawals made before acceptance**, both
+on his second philosophy review: the notification trigger with `FR-COM-003`
+(`§6`), and the `kind` column (`§2.4`). *Proposed 2026-12-10 by the architect,
+accepted the same day.*
+*Accepting it authorizes the four decisions in the Summary, the two
+requirements in `§7.1`, the four amendments in `§7.2`, and the two phases in
+`§8` — and it authorizes the **absences** as decisions too: no notification,
+no kind, no second table, no moderation path, no search indexing.*
+*This is **release-cycle entry criterion 1 for `0.79.0`**, now met: the
+governing RFC is in `rfcs/accepted/`. The row was authorized 2026-12-10 with
+the instruction that each of its elements be verified against his philosophy,
+which is a different decision from this acceptance — and **neither is the
+cut**, which is exit criterion 7 and still outstanding.*
+*The implementer may start when criterion 3 is met — handoffs under
+`rfcs/handoffs/078-…/`, whose `README.md` must name this file's path for
+`DOCS-011`'s `entry_criterion_scan` to pass.*
 *Numbered 034, re-derived from the folders rather than trusted: `000`–`013` and
 `015` in `done/`, `014`, `016`–`022` and `024`–`033` in `accepted/`, `023` spent
 with no file anywhere, `archive/` empty — `033` is the highest number used and
