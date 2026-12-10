@@ -31,6 +31,7 @@ Design settled. Implementation may begin.
 
 | ID | Title | Target |
 |----|-------|--------|
+| 035 | [Where a write permission lives](./accepted/035-where-a-write-permission-lives.md) — **accepted 2026-12-10** by the owner, *"Yes. Accepted."*, proposed the same day and unamended, `0.79.0`'s **first leg**, whose sequence the owner authorized the same day: this before `RFC 034`'s conversation, because `FR-COM-001` delegates to the issue's own access check. One decision — every write route applies the capability convention already documented on `teams::role_for` (`can_write()`) through **one helper**, instead of each route remembering to apply it, and a control a refused actor cannot use is not rendered. **Its `§4` records a reversal**: the architect recommended a write-scoped SQL sibling before the census and withdrew it after, because that would give one rule two homes. | `0.79.0` |
 | 034 | [What changed, who, and never why](./accepted/034-what-changed-who-and-never-why.md) — **accepted 2026-12-10** by the owner, *"Yes. Accepted."*, proposed the same day and **amended twice before acceptance on two philosophy reviews** — the second of which withdrew the notification trigger and the `kind` column outright. **Release-cycle entry criterion 1 for `0.79.0` is met by this file being here**; the row was authorized the same day, which is a different decision, and neither is the cut. **This product records what changed and who, and has nowhere to put why.** Answers the five axes the owner named on 2026-12-05 — roles, workflows, kinds, purposes, lifecycle — one section each, and treats the enumeration of kinds as one of the questions: **a kind must give the thing a closing condition, a trigger, or a retrieval path, or it is a label**, by which test *report* is refused, *question* earns a later increment as the only kind with a closing condition, and *decision* waits on search coverage. **Four of its decisions are decisions not to build something.** `issue_events` is **not** widened: all **20** of its production reads filter `event_type = 'status_changed'` and four of its five written kinds have no reader, so the rebuild SQLite would need — this project's first, on its default backend, against an append-only log — would buy a row nothing selects whose only function is to outlive a comment its author deleted, in a product whose own requirements call admin *"a management role, not an oversight role"*. A comment is **not editable**, and is deleted by its author behind the interstitial `§17.4` already requires. **No kinds ship, and no column to hold one** — the `kind` column this document first proposed is withdrawn, because its justification (a future retrofit cost) contradicted the RFC's own measurement: only *constraint* alteration is hard on SQLite, and six migrations here already `ALTER TABLE ADD COLUMN`. **And it sends no notification at all**: the trigger it first proposed as phase 3 is **withdrawn 2026-12-10 on the owner's second philosophy review**, because every kind this product sends today is a second telling of something `/today`'s *Read first* panel already states from the same two constants, so the 24-hour cooldown costs a repetition — while a conversation's fact is visible nowhere else, making the same cooldown drop *the only signal, silently and with no record*, and the inbox's rule *"you will be told, except when you will not"*. The kind whose condition persists, and which the cooldown therefore throttles honestly, is *question* — so the trigger belongs with that kind, not with the plain conversation. **Both are structure added before the design needed it, for two different reasons** — the column was bought with a future-cost argument, which is the instrument the owner's first verification instruction removed from the `0.79.0` row; the trigger was built ahead of any evidence of the harm it addressed, and what it cost was the reliability of a surface that is reliable today. **Corrects two claims the `0.79.0` row carried**: there is no history pane (`issue_events` is read by **0** files under `peisear-web/src/`, and `FR-HLT-007`'s history limb is deferred), and the two notification kinds are `burnout_overload`/`burnout_stalled`, not the metric names the row gave. Proposes `FR-COM-001` and `FR-COM-002`; `FR-COM-003` was proposed and withdrawn, so the number stays free | 0.79.0 |
 | 030 | [The population no one has to remember](./accepted/030-the-population-no-one-has-to-remember.md) — **accepted 2026-12-05**, without amendment, proposed the same day. Companion to `RFC 028` `§7`'s deferred conformance leg and the mechanism for `RFC 021` `§3` condition 3. **Derives the per-backend test population from `cargo metadata`** and runs every target in it, one explicitly-named `--test` at a time, refusing an empty derivation rather than reporting green on it, and accumulating failures instead of stopping at the first — so condition 3's *“not a subset chosen by hand”* becomes literally true and no hand-written list exists on either backend. **`§3` was reversed before acceptance** on the owner's review: the first version proposed *checking* a hand-written list, which would have kept 35 lines, added 35 more for MariaDB and a YAML parser besides, to guard a decay with **zero** instances while declining to fix the prose drift that has **two** — the comment reading *“34”* and *“33”* four lines apart against the 35 the job runs. **Its acceptance confirms `§4`**: `peisear-notify` stays an open condition 3 gap, and no check is added in `crates/` | 0.77.0 |
 | 029 | [Only a check keeps a document honest](./accepted/029-only-a-check-keeps-a-document-honest.md) — **accepted 2026-12-05** by the owner, without amendment, proposed the same day. Four documents asserted things about themselves that no check read, and each had gone wrong in a way a string comparison would have caught. States the rule that a document which claims something checkable should be checked, and applies it to four: `requirements.md` and `external-design.md`'s `Covers release` field, the changelog's archive links and its dated section, the tag-notes rule, and a series `README`'s governing-RFC path. **Its acceptance also records what it declines**: `§3.2`'s Appendix C row check was offered and not adopted, so a future reader is told not to build it. Shipped as series `074`'s four units | 0.76.0 |
@@ -62,13 +63,9 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-| ID | Title | Target |
-|----|-------|--------|
-| 035 | [Where a write permission lives](./proposed/035-where-a-write-permission-lives.md) — **proposed 2026-12-10**, `0.79.0`'s **first leg**, whose sequence the owner authorized the same day: this before `RFC 034`'s conversation, because `FR-COM-001` delegates to the issue's own access check. One decision — every write route applies the capability convention already documented on `teams::role_for` (`can_write()`) through **one helper**, instead of each route remembering to apply it, and a control a refused actor cannot use is not rendered. **Its `§4` records a reversal**: the architect recommended a write-scoped SQL sibling before the census and withdrew it after, because that would give one rule two homes. | `0.79.0` |
-
-`RFC 034` was proposed 2026-12-10 and accepted the same day, and is listed
-above. `RFC 030` was proposed 2026-12-05 and accepted the same day, and is
-listed above too.
+**None today.** `RFC 034` and `RFC 035` were both proposed 2026-12-10 and both
+accepted the same day, and are listed above; `RFC 030` was proposed 2026-12-05
+and accepted the same day, and is listed above too.
 
 `RFC 029` was proposed 2026-12-05 and accepted the same day, and is listed
 above.
@@ -83,18 +80,19 @@ listed above.
 above; before it, `RFC 020` was the last document to pass through here,
 accepted 2026-10-15.
 
-**One thing to know before reading an empty section as a fact**, kept while the
-section is not empty, because it has been twice today. This section read *"None
+**One thing to know before reading an empty section as a fact.** This section read *"None
 today"* from **2026-10-14** (`c94d1e9`) for 43 days — interrupted for one day by `RFC 023` on 2026-11-11 — while
 **`proposed/` did not exist at all**: the folder was created when `RFC 024`
 was filed into it on 2026-11-26, and `RFC 024` `§6` records that finding.
 **`git` does not track an empty directory**, so between `024` moving to
 `accepted/` and `034` being filed on **2026-12-10** the folder was again
 absent from the repository even though it existed on the architect's disk —
-**and it was absent once more between `034` being accepted the same day it was
-filed and `035` being filed hours later** — which is the state this note
-exists for. Four documents have now passed through a folder that has existed
-in the repository for a total of about one day. So *"the folder is the
+**and it has been absent again after every acceptance since.** On 2026-12-10
+alone the folder appeared and vanished twice, because `034` and `035` were each
+filed and accepted the same day. **This note is deliberately written without
+tracking each transition**: the count would be stale within hours, and the fact
+that matters does not change — five documents have passed through a folder that
+has existed in the repository for a day in total. So *"the folder is the
 source of truth for an RFC's state"* (**Layout**, above) cannot tell
 *nothing is proposed* from *no folder* — the table above is what states it. **Whether a tracked placeholder
 should hold the folder open is the owner's, since it is a file in a structure

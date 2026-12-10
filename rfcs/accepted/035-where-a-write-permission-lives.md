@@ -1,10 +1,22 @@
 # RFC 035: Where a write permission lives
 
-**Status**: **Proposed** 2026-12-10 by the architect. Open for review; the
-implementer should not start.
-*Release-cycle entry criterion 1 for the first leg of `0.79.0`, whose sequence
-the owner authorized 2026-12-10: this change, then the conversation of
-`RFC 034`, with the release's own record reconciled in the same cut.*
+**Status**: **Accepted** 2026-12-10 by the owner — "Yes. Accepted." — on the
+document as proposed the same day, unamended. *Proposed 2026-12-10 by the
+architect.*
+*Accepting it authorizes the one decision in the Summary, the helper's shape
+in `§2` including its personal-project branch, the `403`/`404` split, the
+unrendered controls in `§3`, the reversal in `§4`, and the three phases in
+`§7` — and it authorizes `§8`'s refusals as decisions too: no new role, no
+per-field permission, no change to `find_accessible`, no storage-layer
+authorization.*
+*This is **release-cycle entry criterion 1 for `0.79.0`'s first leg**, now
+met. The owner authorized the release's sequence the same day — this leg, then
+`RFC 034`'s conversation — and **neither decision is the cut**, which is exit
+criterion 7.*
+*The implementer may start when criterion 3 is met — handoffs under
+`rfcs/handoffs/078-…/`, whose `README.md` must name an accepted RFC's path for
+`DOCS-011`'s `entry_criterion_scan` to pass. That series is governed by **two**
+accepted RFCs: this one for its first units, `RFC 034` for the conversation.*
 
 **Citation rule, as in `RFC 034`**: a bare `§x` is **this document's** section.
 Every reference to the requirements baseline is written

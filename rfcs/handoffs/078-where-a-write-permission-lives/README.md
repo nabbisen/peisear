@@ -1,0 +1,143 @@
+# Series 078 — Where a write permission lives
+
+**Governing RFC**, accepted by the owner 2026-12-10 on the document as proposed
+the same day:
+
+- [`rfcs/accepted/035-where-a-write-permission-lives.md`](../../accepted/035-where-a-write-permission-lives.md)
+  — the whole series. One decision, two units.
+
+**Release**: `0.79.0`. Its row in `ROADMAP.md`'s *What ships next* was
+authorized 2026-12-10, and the owner authorized **this leg ahead of the
+conversation** the same day. **That is not the cut.** The cut is exit
+criterion 7 and the owner approves it separately, after the work. Nothing in
+this series authorizes a tag, a publish, or a release.
+
+**Why this leg comes before `RFC 034`'s conversation.** `FR-COM-001` is worded
+by delegation — *whoever may modify an issue may comment on it* — so the
+conversation inherits whatever the issue's own write check is. It should
+inherit one worth inheriting. That is the whole of the ordering, and it is the
+owner's decision, not a preference.
+
+## Series state
+
+**Two units, both open. Nothing of this series has been delivered.**
+
+| Unit | What it does | Depends on |
+|---|---|---|
+| [`PERM-001`](PERM-001-the-rule-in-one-place.md) | One helper applying the convention already documented on `teams::role_for`, adopted by every write route; a refusal is `403` | — |
+| [`PERM-002`](PERM-002-controls-a-refused-actor-cannot-use.md) | No write control renders for an actor who cannot use it, on all three issue surfaces | `PERM-001` |
+
+**`PERM-001` is the security property and `PERM-002` is the design property.**
+A release with only the first leaves a user walking into a refusal; a release
+with only the second leaves the refusal unenforced. `RFC 035` `§3` puts both
+in scope, in that order, and the order is not an invitation to stop after one.
+
+## Entry criteria, stated rather than assumed
+
+1. **Governing RFC in `rfcs/accepted/`** — above, as a markdown link, which is
+   what `DOCS-011`'s `entry_criterion_scan` resolves. A bare `rfcs/accepted/…`
+   in prose names nothing to that check.
+2. **No open question.** `RFC 035` leaves none inside this leg: `§2` decides
+   the helper's shape including the branch that would otherwise be a worse
+   defect than the one it replaces, `§4` records why two alternatives were
+   refused, `§6` states the bounds of its census, and `§8` lists what is out
+   of scope.
+3. **This file and the two unit handoffs beside it.**
+4. **`0.78.0`'s requirements amendments were applied** at that cut — it
+   shipped `RFC 033`, which proposed no requirement, and both specification
+   documents' *Covers release* and Appendix C were reconciled there. Two
+   older amendments remain pending (`SPEC §33.2`, and `requirements.md
+   §10.1`'s indicator set); both predate `0.78.0` and neither is this
+   release's.
+
+## What is deliberately not in this series
+
+- **Any change to `projects::find_accessible`** — not its SQL, not its name,
+  not its meaning. `RFC 035` `§8` decides this. `ordering.rs:390`'s
+  `find_accessible_succeeds_through_team_membership_alone` must keep passing
+  **unmodified**; if it needs editing, you have changed the read check and the
+  unit is wrong.
+- **Any change to the project or sprint paths that already comply.**
+  `projects::update_guarded` and `delete_guarded` carry
+  `WHERE id = ? AND owner_id = ?`; that scope is narrower than `can_write()`
+  and stays narrower. `sprints::assign_issue` may adopt the helper where it
+  open-codes the same sequence — that is a simplification, not a behaviour
+  change, and it is optional. **Do not loosen either.**
+- **A new role, or a per-field permission.** `can_write()` is one bit.
+- **Storage-layer authorization, or the identity newtype.**
+  `requirements.md §10.3` decided the barrier is the handler layer and the
+  newtype is unscheduled. Not reopened here.
+- **A scan enforcing the new rule.** This crate is full of self-checking
+  `*_scan` modules and an allow-list scan over `find_accessible`'s call sites
+  would fit the project's own idiom — *a guarantee belongs in a job that runs
+  itself*. **`RFC 035` neither decided nor declined it**, so it is not yours
+  to add; the architect will bring it as its own proposal. Adding it here
+  would be an architect's decision taken inside a unit.
+- **The project edit form's own visibility.** `components/issues.rs:49`
+  renders `/projects/{id}/edit` for any member who can reach the project,
+  while `projects::update_guarded`'s owner scope means a non-owner's save
+  fails. That is a confusion to fix and it is **not a write-permission
+  failure**, it is unmeasured, and it is out of this leg. Report it if you
+  touch it; do not fix it.
+- **The record of why this leg exists.** A `requirements.md §10` register
+  entry, `FR-TEAM-002`'s status, and the `CHANGELOG` line all land in this
+  release and are **the architect's at the cut, not a unit**. Their wording
+  depends on a decision the owner has already made about timing and which
+  `.github/SECURITY.md` governs. **Do not write any of the three**, and do not
+  describe current behaviour in your report beyond what proving your unit
+  requires.
+
+## Working rules
+
+These are the rules this project has paid for. Each one is here because
+ignoring it cost a round. Rules 1–8 carry forward from series `075`, 9–11 from
+`076`, 12 from `077`. **Rule 13 is new, and it is the architect's own failure
+from scoping this series.**
+
+1. **Report new red rather than absorbing it.** A defect you find is a finding
+   to report, not a licence to widen the unit.
+2. **Plant by copying files. Never `git checkout --`, `git stash`, or `git
+   restore` a tree you do not solely own.** Rebuild the binary the check
+   actually reads, or use `git worktree add` for a clean-tree baseline.
+3. **Editing a gate means running that gate.** Reading its other call sites is
+   not running it.
+4. **Count with the runner, never with a grep.** `grep -c` counts lines, not
+   occurrences. `cargo test --list` alone is not enough. `wc -l` the artefact
+   before writing a number — including your own output.
+5. **An empty result is a fact about your filter.**
+6. **Do not write a count into prose.** Derive a figure at run time, or delete
+   the sentence rather than correcting it.
+7. **A check may not decide what a person decides**, and a new check states
+   its own limits in its own doc comment.
+8. **What the RFCs decline stays declined.** See the section above. None of it
+   is an oversight to helpfully fix.
+9. **A real server is reachable when Podman looks broken, and no `sudo` is
+   needed.** Isolated store (`--root`/`--runroot` under the scratch directory,
+   `--storage-driver=vfs`) plus `--network=host` with the server's own
+   `--port=<n>`. Clean up with **`podman unshare rm -rf` from the *default*
+   store**.
+10. **A harness that printed nothing is not a negative result.** Make an
+    experiment prove it ran.
+11. **A default read from a configuration file is not a default observed on
+    the path you use.** When a measurement decides whether a line can be
+    deleted, exercise the line.
+12. **A comment line is not a line of SQL.** When you count a construct in
+    this workspace, separate code from comment and say which you counted —
+    this series' own RFC had to do it: 23 `grep` hits over
+    `find_accessible`, 19 of them code.
+13. **A permission is read in the route, never in the matrix.**
+    `requirements.md §7.1` is a table in a specification; what a request is
+    allowed to do is whatever the handler and its storage call do. **The
+    architect wrote a permission table into `RFC 034` `§2.2` from the matrix,
+    without reading the routes, and it survived two reviews before a handoff
+    forced the question.** When a unit of yours asserts who may do what, the
+    evidence is a test that issues the request — not a document, and not this
+    handoff's prose.
+
+## Reporting
+
+One review-request package per unit, each its own directory with a `README.md`
+as its entry point. Name the measurement and its method, not just the result:
+what you ran, over what population, and **what you did not check**. If you
+improved on anything a handoff told you to do, say so explicitly rather than
+leaving it in the diff.
