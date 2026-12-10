@@ -61,8 +61,12 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today** — `RFC 030` was proposed 2026-12-05 and accepted the same day,
-and is listed above.
+| ID | Title | Target |
+|----|-------|--------|
+| 034 | [What changed, who, and never why](./proposed/034-what-changed-who-and-never-why.md) — **proposed 2026-12-10**, release-cycle entry criterion 1 for `0.79.0`, whose row the owner authorized the same day with the instruction that each element be verified against his philosophy. **This product records what changed and who, and has nowhere to put why.** Answers the five axes the owner named on 2026-12-05 — roles, workflows, kinds, purposes, lifecycle — one section each, and treats the enumeration of kinds as one of the questions: **a kind must give the thing a closing condition, a trigger, or a retrieval path, or it is a label**, by which test *report* is refused, *question* earns a later increment as the only kind with a closing condition, and *decision* waits on search coverage. **Four of its decisions are decisions not to build something.** `issue_events` is **not** widened: all **20** of its production reads filter `event_type = 'status_changed'` and four of its five written kinds have no reader, so the rebuild SQLite would need — this project's first, on its default backend, against an append-only log — would buy a row nothing selects whose only function is to outlive a comment its author deleted, in a product whose own requirements call admin *"a management role, not an oversight role"*. A comment is **not editable**, and is deleted by its author behind the interstitial `§17.4` already requires. **No kind vocabulary ships**, behind a column the application owns — `0010`'s decision, not `0006`'s, whose own comment promises additive extension its `CHECK` forbids. And the trigger is a **state detected on the tick that already runs**, not a notification per comment: no handler in this product can enqueue one, and the 24-hour cooldown drops a suppressed event *before* any row is written, so a per-comment ping would need `FR-NTF-001` widened and `FR-NTF-002` exempted — which is what turns an inbox into the stream this increment exists not to build. **Corrects two claims the `0.79.0` row carried**: there is no history pane (`issue_events` is read by **0** files under `peisear-web/src/`, and `FR-HLT-007`'s history limb is deferred), and the two notification kinds are `burnout_overload`/`burnout_stalled`, not the metric names the row gave. Proposes `FR-COM-001`–`FR-COM-003` | 0.79.0 |
+
+`RFC 030` was proposed 2026-12-05 and accepted the same day, and is listed
+above.
 
 `RFC 029` was proposed 2026-12-05 and accepted the same day, and is listed
 above.
@@ -78,15 +82,16 @@ above; before it, `RFC 020` was the last document to pass through here,
 accepted 2026-10-15.
 
 **One thing to know before reading an empty section as a fact**, kept now that
-the section is not empty, because it will be again. This line read *"None
+the section is not empty, because it will be again. This section read *"None
 today"* from **2026-10-14** (`c94d1e9`) for 43 days — interrupted for one day by `RFC 023` on 2026-11-11 — while
 **`proposed/` did not exist at all**: the folder was created when `RFC 024`
 was filed into it on 2026-11-26, and `RFC 024` `§6` records that finding.
-**`git` does not track an empty directory**, so now that `024` has moved to
-`accepted/` the folder is again absent from the repository even though it
-exists on the architect's disk. So *"the folder is the source of truth for an
-RFC's state"* (**Layout**, above) cannot tell *nothing is proposed* from *no
-folder* — the table above is what states it. **Whether a tracked placeholder
+**`git` does not track an empty directory**, so between `024` moving to
+`accepted/` and `034` being filed on **2026-12-10** the folder was again
+absent from the repository even though it existed on the architect's disk —
+and it will be absent again the day `034` moves. So *"the folder is the
+source of truth for an RFC's state"* (**Layout**, above) cannot tell
+*nothing is proposed* from *no folder* — the table above is what states it. **Whether a tracked placeholder
 should hold the folder open is the owner's, since it is a file in a structure
 he laid out; nothing here creates one.**
 
