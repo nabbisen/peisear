@@ -42,6 +42,7 @@ use peisear_notify::dispatch::DispatchContext;
 use peisear_notify::{DispatchEvent, DispatchTx, dispatch_loop};
 use peisear_storage::subjects::SubjectId;
 use peisear_storage::{Pool, notifications as notif_store, pool, users};
+#[cfg(feature = "sqlite")]
 use tempfile::TempDir;
 use tokio::sync::mpsc;
 
@@ -56,7 +57,12 @@ use tokio::sync::mpsc;
 /// `peisear-web`'s `TestApp::spawn` had, and never cleaned up
 /// either). The caller must hold the `TempDir` for as long as the
 /// pool is used; it removes the directory on drop.
-async fn fresh_pool() -> (Pool, TempDir) {
+///
+/// `FEAT-001` (`RFC 034` §9): the default build is unchanged —
+/// always a fresh temp-file SQLite database, no environment
+/// variable needed. The `postgres`/`mariadb` bodies below are new.
+#[cfg(feature = "sqlite")]
+async fn fresh_pool() -> Option<(Pool, TempDir)> {
     let temp_dir = tempfile::Builder::new()
         .prefix("peisear-notify-it-")
         .tempdir()
@@ -64,7 +70,56 @@ async fn fresh_pool() -> (Pool, TempDir) {
     let url = format!("sqlite://{}/test.db", temp_dir.path().display());
     let p = pool::connect(&url).await.unwrap();
     pool::migrate(&p).await.unwrap();
-    (p, temp_dir)
+    Some((p, temp_dir))
+}
+
+/// `FEAT-001`: the same `DATABASE_URL`-driven isolated-database
+/// fixture `peisear-web`'s own `TestApp::spawn` uses against a real
+/// PostgreSQL server (`CON-003`), reused rather than reimplemented.
+/// Unlike that fixture, this one does not panic when `DATABASE_URL`
+/// is absent — a local `cargo test -p peisear-notify --features
+/// postgres` with no server configured is a normal thing to run, and
+/// working rule 10 forbids a silent "0 passed; 0 failed": the skip
+/// is printed, visibly, naming the env var and why.
+///
+/// A `DATABASE_URL` that **is** set but unreachable still panics,
+/// inside `pool::connect_isolated_test_database`'s own `.expect(...)`
+/// — this fixture only widens the absent case, and does not catch or
+/// soften a real connection failure.
+#[cfg(all(feature = "postgres", not(feature = "sqlite")))]
+async fn fresh_pool() -> Option<(Pool, pool::TestDatabase)> {
+    if std::env::var("DATABASE_URL").is_err() {
+        eprintln!(
+            "SKIPPED: DATABASE_URL is not set; this crate's postgres feature needs a real \
+             PostgreSQL server to exercise the dispatch path (RFC 034 §9). Set DATABASE_URL to \
+             run this test for real."
+        );
+        return None;
+    }
+    let test_db = pool::connect_isolated_test_database().await;
+    let p = test_db.pool().clone();
+    Some((p, test_db))
+}
+
+/// `FEAT-001`'s MariaDB counterpart — same reasoning and the same
+/// `peisear-storage` fixture (`MDB-003`), reused rather than
+/// reimplemented.
+#[cfg(all(
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+async fn fresh_pool() -> Option<(Pool, pool::TestDatabase)> {
+    if std::env::var("DATABASE_URL").is_err() {
+        eprintln!(
+            "SKIPPED: DATABASE_URL is not set; this crate's mariadb feature needs a real \
+             MariaDB server to exercise the dispatch path (RFC 034 §9). Set DATABASE_URL to run \
+             this test for real."
+        );
+        return None;
+    }
+    let test_db = pool::connect_isolated_test_database().await;
+    let p = test_db.pool().clone();
+    Some((p, test_db))
 }
 
 /// Set up a user with an active email-channel preference for
@@ -160,7 +215,9 @@ async fn wait_for_notification(
 
 #[tokio::test]
 async fn smtp_unconfigured_records_in_app_only_in_dispatched_via() {
-    let (pool, _temp_dir) = fresh_pool().await;
+    let Some((pool, _guard)) = fresh_pool().await else {
+        return;
+    };
     let user_id = create_user_subscribed_to_email(&pool).await;
 
     let ctx = DispatchContext {
@@ -186,7 +243,9 @@ async fn smtp_unconfigured_records_in_app_only_in_dispatched_via() {
 
 #[tokio::test]
 async fn smtp_configured_but_unreachable_records_in_app_only() {
-    let (pool, _temp_dir) = fresh_pool().await;
+    let Some((pool, _guard)) = fresh_pool().await else {
+        return;
+    };
     let user_id = create_user_subscribed_to_email(&pool).await;
 
     // Synthetic SMTP config pointing at a host that won't
@@ -227,7 +286,9 @@ async fn smtp_configured_but_unreachable_records_in_app_only() {
 async fn cooldown_suppresses_second_dispatch_within_window() {
     // Sanity: existing cooldown filter still works after the
     // dispatch pipeline moved to its own crate.
-    let (pool, _temp_dir) = fresh_pool().await;
+    let Some((pool, _guard)) = fresh_pool().await else {
+        return;
+    };
     let user_id = create_user_subscribed_to_email(&pool).await;
 
     let ctx = DispatchContext {

@@ -1273,6 +1273,14 @@ jobs:
       # into no build this step runs, named in their own doc comments
       # rather than silently excluded.
       - run: "cargo test -p peisear-storage --no-default-features --features postgres --lib -- --test-threads=1"
+      # `FEAT-001` (`RFC 034` §9): `test-peisear-notify`'s own job
+      # (below) only ever builds this crate's default `sqlite`
+      # feature -- `peisear-notify`'s dispatch path had no test at all
+      # under `postgres`/`mariadb` before this line, on a crate this
+      # project publishes. `fresh_pool`'s own postgres/mariadb bodies
+      # read `DATABASE_URL`, the same service-container variable this
+      # job already sets for `peisear-storage`/`peisear-web` above.
+      - run: "cargo test -p peisear-notify --no-default-features --features postgres -- --test-threads=1"
       # `SUP-006` (`RFC 030` §3, `RFC 021` §4 condition 3): the
       # population is derived from `cargo metadata`, not hand-written
       # -- the hand-written list this replaced had never gone stale
@@ -1761,6 +1769,11 @@ jobs:
       # trigger rules hold, rather than proving that some chosen
       # subset's names still exist.
       - run: "cargo test -p peisear-storage --no-default-features --features mariadb --lib -- --test-threads=1"
+      # `FEAT-001` (`RFC 034` §9): the same gap, and the same fix, as
+      # `test-postgres-connection`'s own equivalent step above --
+      # `peisear-notify`'s dispatch path had no test at all under
+      # `mariadb` before this line.
+      - run: "cargo test -p peisear-notify --no-default-features --features mariadb -- --test-threads=1"
       # `SUP-006` (`RFC 030` §3, `RFC 021` §4 condition 3): the same
       # derived-population mechanism as `test-postgres-connection`'s
       # own step above, pointed at this backend. Expected, measured
