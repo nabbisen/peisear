@@ -67,6 +67,7 @@
 #[cfg(all(test, feature = "postgres", not(feature = "sqlite")))]
 mod con005_transaction_seam_tests;
 pub mod dialect;
+pub mod issue_comments;
 pub mod issue_events;
 pub mod issues;
 pub mod metrics_snapshots;

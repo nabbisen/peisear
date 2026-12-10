@@ -486,7 +486,7 @@ async fn connect_still_rejects_a_bare_path_on_the_postgres_branch() {
 /// -- CI's service container, not a local one.
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
 #[tokio::test]
-async fn migrate_reaches_version_24_from_a_fresh_database() {
+async fn migrate_reaches_version_26_from_a_fresh_database() {
     let url = std::env::var("DATABASE_URL")
         .expect("DATABASE_URL must point at a real PostgreSQL server for this test");
     let pool = connect(&url).await.expect("connect");
@@ -498,9 +498,10 @@ async fn migrate_reaches_version_24_from_a_fresh_database() {
         .await
         .expect("read _sqlx_migrations");
     assert_eq!(
-        version, 24,
-        "expected PostgreSQL's own highest version -- 24 on both backends now, \
-         since SQLite's own highest file jumped 22 -> 24 past PG-004's 0023 gap"
+        version, 26,
+        "expected PostgreSQL's own highest version -- 26 on both backends now, \
+         since COM-001's 0026_issue_comments.sql lands identically named in \
+         migrations/ and migrations-postgres/"
     );
 }
 

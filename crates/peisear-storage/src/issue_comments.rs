@@ -1,0 +1,188 @@
+//! A conversation on an issue, `RFC 034` ("What changed, who, and
+//! never why") §5. See `migrations/0026_issue_comments.sql` for the
+//! schema.
+//!
+//! Deliberately not recorded in `issue_events` — every production
+//! read of that table filters `event_type = 'status_changed'`
+//! (`RFC 034` §3), so a comment's own row here is the only place
+//! this fact exists. **Deleting a comment deletes the record of
+//! it**: there is no tombstone, no `edited_at`, nothing else that
+//! remembers a comment existed once its row is gone.
+//!
+//! Three functions: [`insert`], [`list_for_issue`], [`delete`].
+
+use chrono::{DateTime, Utc};
+use sqlx::FromRow;
+use uuid::Uuid;
+
+use crate::{Pool, StorageError, StorageResult};
+
+/// One comment on an issue.
+#[derive(Debug, Clone, FromRow)]
+pub struct IssueComment {
+    pub id: String,
+    pub issue_id: String,
+    pub author_id: String,
+    pub body: String,
+    pub created_at: DateTime<Utc>,
+}
+
+/// Insert a new comment. Returns the new id.
+///
+/// No `updated_at` stamp on the issue, and no `Guarded` return:
+/// `RFC 034` §5.3 decides a comment must not
+/// advance `issues.updated_at`, the issue's optimistic-lock token —
+/// a new comment row cannot conflict with a stale read of the issue,
+/// so there is no lock surface here to guard.
+pub async fn insert(
+    pool: &Pool,
+    issue_id: &str,
+    author_id: &str,
+    body: &str,
+) -> StorageResult<String> {
+    let id = Uuid::new_v4().to_string();
+    sqlx::query(&crate::dialect::sql(
+        r#"
+        INSERT INTO issue_comments (id, issue_id, author_id, body)
+        VALUES (?, ?, ?, ?)
+        "#,
+    ))
+    .bind(&id)
+    .bind(issue_id)
+    .bind(author_id)
+    .bind(body)
+    .execute(pool)
+    .await?;
+    Ok(id)
+}
+
+/// All comments on an issue, oldest first — `RFC 034` §5.2's read
+/// order, served by `idx_issue_comments_issue`. `rowid` breaks a
+/// same-millisecond tie on `created_at` deterministically; see
+/// `migrations-postgres/0026_issue_comments.sql`'s own comment for
+/// why the column exists on the two non-SQLite backends.
+pub async fn list_for_issue(pool: &Pool, issue_id: &str) -> StorageResult<Vec<IssueComment>> {
+    let rows = sqlx::query_as::<_, IssueComment>(&crate::dialect::sql(
+        r#"
+        SELECT id, issue_id, author_id, body, created_at
+        FROM issue_comments
+        WHERE issue_id = ?
+        ORDER BY created_at, rowid
+        "#,
+    ))
+    .bind(issue_id)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+/// Delete a comment, scoped to its author.
+///
+/// `WHERE id = ? AND author_id = ?` is the authorisation, modeled on
+/// [`crate::projects::delete_guarded`]'s `WHERE id = ? AND owner_id = ?`
+/// idiom: a non-author's attempt to delete someone else's comment
+/// affects zero rows, and `rows_affected() == 0 -> NotFound` reports
+/// "no such comment for you" rather than a refusal that would
+/// confirm the comment exists.
+pub async fn delete(pool: &Pool, id: &str, author_id: &str) -> StorageResult<()> {
+    let res = sqlx::query(&crate::dialect::sql(
+        "DELETE FROM issue_comments WHERE id = ? AND author_id = ?",
+    ))
+    .bind(id)
+    .bind(author_id)
+    .execute(pool)
+    .await?;
+    if res.rows_affected() == 0 {
+        return Err(StorageError::NotFound);
+    }
+    Ok(())
+}
+
+/// A fresh, fully-migrated database — same shape as
+/// [`crate::optimistic_lock_guards`]'s own fixture of the same name;
+/// not shared with it (no test-support module exists in this crate
+/// to share it from) so this file duplicates it rather than invent
+/// one.
+#[cfg(all(test, feature = "sqlite"))]
+async fn migrated_pool() -> (Pool, std::path::PathBuf) {
+    let path = std::env::temp_dir().join(format!("peisear-com001-{}.db", uuid::Uuid::new_v4()));
+    let url = format!("sqlite://{}", path.display());
+    let pool = crate::pool::connect(&url).await.expect("connect");
+    crate::pool::migrate(&pool).await.expect("migrate");
+    (pool, path)
+}
+
+#[cfg(all(test, feature = "postgres", not(feature = "sqlite")))]
+async fn migrated_pool() -> (Pool, crate::pool::TestDatabase) {
+    let test_database = crate::pool::connect_isolated_test_database().await;
+    let pool = test_database.pool().clone();
+    (pool, test_database)
+}
+
+#[cfg(all(
+    test,
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+async fn migrated_pool() -> (Pool, crate::pool::TestDatabase) {
+    let test_database = crate::pool::connect_isolated_test_database().await;
+    let pool = test_database.pool().clone();
+    (pool, test_database)
+}
+
+#[cfg(all(test, feature = "sqlite"))]
+fn cleanup(path: &std::path::Path) {
+    for ext in ["", "-wal", "-shm"] {
+        let _ = std::fs::remove_file(format!("{}{ext}", path.display()));
+    }
+}
+
+#[cfg(all(test, feature = "postgres", not(feature = "sqlite")))]
+fn cleanup(_db: &crate::pool::TestDatabase) {}
+
+#[cfg(all(
+    test,
+    feature = "mariadb",
+    not(any(feature = "sqlite", feature = "postgres"))
+))]
+fn cleanup(_db: &crate::pool::TestDatabase) {}
+
+#[cfg(test)]
+async fn seed_user(pool: &Pool, id: &str) {
+    crate::users::insert(pool, id, &format!("{id}@example.test"), "x", "U")
+        .await
+        .expect("seed user");
+}
+
+#[cfg(test)]
+async fn seed_project(pool: &Pool, id: &str, owner_id: &str) {
+    crate::projects::insert(pool, id, owner_id, "P", "", None)
+        .await
+        .expect("seed project");
+}
+
+#[cfg(test)]
+async fn seed_issue(pool: &Pool, id: &str, project_id: &str, author_id: &str) {
+    use peisear_core::{IssueStatus, Priority};
+    crate::issues::insert(
+        pool,
+        id,
+        project_id,
+        author_id,
+        crate::issues::IssueFields {
+            title: "I",
+            description: "",
+            status: IssueStatus::Open,
+            priority: Priority::Medium,
+            effort: None,
+            assignee_id: None,
+            planned_start_at: None,
+            planned_end_at: None,
+        },
+    )
+    .await
+    .expect("seed issue");
+}
+
+#[cfg(test)]
+mod tests;
