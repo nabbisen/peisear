@@ -1,0 +1,146 @@
+# Series 079 — What changed, who, and never why
+
+**Governing RFC**, accepted by the owner 2026-12-10 on the document as amended
+twice the same day:
+
+- [`rfcs/accepted/034-what-changed-who-and-never-why.md`](../../accepted/034-what-changed-who-and-never-why.md)
+  — the whole series. `§5` is the design, `§7` the requirements, `§8` the two
+  phases, and `§10` what it refuses.
+
+**Release**: `0.79.0`, the same release series `078` served. Its row in
+`ROADMAP.md`'s *What ships next* was authorized 2026-12-10, and the owner
+authorized this sequence the same day: the write-permission leg first, this
+second. **Neither is the cut.** The cut is exit criterion 7 and the owner
+approves it separately, after the work.
+
+**Why this series waited.** `FR-COM-001` is worded by delegation — *whoever
+may modify an issue may comment on it* — so these units call the helper
+series `078` introduced. Writing them earlier would have meant citing a
+function that did not exist.
+
+## Series state
+
+**Five units, all open. Nothing of this series has been delivered.**
+
+| Unit | What it does | Depends on |
+|---|---|---|
+| [`FEAT-001`](FEAT-001-two-features-exercised-by-nothing.md) | `RFC 034` `§8` phase 1: give `peisear-notify`'s `postgres` and `mariadb` features a test that runs | — |
+| [`COM-001`](COM-001-one-table-and-what-it-must-not-touch.md) | `0026` in all three migration directories, the storage module, and the property that a comment does not advance `issues.updated_at` | — |
+| [`COM-002`](COM-002-the-conversation-on-the-issue.md) | The conversation section on `SCR-11` and the `POST` that writes to it | `COM-001` |
+| [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` |
+| [`COM-004`](COM-004-the-documents-this-release-owes.md) | `RFC 034` `§7`'s two requirements and five amendments, and `external-design.md`'s two additions | `COM-003` |
+
+**`FEAT-001` is independent of the other four** and can be taken first or
+last. **Its original reason died before this series opened** — it existed
+because the withdrawn notification trigger would have leaned on that crate,
+and `RFC 034` `§9` records that the gap it closes is real but independent. It
+is here because `§8` phase 1 is part of the accepted document; **if the owner
+withdraws it, nothing else in this series moves.**
+
+## Entry criteria, stated rather than assumed
+
+1. **Governing RFC in `rfcs/accepted/`** — above, as a markdown link, which is
+   what `DOCS-011`'s `entry_criterion_scan` resolves.
+2. **No open question inside this increment.** `RFC 034` decides the schema
+   (`§5.1`), the read order (`§5.2`), what a write must not do (`§5.3`), the
+   routes (`§5.4`), editability and deletion (`§4`), retention (`§4.3`) and
+   the role rule (`§2.2`). What it defers it names in `§6.5` and `§10`, with
+   what would reverse each.
+3. **This file and the five unit handoffs beside it.**
+4. **`0.78.0`'s requirements amendments were applied** at that cut. Two older
+   amendments remain pending (`SPEC §33.2`, `requirements.md §10.1`'s
+   indicator set); both predate `0.78.0` and neither is this release's.
+
+## What is deliberately not in this series
+
+Each of these is a decision in the accepted RFC, not an omission. **`RFC 034`
+is four decisions not to build, and a handoff is where such decisions quietly
+come back** — a unit that "also records the comment event" or "also notifies
+the assignee" would undo one without anyone deciding to.
+
+- **No `issue_events` row for a comment, and no change to that table.**
+  `RFC 034` `§3`. All twenty reads of that log filter one kind; widening the
+  `CHECK` would mean a table rebuild on the default backend, which this
+  project has never done in a migration. **The `issue_comments` row is the
+  record.** Do not add an event, and do not write a sentence into
+  `previous_value`/`new_value`.
+- **No notification, of any kind, on any path.** `RFC 034` `§6`. The trigger
+  and `FR-COM-003` were withdrawn by the owner's own philosophy review. **Do
+  not emit, do not add a `kind`, do not touch `peisear-notify`'s dispatch** —
+  `FEAT-001` adds a *test* to that crate and nothing else.
+- **No `kind` column and no comment types.** `RFC 034` `§2.4`.
+- **No editing, no `edited_at`, no tombstone.** `RFC 034` `§4.1`, `§4.2`.
+- **No threading, mentions, digests, inbound e-mail, or search coverage.**
+  `RFC 034` `§10`; `COM-004` records them as named deferrals.
+- **No retention period for comments**, and `requirements.md §6.4` is not
+  widened beyond the one sentence `COM-004` adds. `RFC 034` `§4.3`.
+- **No `/api/*` change.** `RFC 034` `§5.4`.
+- **No second lock surface.** A comment takes no `updated_at` stamp, because
+  a new row cannot conflict with a stale read (`RFC 034` `§5.3`).
+- **No change to any existing route's authorization.** The comment routes
+  call series `078`'s helper and define no second rule. If you believe an
+  existing route's check is wrong, that is a finding to report, not a unit to
+  widen.
+- **The release's own record** — a `requirements.md §10` register entry and
+  the `CHANGELOG` — is **the architect's at the cut**, not a unit.
+  `COM-004` carries the requirement and specification amendments; it does not
+  write the register entry or the changelog.
+
+## Working rules
+
+Rules 1–8 carry forward from series `075`, 9–11 from `076`, 12 from `077`,
+13 from `078`. **Rules 14 and 15 are new and both are the architect's own
+failures from series `078`.**
+
+1. **Report new red rather than absorbing it.**
+2. **Plant by copying files. Never `git checkout --`, `git stash`, or `git
+   restore` a tree you do not solely own.**
+3. **Editing a gate means running that gate.**
+4. **Count with the runner, never with a grep.** `wc -l` the artefact before
+   writing a number. **Both of series `078`'s packages wrote a wrong
+   population count** — 35 and 32, against 37 — for a figure one command
+   settles: `ls crates/peisear-web/tests/*.rs | wc -l`.
+5. **An empty result is a fact about your filter.**
+6. **Do not write a count into prose.** Derive it at run time, or delete the
+   sentence.
+7. **A check may not decide what a person decides**, and a new check states
+   its own limits in its own doc comment.
+8. **What the RFCs decline stays declined.** The section above is the list.
+9. **A real server is reachable when Podman looks broken, and no `sudo` is
+   needed.** Isolated store under the scratch directory,
+   `--storage-driver=vfs`, `--network=host`. Clean up with
+   `podman unshare rm -rf` from the *default* store. **`FEAT-001` is where
+   this rule earns its place in this series.**
+10. **A harness that printed nothing is not a negative result.**
+11. **A default read from a configuration file is not a default observed on
+    the path you use.**
+12. **A comment line is not a line of code.** Series `078` proved this twice
+    over: the architect's handoff anchored three of eight citations on a
+    comment or a continuation line, because the `grep` behind them was
+    truncated at 110 columns.
+13. **A permission is read in the route, never in the matrix.** The evidence
+    is a test that issues the request.
+14. **A status line goes stale the moment the thing it describes moves.**
+    `PERM-002`'s package said *"not yet committed"* and *"CI: to be filled in
+    once pushed"* after both had happened, so its reviewer had to supply its
+    own CI verdict. **Append the commit and the job-level CI result after the
+    push, before relaying the path.**
+15. **Measure the claim you like as hard as the one you doubt.** The
+    architect's own `PERM-002` review corrected two line claims by
+    measurement and accepted a third — the one that flattered its own
+    finding — without measuring, and was wrong. This applies to a reviewer
+    and to a unit equally.
+
+**One more, which is not a rule but a standing expectation**, set by
+`PERM-001` and not by any handoff: **if your unit's subject is a refusal or an
+absence, prove your own tests non-vacuous.** Plant a permissive helper or a
+missing guard, confirm each assertion fails red naming itself, revert, and say
+so. A test that passes against the broken version proves nothing.
+
+## Reporting
+
+One review-request package per unit, each its own directory with a `README.md`
+as its entry point. Name the measurement and its method: what you ran, over
+what population, and **what you did not check**. Append the commit and the
+job-level CI result before relaying. If you improved on anything a handoff
+told you to do, say so explicitly rather than leaving it in the diff.

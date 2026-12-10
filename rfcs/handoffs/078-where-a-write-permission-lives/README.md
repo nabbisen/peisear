@@ -20,6 +20,22 @@ owner's decision, not a preference.
 
 ## Series state
 
+## **This series is closed. Do not re-submit its packages.**
+
+**Both units were delivered and accepted in review 2026-12-10, and their
+reports were revised once and accepted again the same day (round 2). There is
+no open unit here and nothing further to report on `PERM-001` or `PERM-002`.**
+
+**If you have just read this because you were about to relay
+`.git-exclude/review-request/PERM-001-…` or `PERM-002-…` again: that relay has
+happened three times, and each time the work was already accepted.** The
+packages are correct and need no further edit. **Your next unit is in a
+different directory**, with its own `README.md` and its own governing RFC;
+until such a directory exists, there is no open work in this series and the
+right action is none. *This paragraph exists because this file previously
+recorded status without naming an action, and "no unit is open" read as
+"report what you have."*
+
 **Both units delivered and accepted in review 2026-12-10. No unit of this
 series is open.**
 
