@@ -62,9 +62,13 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today** — `RFC 034` was proposed 2026-12-10 and accepted the same day,
-and is listed above. `RFC 030` was proposed 2026-12-05 and accepted the same
-day, and is listed above too.
+| ID | Title | Target |
+|----|-------|--------|
+| 035 | [Where a write permission lives](./proposed/035-where-a-write-permission-lives.md) — **proposed 2026-12-10**, `0.79.0`'s **first leg**, whose sequence the owner authorized the same day: this before `RFC 034`'s conversation, because `FR-COM-001` delegates to the issue's own access check. One decision — every write route applies the capability convention already documented on `teams::role_for` (`can_write()`) through **one helper**, instead of each route remembering to apply it, and a control a refused actor cannot use is not rendered. **Its `§4` records a reversal**: the architect recommended a write-scoped SQL sibling before the census and withdrew it after, because that would give one rule two homes. | `0.79.0` |
+
+`RFC 034` was proposed 2026-12-10 and accepted the same day, and is listed
+above. `RFC 030` was proposed 2026-12-05 and accepted the same day, and is
+listed above too.
 
 `RFC 029` was proposed 2026-12-05 and accepted the same day, and is listed
 above.
@@ -79,17 +83,18 @@ listed above.
 above; before it, `RFC 020` was the last document to pass through here,
 accepted 2026-10-15.
 
-**One thing to know before reading an empty section as a fact**, and the
-section is empty again as of 2026-12-10. This section read *"None
+**One thing to know before reading an empty section as a fact**, kept while the
+section is not empty, because it has been twice today. This section read *"None
 today"* from **2026-10-14** (`c94d1e9`) for 43 days — interrupted for one day by `RFC 023` on 2026-11-11 — while
 **`proposed/` did not exist at all**: the folder was created when `RFC 024`
 was filed into it on 2026-11-26, and `RFC 024` `§6` records that finding.
 **`git` does not track an empty directory**, so between `024` moving to
 `accepted/` and `034` being filed on **2026-12-10** the folder was again
 absent from the repository even though it existed on the architect's disk —
-**and it is absent once more, since `034` was accepted the same day it was
-filed and moved straight out.** Three documents have now passed through a
-folder that has existed in the repository for a total of about one day. So *"the folder is the
+**and it was absent once more between `034` being accepted the same day it was
+filed and `035` being filed hours later** — which is the state this note
+exists for. Four documents have now passed through a folder that has existed
+in the repository for a total of about one day. So *"the folder is the
 source of truth for an RFC's state"* (**Layout**, above) cannot tell
 *nothing is proposed* from *no folder* — the table above is what states it. **Whether a tracked placeholder
 should hold the folder open is the owner's, since it is a file in a structure
