@@ -10,20 +10,42 @@ verified against his philosophy.*
 with no file anywhere, `archive/` empty — `033` is the highest number used and
 `proposed/` was empty when this was filed.*
 **Author**: the architect. **Supersedes nothing.**
-**Proposes three new requirements** — `FR-COM-001`, `FR-COM-002`,
-`FR-COM-003`, a new area code in the `FR` class — **and amends three existing
-sections**: `§6.2` (event capture, twice — once for its subject and once for a
-stale pointer), `§6.4` (retention: what it does *not* cover), and `§11` (the
+**How to read a section reference here.** A bare `§x` is **this document's**
+section. Where this document happens to have a section with the same number as
+the one being cited, the specification's is written out — `requirements.md
+§6.2`, `requirements.md §7.1`, `requirements.md §11` — because this RFC cites
+that document on nearly every page and *"§6.2"* would otherwise mean two
+things in one file. External-design sections (`§17.4`) and compliance-register
+entries (`§10.5`) collide with nothing here and stay bare.
+**Proposes two new requirements** — `FR-COM-001` and `FR-COM-002`, a new area
+code in the `FR` class — **and amends three existing
+sections**: `requirements.md §6.2` (event capture, twice — once for its subject and once for a
+stale pointer), `§6.4` (retention: what it does *not* cover), and `requirements.md §11` (the
 *Comments* row leaves the deferred table).
 **Answers the five axes the owner named on 2026-12-05** — roles, workflows,
 kinds, purposes, lifecycle — in `§2`, one subsection each, **and the
 enumeration of kinds is treated as one of the questions rather than as given**.
-**Related**: `§6.2` (`BRIEF §4.1`'s event list), `§11`'s *Comments* row
+**Two things this document first proposed are withdrawn, 2026-12-10, before
+acceptance, on the owner's second philosophy review** — *"I did not understand
+what your concern was. Consider carefully with my fundamental philosophy."*
+The **notification trigger** and `FR-COM-003` with it (`§6`), and the
+**`kind` column** (`§2.4`). Both were the architect's own additions and both
+were structure added before the design needed it — **but not for the same
+reason, and saying so would be the tidier claim rather than the true one.**
+The `kind` column was bought with a **future-cost argument**, which is
+literally the instrument the owner's first verification instruction removed
+from the `0.79.0` row. The trigger was not a cost argument at all: it was
+**built ahead of any evidence of the harm it addressed**, and what it cost was
+not initial work but the **reliability of a surface that is reliable today**
+(`§6.3`). The withdrawals are recorded in place rather than deleted, with what
+replaced them.
+**Related**: `requirements.md §6.2` (`BRIEF §4.1`'s event list), `requirements.md §11`'s *Comments* row
 (`KICK §3.3`, optional) and its *Webhook channel* row (Phase 2),
 `FR-NTF-001`/`FR-NTF-002`/`FR-NTF-003`/`FR-NTF-006`/`FR-NTF-009` (the
-notification contract this increment must honour rather than amend),
+notification contract — which `§6` decided to leave untouched rather than
+honour by extension),
 `FR-TEAM-002` (the role model), `FR-TEAM-005` (*"a management role, not an
-oversight role"*), `§7.1` (the permission matrix), `§7.3`/`NFR-CONC-005` (the
+oversight role"*), `requirements.md §7.1` (the permission matrix), `§7.3`/`NFR-CONC-005` (the
 optimistic lock), `§17.4` and `RFC 010` (how an irreversible action is
 confirmed here), `RFC 008`/`§10.4` (`FR-HLT-007`'s deferred history limb),
 `§10.5` (`RFC 002` dropping `due_date`), `§10.25`/`§10.29` (unbreakable user
@@ -64,27 +86,32 @@ something:
    interface cannot reverse, and there is no edit, no `edited_at`, no
    tombstone, and no second lock surface. Threading is out of scope, so a
    deleted comment leaves no dangling reply.
-3. **No kind vocabulary ships yet, and the kinds the owner named are answered
-   rather than adopted** (`§2.4`). A kind must change behaviour — give the
-   thing a closing condition, a trigger, or a retrieval path — or it is a
-   label. By that test *report* fails outright, *question* earns a later
-   increment, *decision* waits on search coverage, and the first increment
-   ships one plain kind behind a column the application owns.
-4. **The trigger is computed on the existing tick, not sent from the request**
-   (`§6`). No handler in this product can enqueue a notification today, and
-   the 24-hour cooldown drops a suppressed event **before** any row is
-   written. A per-comment ping would need `FR-NTF-001`'s edge rule and
-   `FR-NTF-002`'s cooldown both amended, and would turn the inbox into the
-   stream the owner said this must not be. *Someone is waiting for you* is a
-   **state**, which is what this product's notification subsystem was built to
-   detect.
+3. **No kinds ship — not a vocabulary, and not a column to hold one**
+   (`§2.4`). A kind must change behaviour — give the thing a closing
+   condition, a trigger, or a retrieval path — or it is a label. By that test
+   *report* fails outright, *question* earns a later increment as the only
+   kind with a closing condition of its own, and *decision* waits on search
+   coverage. **The `kind` column this document first proposed is withdrawn**:
+   a column written by nothing but its default is not a design, and `§1.3`'s
+   own measurement says adding one later is a plain `ALTER TABLE ADD COLUMN`,
+   which four migrations in this repository already do. Only *constraint*
+   alteration is hard here, which is decision 1's subject.
+4. **No notification, and the trigger is withdrawn from this increment**
+   (`§6`). Every kind this product sends today is a reminder of something the
+   user can also see on `/today`, so the 24-hour cooldown drops a *second*
+   telling. A conversation's fact is visible nowhere else, so the same
+   cooldown would drop **the only signal, silently and without a record** —
+   making the inbox's rule *you will be told, except when you will not*. The
+   kind whose condition **persists**, and which the cooldown therefore
+   throttles honestly, is *question* — so the trigger belongs with that kind,
+   not with the plain conversation.
 
-The schema this adds is **one table** (`§5`), and the trigger adds a second
-(`§6`). That is one more than the ceiling the `0.79.0` row carried before the
-owner's verification instruction removed it, and `§5.5` says plainly why the
-ceiling would have been the wrong instrument: it would have been *met* by the
-version of this design that widens the `CHECK`, which is the one dangerous
-thing in the increment.
+The schema this adds is **one table** (`§5`). That is a consequence of the
+four decisions, **not a reason for any of them**, and `§5.5` says why a count
+could never have governed this: the table-count ceiling the `0.79.0` row
+carried would have been **met** by the version of this design that widens the
+`CHECK` and rebuilds `issue_events` on SQLite — the one dangerous thing the
+increment could have done.
 
 ---
 
@@ -238,7 +265,7 @@ weighed a rebuild explicitly and refused.
 The owner named five on 2026-12-05 and asked that they be *"considered very
 carefully instead of taking a hasty way"*. One subsection each. Where a
 document this repository holds decides an axis, it decides it — `§2.2` is
-almost entirely `§7.1` and `§2` of the requirements, read rather than invented.
+almost entirely `requirements.md §7.1` and `requirements.md §2` of the requirements, read rather than invented.
 
 ### §2.1 Purposes and goals — and the two this is not for
 
@@ -250,19 +277,19 @@ issue in March needs.
 
 Two non-purposes, stated because each would quietly reshape the feature:
 
-- **Not a status report.** `BRIEF §4.1`, through `§6.2`, requires that
+- **Not a status report.** `BRIEF §4.1`, through `requirements.md §6.2`, requires that
   indicators derive from **recorded events**; design pillar 3 is
   *Non-evaluative*. A hand-written account of progress is a second answer to a
   question the product answers by observation, and the first thing it would
   do is disagree with the indicators.
 - **Not an indicator input.** No indicator derives from conversation, and this
   RFC proposes none. A count of who wrote most is evaluative in exactly the
-  way `§1.5`'s *Out of scope* list and pillar 3 refuse, and it would make
+  way `requirements.md §1.5`'s *Out of scope* list and pillar 3 refuse, and it would make
   writing something a user is measured by.
 
 ### §2.2 User roles — who may write, read and remove
 
-`§7.1`'s matrix already answers this for the issue, and a comment inherits the
+`requirements.md §7.1`'s matrix already answers this for the issue, and a comment inherits the
 issue's own answer rather than introducing a second rule:
 
 | Role | On an issue they can reach | May read the conversation | May write | May remove |
@@ -275,11 +302,11 @@ issue's own answer rather than introducing a second rule:
 
 Three things this fixes rather than leaves implied:
 
-1. **A viewer reads and does not write.** `§2`'s own table: *"Cannot mutate
+1. **A viewer reads and does not write.** `requirements.md §2`'s own table: *"Cannot mutate
    team content."* A comment is team content.
 2. **An admin has no authority over another person's words.** `FR-TEAM-005`
    requires the team screen to say, as fixed text, that admin is *"a
-   management role, not an oversight role"*, and `§2` calls its final row
+   management role, not an oversight role"*, and `requirements.md §2` calls its final row
    *"the single most important constraint in this document"*. Deleting
    somebody else's sentence is oversight. **The named consequence: this
    increment ships no moderation path**, and on a self-hosted instance the
@@ -333,25 +360,34 @@ Applied to the three he named:
 
 **So the first increment ships one plain kind** — and ships it behind a `kind`
 column the **application** owns, following `0010`'s decision and not `0006`'s
-(`§1.3`): `kind TEXT NOT NULL DEFAULT 'note'`, no `CHECK`, vocabulary in
-`peisear-core`, so *question* lands additively when its closing condition is
-designed, and so this increment does not repeat the constraint it declines to
-widen in `§3`.
+**and it ships no column to record one.**
 
-*One word of care about the column's cost: a `kind` written by nothing but a
-default is close to the dead weight this project calls out elsewhere. It is
-included because its absence is the thing that cannot be fixed additively — on
-the default backend, adding the column later is a `DROP`-free `ALTER` but
-retrofitting a value for every existing row is a decision about history
-somebody will have to invent. The column with one value and no constraint
-costs one `TEXT`; the column added later costs a judgement about what the old
-sentences were.*
+*The first version of this document proposed `kind TEXT NOT NULL DEFAULT
+'note'`, no `CHECK`, with the vocabulary owned by `peisear-core` — and
+justified it by a future cost: that adding the column later would force
+somebody to invent a value for every existing row. **Withdrawn 2026-12-10 on
+the owner's second philosophy review, because that justification contradicts
+this document's own measurement.*** `§1.3` is about altering a **constraint**,
+which SQLite cannot do; adding a **column** is a plain `ALTER TABLE ADD
+COLUMN`, which `0002`, `0003`, `0005`, `0011`, `0015` and `0016` already do
+against `issues`, `users` and `projects`. And the retrofit question answers
+itself: a `NULL` kind on an older row means *written before kinds existed*,
+which is true and needs no invention.
+
+**What is left is the rule rather than the reservation**: when a kind arrives
+it arrives with the behaviour that earns it — a closing condition for
+*question*, a retrieval path for *decision* — and that increment designs its
+own storage, which may well not be one `TEXT` column. **A column with one
+constant value is speculative structure bought with an initial-cost argument,
+which is precisely the instrument the owner's first verification instruction
+removed from the `0.79.0` row.** The same test, applied twice, removes the same
+kind of thing twice.
 
 ### §2.5 Beginning, triggers, closing — a lifecycle that is the issue's
 
 **Beginning.** A person writes on an issue. There is no *start a conversation*
 action, because a conversation with no work attached is the chat surface
-`§1.5` puts out of scope.
+`requirements.md §1.5` puts out of scope.
 
 **Closing.** A communication here has **no closing of its own; it inherits the
 issue's.** The work is open, in flight, or done, and the product already says
@@ -369,21 +405,19 @@ Two consequences, both decided:
   decision (`DEC-053`).
 - **A deleted issue takes its conversation with it** (`§5.3`).
 
-**Triggers.** The full design is `§6`, because the measurement in `§1.4`
-decides it: a per-comment notification would need `FR-NTF-001`'s edge rule
-widened and `FR-NTF-002`'s cooldown exempted, and the exemption is what turns
-an inbox into a stream. What this product's subsystem detects is a **state**,
-so the trigger is *someone is waiting for you*, computed on the tick that is
-already running. **And the trigger does not deliver the words** — the comment
-on the issue is the delivery, which is why a suppressed notification
-(`§1.4`: no row at all) loses a nudge and never a sentence.
+**Triggers — none, and `§6` is the whole argument.** The increment's rule is
+one sentence: **comments live on the issue, and the issue is where you read
+them.** It is simple, it is true, and nothing silently fails to happen. A
+notification was proposed and is withdrawn, because the only kind this
+subsystem could carry honestly is one whose condition persists, and a plain
+comment's does not.
 
-**The caveat the scoping flagged and this RFC keeps open.** Mentions are out
-of scope (`§10`), so there is no way to address a communication to a person
-who is neither the issue's author nor its assignee. `§6.4` states who is
-notified and why, and the fact that *addressing someone else* is the thing
-mentions would add is named there rather than left for a user to discover by
-being ignored.
+**So this increment reaches a reader who opens the issue, and nobody else, and
+that is stated as the bound it is.** Two things follow and both are the next
+RFC's (`§6.5`): how a waiting communication reaches someone who is not
+looking, and **mentions** — the only mechanism that would let a writer address
+a third person, out of scope here (`§10`) and the caveat the scoping raised
+against its own out-list.
 
 ---
 
@@ -412,11 +446,11 @@ would be to preserve a trace of a sentence its author deleted.** Build it and
 this product acquires its first record kept specifically because a user asked
 for something to be gone — in a product whose requirements make *"a management
 role, not an oversight role"* fixed text on a screen (`FR-TEAM-005`), whose
-`§1.6` principle 6 is *Privacy-aware*, and whose `§1.5` puts continuous
+`§1.6` principle 6 is *Privacy-aware*, and whose `requirements.md §1.5` puts continuous
 monitoring out of scope. The riskiest migration this project would ever
 ship, to build the one artefact its own philosophy argues against.
 
-**And the comment row is the record `§6.2` asks for.** `§6.2` requires that the
+**And the comment row is the record `requirements.md §6.2` asks for.** `requirements.md §6.2` requires that the
 system *record* comment addition; a comment row carries its author, its issue
 and the instant it was written, which is that event, stated once, in its own
 home (`RFC 019`'s rule). Writing it in two places would create two records of
@@ -424,7 +458,7 @@ one fact that **can disagree** — and `§3`'s own argument is the case where th
 would: the comment gone, the event remaining.
 
 **What this decision does not claim.** It does not make the event log complete,
-and `§6.2`'s amendment in `§7.2` says what it says rather than more:
+and `requirements.md §6.2`'s amendment in `§7.2` says what it says rather than more:
 `issue_events` holds status-shaped history and the conversation holds
 conversation, and a future unified timeline must read both. It cannot avoid
 reading both in any case: `issue_events` has **no body column**, and
@@ -479,9 +513,9 @@ no reply to dangle, and a tombstone would be a state to render, a string to
 write and a decision to carry forever in exchange for marking a gap in a list
 that is allowed to have gaps.
 
-### §4.3 Retention: `§6.4` is not widened, and that is the decision
+### §4.3 Retention: `requirements.md §6.4` is not widened, and that is the decision
 
-`§6.4` requires *audit-oriented logs* to have a defined retention period,
+`requirements.md §6.4` requires *audit-oriented logs* to have a defined retention period,
 distinct from operational-improvement history, and has read *"Not defined"* at
 **P2** since this document existed, with `RFC 005`'s proposed defaults of 30
 and 90 days.
@@ -489,16 +523,16 @@ and 90 days.
 **A comment is neither.** It is not a log and it is not derived — it is content
 a person wrote on purpose, and deleting it on a timer would destroy the one
 thing this increment exists to keep (`§2.1`: the reason, still there in
-March). So **comments have no retention period**, `§6.4`'s subject is not
-widened to cover them, and `§7.2`'s amendment says so **in `§6.4` itself** —
+March). So **comments have no retention period**, `requirements.md §6.4`'s subject is not
+widened to cover them, and `§7.2`'s amendment says so **in `requirements.md §6.4` itself** —
 because the failure mode the scoping named is real: an increment that ships
 without deciding retention inherits an undefined default rather than a design,
-and the next reader of `§6.4` would have to guess whether its silence includes
+and the next reader of `requirements.md §6.4` would have to guess whether its silence includes
 the new table.
 
 The honest cost, stated: **the table grows without bound**, in a self-hosted
 product, bounded only by the fact that humans type the rows and by
-`FR-COM-001`'s length limit. `§6.4`'s own P2 question — a retention period for
+`FR-COM-001`'s length limit. `requirements.md §6.4`'s own P2 question — a retention period for
 the *audit* records it does govern — is untouched and still open.
 
 ---
@@ -526,7 +560,6 @@ CREATE TABLE issue_comments (
     id         TEXT PRIMARY KEY,
     issue_id   TEXT NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
     author_id  TEXT NOT NULL REFERENCES users(id)  ON DELETE CASCADE,
-    kind       TEXT NOT NULL DEFAULT 'note',
     body       TEXT NOT NULL,
     created_at DATETIME NOT NULL
                  DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
@@ -542,6 +575,8 @@ surrogate** (`BIGINT GENERATED ALWAYS AS IDENTITY` / `BIGINT AUTO_INCREMENT
 UNIQUE`) in the table body on those two, since `§5.2` orders by it and
 `PG-004` put it on the nine tables that do.
 
+**No `kind` column** — withdrawn with its justification in `§2.4`.
+
 Six properties the schema must hold, each with its reason:
 
 1. **No `updated_at`, no trigger.** Nothing mutates a row (`§4.1`), so the
@@ -555,15 +590,17 @@ Six properties the schema must hold, each with its reason:
    `chrono` decode already parses first.
 3. **A determinate order** (`§5.2`), because `§10.29` is this project's own
    register entry for an `ORDER BY` whose terms do not determine one.
-4. **`kind` with no `CHECK`** — `§2.4`, and `§3`'s whole argument.
-5. **`ON DELETE CASCADE` on both parents.** `issues.author_id` already
+4. **`ON DELETE CASCADE` on both parents.** `issues.author_id` already
    cascades from `users`, so a departed user's issues go with them; their
    comments going too is the same trade one table over, and it keeps
    `author_id` `NOT NULL` so no screen ever renders an authorless sentence.
    Deleting an issue removes the conversation about it (`§2.5`) — unlike
    `issue_events`, whose `ON DELETE SET NULL` exists to keep an indicator's
    history, and no indicator reads this (`§2.1`).
-6. **No body column anywhere else.** `§3`'s refusal of `new_value`.
+5. **No body column anywhere else.** `§3`'s refusal of `new_value`.
+6. **No column this increment does not read.** The withdrawn `kind` is the
+   worked example; `§3`'s argument against a row nothing selects is the same
+   argument one layer down.
 
 ### §5.2 Reading it
 
@@ -589,12 +626,13 @@ overwritten by any row update"*). The insert touches one table and takes no
 lock, because there is nothing to lock: a new row cannot conflict with a
 stale read.
 
-**It must also not become a write on every read.** `§6.3`'s read state is
-written **only when there is something new to mark** — SQLite has one writer,
-and this project has an entire register family about contention
-(`§10.30`, `§10.31`, `CAP-001`, `RACE-001`, and `0.78.0`'s own subject).
-Turning an issue-page `GET` into an unconditional `UPDATE` would add a writer
-to the hottest read in the product.
+**And the issue page stays a read.** The withdrawn trigger (`§6`) needed
+per-user read state, which meant the issue-page `GET` acquiring a write path —
+on a single-writer default backend, in a product with a whole register family
+about contention (`§10.30`, `§10.31`, `CAP-001`, `RACE-001`, and `0.78.0`'s own
+subject), to power a notification the cooldown might then drop. With the
+trigger withdrawn, **the hottest read in the product gains no writer**, which
+is a robustness property rather than a saving.
 
 ### §5.4 Routes
 
@@ -606,123 +644,137 @@ Two, both under the issue's own path, taking the registration count from 69 to
 | `…/issues/{iid}/comments` | `POST` | write access to the issue (`§2.2`) | validate, insert, `303` back to the issue |
 | `…/issues/{iid}/comments/{cid}/delete` | `GET` confirms, `POST` deletes | the comment's author only | `§17.4`'s interstitial, `ConfirmDeletePage`, `SCR-33` |
 
-`§7.1`'s matrix gains both rows; `external-design.md`'s screen table gains
+`requirements.md §7.1`'s matrix gains both rows; `external-design.md`'s screen table gains
 `SCR-33` and `SCR-11` gains the section. **No change to `/api/*`** — it is a
 read-only JSON API for personal data (`FR-API`) and a conversation is neither.
 
 ### §5.5 Why the row's ceiling could not have governed this
 
 The `0.79.0` row carried *"at most one new table"* until the owner's
-verification instruction removed it. **This design would have satisfied it**
-— one table — **and so would the version of this design that widens the
-`CHECK` and rebuilds `issue_events` on SQLite**, which is the single dangerous
-thing the increment could have done. A count cannot see the difference; the
-three properties can, and `§3` is the property doing the work.
+verification instruction removed it. **This design satisfies it** — one table
+— **and so would the version of this design that widens the `CHECK` and
+rebuilds `issue_events` on SQLite**, which is the single dangerous thing the
+increment could have done. A count cannot see the difference; the three
+properties can, and `§3` is the property doing the work.
 
-The trigger in `§6` then adds a **second** table, which the ceiling would have
-forbidden outright — on an initial-cost argument, against a design the owner
-ranks first.
-
----
-
-## §6 — The trigger: *someone is waiting for you*, on the tick that already runs
-
-### §6.1 The decision
-
-**One new notification kind, `conversation_waiting`, severity `Info`, emitted
-by the existing snapshot loop when a user has unread conversation on an issue
-they author or are assigned — and by nothing else.** No handler enqueues
-anything; `FR-NTF-001` and `FR-NTF-002` are **honoured, not amended**.
-
-The edge is a real transition: *has unread conversation* goes false→true when
-somebody else writes, and **false again when the reader opens the issue**.
-That is `FR-NTF-001`'s *"threshold first crossed"* satisfied literally, which
-is the whole reason `§6.3` needs read state at all — a *last told* marker
-would be re-crossed by its own baseline moving, and firing daily while the
-condition held is precisely what that P0 forbids.
-
-**What honouring the cooldown still costs, stated rather than discovered.**
-A reader who is told, reads, and is written to again inside the same 24 hours
-gets **no second notification and no row recording that one was suppressed**
-(`§1.4`: the skip returns before the insert). That is `FR-NTF-002` working as
-specified, and it is survivable here for one reason only — **the notification
-is a nudge and the issue is the delivery** (`§2.5`). A design where the
-notification carried the words would lose the words; this one loses a nudge
-to somebody who was in the conversation that day. It is also the strongest
-argument available for *question* as the next kind (`§2.4`): an unanswered
-question has a condition that persists, which is the shape this subsystem
-reports well.
-
-### §6.2 Why not a notification per comment
-
-Because it needs four changes to a contract this increment has no business
-rewriting (`§1.4`): `FR-NTF-001`'s edge rule widened, `FR-NTF-002`'s 24-hour
-cooldown exempted for one kind, a `DispatchTx` put into application state, and
-an inbox that now carries one row per sentence. The cooldown exemption is the
-telling one — **without it the second comment in a day is silently dropped
-with no audit row; with it the inbox becomes a stream**, and the owner's own
-framing of this axis was *a lifecycle, not a stream*.
-
-There is also the product this is: `§1.5` puts continuous monitoring out of
-scope and the whole premise is sustainable work. A once-a-day *conversation is
-waiting* respects that. A ping per sentence is the interruption pattern this
-product exists as an alternative to.
-
-### §6.3 Read state
-
-`0027_issue_comment_reads.sql`, three directories, same numbering rule:
-
-```sql
-CREATE TABLE issue_comment_reads (
-    user_id      TEXT NOT NULL REFERENCES users(id)  ON DELETE CASCADE,
-    issue_id     TEXT NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
-    last_read_at DATETIME NOT NULL,
-    PRIMARY KEY (user_id, issue_id)
-);
-```
-
-**Why not `user_view_states`.** That table is the right *shape* — a generic
-per-user, per-key store with a JSON blob, already carrying
-`project_issues:{project_id}` — and the wrong **access path**: the detector
-asks *which users have unread conversation*, and against a JSON blob that is a
-parse per user per issue with no index to help. The reuse would read clean in
-a diff and fail in the one query it exists to serve. Written down here because
-it is the attractive wrong answer, and the next person to scope this will find
-it too.
-
-Written **only when it would change** (`§5.3`).
-
-### §6.4 Recipients, and what this cannot do
-
-**Told: the issue's author and its assignee, excluding the comment's own
-author.** Those are the two people the work itself names. Not the team — a
-team-wide fan-out is the broadcast `§6.2` argues against, and `FR-NTF-009`
-keeps every notification recipient-only in any case.
-
-**So a comment cannot be addressed to anyone else**, and nothing in this
-increment lets a writer change that. Addressing a third person is what
-mentions would add, and mentions are out of scope (`§10`). This is the caveat
-the scoping raised against its own out-list, kept visible rather than resolved
-by omission.
-
-### §6.5 What the kind must carry with it
-
-1. **`kind::CONVERSATION_WAITING` in `peisear-core`, and in
-   `all_user_facing()`** — or `enumeration_guard` fails, and `Silence all`
-   does not reach a kind with no preference row (`FR-NTF-006`,
-   `NTF-001`'s recorded trap).
-2. **An i18n title and body** — or
-   `every_declared_notification_kind_has_a_label` fails. Both strings under
-   `§1.7`, which bans naming nobody and judging nothing: *N* unread, on which
-   issue, and no adjective.
-3. **`Info`, not `Watch`** — `FR-NTF-003` permits only those two, and `Watch`
-   is the ceiling `NFR-LANG-002` reserves for sustainability signals. A
-   waiting sentence is not one.
-4. **`payload_json`** carries the issue id, which is what makes the
-   notification a route back to the work rather than a second place that
-   repeats it.
+**The honest correction to this section.** Its first version argued the swap
+was vindicated because the design needed a *second* table, which the ceiling
+would have forbidden. That second table was the withdrawn trigger's read state
+(`§6`), so the argument is gone and **the count and the properties now agree
+on the number** — which is the point worth keeping: *they agreed and would
+still have been wrong*, because the thing to check was never how many tables
+there are. One table is where this landed, not what it was aiming at.
 
 ---
+
+## §6 — The trigger, and why it is not in this increment
+
+**Withdrawn 2026-12-10, before acceptance, on the owner's second philosophy
+review.** The first version of this document proposed it as phase 3 and then
+asked the owner to choose between phases 1–3 and phases 1–2 — **an open
+question handed up in place of a decision, with the concern underneath it left
+unstated.** This section is the concern, stated, and the decision it leads to.
+`FR-COM-003` is withdrawn with it (`§7.1`), and so is the second table it
+needed.
+
+### §6.1 What was proposed
+
+A notification kind `conversation_waiting` at `Info` severity, emitted by the
+existing snapshot loop when a user had unread conversation on an issue they
+author or are assigned, cleared when they opened that issue, backed by a
+second table `issue_comment_reads(user_id, issue_id, last_read_at)` — shaped
+so that `FR-NTF-001`'s edge rule and `FR-NTF-002`'s 24-hour cooldown were
+**honoured rather than amended**. That much was right, and it is why the
+proposal survived its own first review: it broke no requirement.
+
+### §6.2 What it misses, measured 2026-12-10
+
+**Every notification this product sends today is a second telling of
+something the user can already see — and the first telling is the same
+crossing, not merely the same number.** `components/me.rs:85`'s
+`compute_read_first` builds `/today`'s **Read first** panel by testing
+`overload_streak_days >= OVERLOAD_STREAK_WATCH` (`:92`) and
+`stalled_assigned_max_days >= STALLED_WATCH_DAYS` (`:101`) — **the same two
+constants the two emitters compare against** in `peisear-notify`'s
+`edge.rs` — and both figures are rendered again lower on the page (`:499`,
+`:536`). So when the cooldown drops one of those notifications — and `§1.4`
+measured that it drops it **before any row is written**, leaving no inbox row
+and no audit row — what is lost is a repeat of something the page this product
+is built around is already saying in its own words.
+
+**`conversation_waiting` would be the first kind whose fact is visible nowhere
+else.** A sentence written to you sits on one issue page among all the issues
+you are on, and **by this increment's own design there is no surface that
+aggregates it** (`§2.3`: no feed, no conversation list, no unread centre). So
+the identical cooldown behaves completely differently: it would not delay a
+reminder, it would drop **the only signal there was**.
+
+### §6.3 Why that is a design failure and not a cost one
+
+The inbox is trustworthy today in a specific, simple way: **if nothing is
+there, nothing crossed a threshold.** Every kind in it is edge-triggered on a
+condition the user can confirm elsewhere, so the cooldown costs a repetition.
+
+Adding a kind that is *usually* delivered replaces that rule with **"you will
+be told, except when you will not, and nothing records which happened"** — and
+a reader cannot tell *nobody wrote to me* from *I was throttled* without
+opening every issue they are on, which is exactly the work a notification
+exists to save. **That is the owner's second clause — *APIs and UI/UX for
+users not to be confused or misunderstand* — failing on a surface that
+satisfies it today**, and the confusion is of the undetectable kind: the user
+has no way to discover that something was withheld.
+
+**And it is worse than the absence it was meant to fix.** Without the
+notification the rule is simple and true — *comments live on the issue, and
+the issue is where you read them* — and `§2.3` puts the conversation on a page
+its readers already visit. *Simple and clean rules are preferred as possible*
+is the owner's own; this would have traded a true simple rule for a false one,
+and bought the trade with a second table and a write on the product's hottest
+read (`§5.3`).
+
+### §6.4 The shape it should have, which is a later increment's
+
+`§2.4`'s test already located the kind whose condition **persists**: a
+**question**. An unanswered question is still unanswered tomorrow — which is
+the shape this subsystem detects (a state, not an event), the shape the
+cooldown throttles **honestly** (told once a day, and the thing is still true,
+still visible, still actionable), and the shape whose *closing* is the owner's
+own fifth axis rather than an invention.
+
+A plain comment has none of that. It is an event, and **this product's
+notification subsystem does not carry events** — `§1.4` is the measurement
+(nothing can enqueue one from a request) and `§6.3` is why forcing it to would
+cost more than it returns.
+
+**So the trigger belongs with the *question* kind and not with the plain
+conversation**, and that ordering falls out of the design rather than out of a
+budget: the conversation, then the kind that has a closing condition, then the
+trigger built for *that*. **Attaching a notification to this increment was the
+architect's own addition**, and the owner's instruction to consider it against
+his philosophy is what removed it.
+
+### §6.5 What a later RFC must answer, so this is deferred and not merely dropped
+
+1. **How a waiting communication reaches someone who is not looking** —
+   without a per-comment ping (`§1.4`: four changes to a P0 and a P1, and the
+   cooldown exemption turns the inbox into a stream) and without an
+   *unreliable* kind (`§6.3`).
+2. **Whether per-user read state is needed at all.** Once the condition
+   persists, *answered* is a property of the **question**, not of each
+   reader — so the second table may dissolve along with the problem it was
+   invented for. **That possibility is itself the evidence that it was
+   premature**, not merely unbuilt.
+3. **Mentions**, which are the only mechanism that would let a writer address
+   someone the work does not already name, and which are out of scope here
+   (`§10`).
+4. **Whether `all_user_facing()` and its three guards** (`§1.4`) are the right
+   seam for a kind a user might want to silence per issue rather than
+   per kind.
+
+**Nothing in `§5` depends on any of this.** The increment is honest without
+it, because the comment and not the notification is the delivery (`§2.5`) —
+and the bound is stated rather than discovered: **this reaches a reader who
+opens the issue, and nobody else.**
 
 ## §7 — Requirements
 
@@ -736,7 +788,7 @@ comments in chronological order. Comments MUST NOT be editable, and adding one
 MUST NOT advance the issue's `updated_at`.
 *Rationale*: `§2.1` — the product records what changed and who, and has
 nowhere to record why.
-*Source*: `KICK §3.3` (optional), `§11`'s *Comments* row, `RFC 034`.
+*Source*: `KICK §3.3` (optional), `requirements.md §11`'s *Comments* row, `RFC 034`.
 *Acceptance*: (a) `issue_comments` suite —
 `a_viewer_can_read_the_conversation_and_cannot_post`,
 `a_comment_renders_on_the_issue_page_oldest_first`; (b)
@@ -764,31 +816,27 @@ there), and `deleting_a_comment_confirms_on_a_screen_first` asserting the
 `GET` interstitial names the comment and the `POST` performs it.
 *Status*: **Specified** (`RFC 034`). *Priority*: **P2**.
 
-**`FR-COM-003` — Unread conversation is notified once, not per comment**
-When an issue a user authored or is assigned acquires comments by others that
-the user has not read, the system MUST notify that user exactly once per
-crossing of that condition, at `Info` severity, through the existing
-notification subsystem and its cooldown — and MUST NOT emit a notification per
-comment.
-*Rationale*: `§6.2` — the alternative requires `FR-NTF-001` widened and
-`FR-NTF-002` exempted, and produces the stream this increment exists not to
-build.
-*Source*: `SPEC §29.1` (via `FR-NTF-001`/`FR-NTF-002`), `RFC 034` `§6`.
-*Acceptance*: `edge` unit tests —
-`unread_conversation_edge_fires_once_and_not_again_until_read`; and
-`conversation_waiting_is_offered_on_the_preferences_screen`, which is the
-`FR-NTF-006` reach `NTF-001` recorded as the trap.
-*Status*: **Specified** (`RFC 034`), **or `Deferred` if the owner authorizes
-phases 1–2 only** (`§8`). *Priority*: **P2**.
+**`FR-COM-003` — withdrawn before acceptance, and no identifier is spent**
+A third requirement was proposed here — *unread conversation is notified once,
+not per comment* — and is **withdrawn 2026-12-10** with the trigger it
+governed (`§6`). **No `FR-COM-003` is proposed**, so the number stays free
+rather than entering `§0.5`'s permanent register as a `Withdrawn` row: an
+identifier is spent when a requirement is **accepted**, and this one never
+was. The design question it was an answer to is `§6.5`'s, and belongs to the
+increment that ships the *question* kind.
+
+*Recorded here rather than deleted, because a reader of `§6` should be able to
+see what the withdrawal cost: one requirement that broke no existing one, and
+a mechanism whose unreliability no requirement forbade.*
 
 ### §7.2 Amendments this carries
 
-1. **`§6.2`, its subject.** *Comment addition* moves from *"not yet applicable
+1. **`requirements.md §6.2`, its subject.** *Comment addition* moves from *"not yet applicable
    (no comment feature)"* to recorded — **by the `issue_comments` row itself**,
    which carries author, issue and instant, **deliberately not duplicated into
    `issue_events`**, with `RFC 034` `§3` cited as the reason and the
    consequence stated: deleting a comment deletes the record of it.
-2. **`§6.2`, its stale pointer.** The clause *"no deadline attribute until
+2. **`requirements.md §6.2`, its stale pointer.** The clause *"no deadline attribute until
    `FR-CAL-003`"* is wrong in its citation and right in its conclusion:
    `FR-CAL-003` has read **Implemented** since `0.23.0` and deliberately does
    not supply a deadline. It should cite **`§10.5`** — `RFC 002` dropping
@@ -796,20 +844,20 @@ phases 1–2 only** (`§8`). *Priority*: **P2**.
    revisit condition. **A stale cross-reference, not a defect: nothing shipped
    wrong.** It rides here because this release rewrites the line anyway, which
    is the `0.79.0` row's own reasoning.
-3. **`§6.4`.** One sentence: user-written content is not an audit-oriented log
+3. **`requirements.md §6.4`.** One sentence: user-written content is not an audit-oriented log
    and has no retention period; the `issue_comments` table is named as outside
    this requirement's subject (`§4.3`). The P2 question it does govern stays
    open and untouched.
-4. **`§11`.** The *Comments* row leaves *Deferred and future requirements*,
+4. **`requirements.md §11`.** The *Comments* row leaves *Deferred and future requirements*,
    the way the RDBMS row did at `0.55.0`, with the same shape of note: it is no
    longer *"accepted in principle, deliberately not scheduled"*, and what
    remains deferred is named — kinds (`§2.4`), mentions, threading, digests,
    inbound e-mail, and search coverage. The *Webhook channel* row is
    **untouched**: this increment adds no channel, which is the `0.79.0` row's
    property (c).
-5. **`§6.1`** gains an *Issue comment* entity row; **`§6.5`** the two
-   migrations; **`§7.1`** the two routes; **`§9.1`** the new suite;
-   **Appendix A** the three statuses; **Appendix B** the `KICK §3.3`
+5. **`requirements.md §6.1`** gains an *Issue comment* entity row; **`requirements.md §6.5`** the one
+   migration; **`§7.1`** the two routes; **`§9.1`** the new suite;
+   **Appendix A** the two statuses; **Appendix B** the `KICK §3.3`
    traceability. `external-design.md` gains `SCR-33` and a section under
    `SCR-11`.
 
@@ -822,19 +870,18 @@ release a phase lands in is `ROADMAP.md`'s to say.
 
 | Phase | What | Why here |
 |---|---|---|
-| **1** | **The rider** (`§9`): give `peisear-notify`'s `postgres` and `mariadb` features a test that runs | Independent of everything else, and phase 3 leans on that crate harder than anything has |
-| **2** | **The conversation**: `0026`, the storage module, the SCR-11 section, the two routes, `SCR-33`, the i18n keys, `FR-COM-001`/`FR-COM-002`, the `§7.2` amendments | The increment's subject. Useful on its own: the reason has somewhere to live and every reader of the issue sees it |
-| **3** | **The trigger**: `0027`, the detector on the existing tick, the kind and its three guard obligations, `FR-COM-003` | Needs phase 2's rows to detect anything |
+| **1** | **The rider** (`§9`): give `peisear-notify`'s `postgres` and `mariadb` features a test that runs | **Independent of the rest** — a published crate with two features nothing exercises. Its original reason (the trigger would lean on this crate) was withdrawn with `§6`; `§9` records that |
+| **2** | **The conversation**: `0026`, the storage module, the SCR-11 section, the two routes, `SCR-33`, the i18n keys, `FR-COM-001`/`FR-COM-002`, the `§7.2` amendments | The increment's subject, and the whole of it |
 
-**Recommended: all three in `0.79.0`.** Phase 2 without phase 3 ships a
-conversation whose readers must already be looking at the issue — which is
-honest and bounded, not broken, because the comment and not the notification
-is the delivery (`§2.5`).
+**Both in `0.79.0`. There is no third phase and no choice to make.**
 
-**The smaller option, named so it is a choice rather than a discovery**:
-authorize phases 1–2 and record `FR-COM-003` **Deferred** with phase 3 as its
-named phase. That is the one element of this increment whose absence leaves
-nothing false in the product — and `§6.3`'s second table goes with it.
+*The first version of this section had three phases and ended by asking the
+owner to pick between "phases 1–3" and "phases 1–2 only". **That was not a
+question he should have been asked**: a phase the architect recommends and
+simultaneously offers to drop is a concern that has not been stated, and
+`§6` is that concern — once stated, it decides. The release sequence is the
+architect's to bring ready; what the owner authorizes is the row, and what he
+accepts is this document.*
 
 ---
 
@@ -859,10 +906,18 @@ and none of them runs anywhere.
 **Decision: give the two features the smallest honest test** — the URL comes
 from the harness rather than from a literal, so each feature's dispatch path
 is exercised against the backend it was compiled for, and the guard that
-refuses a mismatched URL is asserted rather than tripped over. The point is
-not to add coverage for its own sake: `§6` makes this crate the place a
-user-generated notification is decided, and *untested on the default backend's
-two alternatives* is not a state to enter that in.
+refuses a mismatched URL is asserted rather than tripped over.
+
+**And the reason it was scheduled here has changed, which is recorded rather
+than glossed.** The `0.79.0` row recommends it *"because the triggers axis is
+about to lean on that crate harder than anything has"* — and `§6` withdrew the
+trigger, so **that reason is gone.** What is left stands on its own and is
+smaller: a **published** crate ships two features that nothing anywhere
+exercises, and `peisear-notify` is where a later increment's trigger (`§6.5`)
+will be built. It is no longer a consequence of this increment's design; it is
+an independent gap the owner has already authorized for this release, and it
+should be read that way rather than as something the conversation work
+requires.
 
 ---
 
@@ -873,25 +928,30 @@ two alternatives* is not a state to enter that in.
   statement about what exists, not a proposal to change it.
 - **It does not widen, drop, or touch `issue_events`** in any way (`§3`), and
   it does not put a sentence in `previous_value`/`new_value`.
-- **It does not ship kinds** (`§2.4`): no *decision*, no *report*, no
-  *question*. The `kind` column exists with one value and no constraint.
+- **It does not ship kinds, nor a column to hold one** (`§2.4`): no
+  *decision*, no *report*, no *question*, and no `kind` column — that column
+  was proposed here and withdrawn.
+- **It sends no notification** (`§6`), adds no notification kind, no read
+  state, and no second table, and it leaves the issue page a pure read
+  (`§5.3`).
 - **It does not ship mentions, threading, digests, inbound e-mail, reactions,
-  attachments, or a chat surface.** `§1.5` already puts a chat surface out of
+  attachments, or a chat surface.** `requirements.md §1.5` already puts a chat surface out of
   scope; the rest are absent by this RFC's decision and are named so that
   their absence is readable as a decision.
 - **It does not index comments in search.** `FR-SCH`'s scoping and its
   *"own scope"* privacy rule are their own design, and `§2.4` makes this the
   reason a *decision* kind waits.
-- **It does not add a notification channel** (`§11`'s *Webhook channel* stays
-  deferred), **does not amend `FR-NTF-001` or `FR-NTF-002`**, and does not put
-  a `DispatchTx` in application state.
+- **It does not touch the notification subsystem at all** — no channel
+  (`requirements.md §11`'s *Webhook channel* stays deferred), no amendment to `FR-NTF-001` or
+  `FR-NTF-002`, no `DispatchTx` in application state, and no new kind for
+  `all_user_facing()` and its three guards to carry.
 - **It does not add a moderation path** (`§2.2`), and it does not give an
   administrator any authority over another user's words.
 - **It does not change `/api/*`.**
 - **It does not propose an indicator, a metric, or a snapshot field** derived
   from conversation (`§2.1`).
 - **It does not define a retention period for anything**, including the audit
-  records `§6.4` does govern (`§4.3`).
+  records `requirements.md §6.4` does govern (`§4.3`).
 
 ---
 
@@ -912,7 +972,7 @@ two alternatives* is not a state to enter that in.
   statement about compilation and not about behaviour on a real server.
 - **`KICK §3.3` is cited and has not been read.** `§0.3` lists `KICK` among
   this project's Japanese source documents and `git ls-files` matches none of
-  them; the citation travels through `§11`'s *Comments* row, which is the
+  them; the citation travels through `requirements.md §11`'s *Comments* row, which is the
   authority this repository holds. The scoping that preceded this RFC recorded
   the architect escalating an external-document question the record already
   answered, and `§2` is written to need no document this repository lacks.
@@ -920,10 +980,15 @@ two alternatives* is not a state to enter that in.
   on 2026-12-05, not from a user study.** Nobody has used this feature,
   because it does not exist; `§2.4`'s test is a design rule, and the first
   real evidence about kinds will arrive after phase 2 ships.
-- **`§6`'s detector is specified, not prototyped.** The query shape in `§6.3`
-  is an argument about access paths; what it costs per tick on a real instance
-  with real data is unmeasured, and phase 3's own acceptance should say so if
-  it stays unmeasured by then.
+- **`§6` is a decision not to build, argued from two measurements and one
+  design rule.** The measurements are `/today`'s *Read first* panel testing the
+  same two constants the emitters test, and the cooldown returning before the
+  insert; the rule is that a notification whose fact is visible nowhere else
+  cannot be throttled honestly. **What is not measured is how often the
+  withheld case would actually arise** — that needs a running instance with
+  real conversation, which is the evidence `§6.5` will have and this document
+  does not. The decision is therefore reversible on evidence, and `§6.5` names
+  what would reverse it.
 - **`§7.1`'s acceptance clauses name tests that do not exist yet.** They are
   written to `§9.5`'s rule — each names a function or an observable value
   rather than restating its requirement — and `§9.5`'s own limit applies: a
