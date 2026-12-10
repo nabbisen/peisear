@@ -20,12 +20,50 @@ owner's decision, not a preference.
 
 ## Series state
 
-**Two units, both open. Nothing of this series has been delivered.**
+**Both units delivered and accepted in review 2026-12-10. No unit of this
+series is open.**
 
 | Unit | What it does | Depends on |
 |---|---|---|
-| [`PERM-001`](PERM-001-the-rule-in-one-place.md) | One helper applying the convention already documented on `teams::role_for`, adopted by every write route; a refusal is `403` | — |
-| [`PERM-002`](PERM-002-controls-a-refused-actor-cannot-use.md) | No write control renders for an actor who cannot use it, on all three issue surfaces | `PERM-001` |
+| [`PERM-001`](PERM-001-the-rule-in-one-place.md) **— done, accepted (`2c799d1`)** | One helper applying the convention already documented on `teams::role_for`, adopted by every write route; a refusal is `403` | — |
+| [`PERM-002`](PERM-002-controls-a-refused-actor-cannot-use.md) **— done, accepted (`13cd180`)** | No write control renders for an actor who cannot use it, on all three issue surfaces | `PERM-001` |
+
+**What review verified independently.** `crates/peisear-storage/` is untouched
+across both commits, so `find_accessible` is unchanged and
+`ordering.rs:390` passes as it stood. The `DEC-007` population was
+set-compared in both directions: **37 block targets, 37 test files, no
+difference either way**. CI at job level, not by run label: **`48543431784`
+55/55** and **`48547596586` 55/55** — and the 54-to-55 step corroborates
+`PERM-001`'s new per-target job. `write_permission` **20/20**, workspace
+`--lib` all green including `peisear-web` **296**, `cargo fmt --all --check`
+exit 0.
+
+**Three things both units did better than they were asked.**
+`PERM-001` proved its own suite non-vacuous by planting a permissive helper
+and confirming all fourteen viewer-`403` assertions failed red — nothing asked
+for that, and it is the only evidence the suite is load-bearing; **it is now
+expected of any unit whose subject is a refusal.** `PERM-001` also declined
+the optional `sprints::assign_issue` simplification *with reasoning that
+measurement confirms exactly* — that handler validates before it authorizes,
+so adopting the helper there would turn a validation answer into a `403`.
+`PERM-002` found two controls this series' own handoff never named (the
+header's new-issue link, and `IssueCard`'s `draggable` pair) and gated both,
+and its refactor of `writable_project` to delegate to `can_write_project`
+**is better than `RFC 035` `§2`'s own sketch**: the boolean a page renders by
+and the refusal a route enforces are now one code path and cannot drift.
+
+**Three defects, all in reports rather than in code**, and a fourth that is
+the architect's. `PERM-001` wrote *"all 35 green"* and `PERM-002` wrote *"all
+32 green"* for a population of **37** — twice, in the series whose own rule 4
+says count with the runner; coverage itself is proven by CI's per-target jobs,
+so what is wrong is the claim. `PERM-002`'s package still reads *"not yet
+committed"* and *"CI: to be filled in once pushed"* after both had happened.
+And `PERM-002` reported a line *"drift"* that measurement refutes —
+`PERM-001` never touched `components/issues.rs`, where line 1105 held the
+control the handoff named. **The fourth is this series' own handoff**: its
+anchor `1818` was a **comment line**, not the detail status control, so rule
+12 was broken by the architect in the series that added rule 13. Corrected in
+the review record, not carried here as the team's.
 
 **`PERM-001` is the security property and `PERM-002` is the design property.**
 A release with only the first leaves a user walking into a refusal; a release
