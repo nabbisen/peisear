@@ -1,0 +1,780 @@
+//! `PERM-001` (`RFC 035` §2): every write route on the issue
+//! surfaces now runs through `handlers::access::writable_project`
+//! rather than the bare read check, `projects::find_accessible`.
+//!
+//! One named test per route (working rule 13: the assertion is the
+//! response a request gets, not a document's table), each asserting
+//! the three states `RFC 035` and `PERM-001`'s handoff both name:
+//! a team **viewer** is refused (`403`), a team **member** is
+//! allowed, and a **personal project's owner** is allowed (the
+//! load-bearing branch `writable_project`'s doc comment names).
+
+mod common;
+
+use axum::http::StatusCode;
+use common::auth::{TestUser, register_and_login};
+use common::fixture::{create_issue, create_personal_project, create_team_project};
+use common::server::TestApp;
+use peisear_core::teams::TeamRole;
+use peisear_core::{IssueStatus, Priority};
+use peisear_storage::{issues, teams};
+
+/// A team, its admin, one team-owned project, and one plain open
+/// issue in it, authored by the admin. The session is left logged
+/// in as the admin.
+async fn team_project_with_issue(app: &TestApp) -> (String, String, String, String) {
+    let admin = TestUser::new("owner");
+    let admin_id = register_and_login(app, &admin).await;
+    let team_id = crate::common::fixture::create_team_with_admin(&app.db, &admin_id, "Team").await;
+    let project_id = create_team_project(&app.db, &admin_id, &team_id, "Proj").await;
+    let issue_id = create_issue(&app.db, &project_id, &admin_id, "Issue").await;
+    (admin_id, team_id, project_id, issue_id)
+}
+
+/// Registers a fresh user, adds them to `team_id` as `Viewer`, and
+/// leaves the session logged in as them.
+async fn add_viewer(app: &TestApp, team_id: &str) -> String {
+    let viewer = TestUser::new("viewer");
+    let viewer_id = register_and_login(app, &viewer).await;
+    teams::add_member(&app.db, team_id, &viewer_id, TeamRole::Viewer)
+        .await
+        .expect("add viewer");
+    viewer_id
+}
+
+/// Registers a fresh user, adds them to `team_id` as `Member`, and
+/// leaves the session logged in as them.
+async fn add_member(app: &TestApp, team_id: &str) -> String {
+    let member = TestUser::new("member");
+    let member_id = register_and_login(app, &member).await;
+    teams::add_member(&app.db, team_id, &member_id, TeamRole::Member)
+        .await
+        .expect("add member");
+    member_id
+}
+
+/// A fresh user who owns a personal project (`team_id` `None`) with
+/// one plain open issue in it. The session is left logged in as
+/// them. This is `RFC 035 §2`'s load-bearing branch: `role_for`
+/// returns `None` for a project with no team, and a helper that
+/// refused on `None` would refuse this exact owner.
+async fn personal_owner_with_issue(app: &TestApp) -> (String, String, String) {
+    let owner = TestUser::new("solo");
+    let owner_id = register_and_login(app, &owner).await;
+    let project_id = create_personal_project(&app.db, &owner_id, "Personal").await;
+    let issue_id = create_issue(&app.db, &project_id, &owner_id, "Personal Issue").await;
+    (owner_id, project_id, issue_id)
+}
+
+/// The issue's current `updated_at`, formatted as the optimistic-lock
+/// stamp every write form/JSON body carries.
+async fn lock_stamp(app: &TestApp, project_id: &str, issue_id: &str) -> String {
+    issues::find(&app.db, issue_id, project_id)
+        .await
+        .expect("find issue")
+        .updated_at
+        .to_rfc3339()
+}
+
+/// Same as [`create_issue`], but with a `planned_start_at`/
+/// `planned_end_at` already set — `change_schedule_move`'s own
+/// precondition (`IssueHasNoScheduledStartMessage` otherwise).
+async fn create_scheduled_issue(app: &TestApp, project_id: &str, author_id: &str) -> String {
+    let id = uuid::Uuid::new_v4().to_string();
+    let start = chrono::Utc::now() + chrono::Duration::days(1);
+    let end = start + chrono::Duration::hours(1);
+    issues::insert(
+        &app.db,
+        &id,
+        project_id,
+        author_id,
+        issues::IssueFields {
+            title: "Scheduled Issue",
+            description: "Test issue body.",
+            status: IssueStatus::Open,
+            priority: Priority::Medium,
+            effort: None,
+            assignee_id: None,
+            planned_start_at: Some(start),
+            planned_end_at: Some(end),
+        },
+    )
+    .await
+    .expect("insert scheduled issue");
+    id
+}
+
+fn issue_form(title: &str, client_updated_at: &str) -> [(&'static str, String); 7] {
+    [
+        ("title", title.to_string()),
+        ("description", String::new()),
+        ("status", "open".to_string()),
+        ("priority", "medium".to_string()),
+        ("effort", String::new()),
+        ("assignee_id", String::new()),
+        ("client_updated_at", client_updated_at.to_string()),
+    ]
+}
+
+// ── Route 1: GET /projects/{id}/issues/new (`new_page`) ──────────
+
+#[tokio::test]
+async fn viewer_is_refused_the_new_issue_form_member_and_personal_owner_are_not() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, _issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/new"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/new"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "member");
+
+    let (_owner_id, personal_project_id, _personal_issue_id) =
+        personal_owner_with_issue(&app).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{personal_project_id}/issues/new"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "personal owner");
+}
+
+// ── Route 2: POST /projects/{id}/issues/new (`create`) ────────────
+
+#[tokio::test]
+async fn viewer_cannot_create_an_issue_member_and_personal_owner_can() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, _issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{project_id}/issues/new"))
+        .form(&issue_form("Viewer's attempt", "irrelevant"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{project_id}/issues/new"))
+        .form(&issue_form("Member's issue", "irrelevant"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "member");
+
+    let (owner_id, personal_project_id, _personal_issue_id) = personal_owner_with_issue(&app).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{personal_project_id}/issues/new"))
+        .form(&issue_form("Owner's issue", "irrelevant"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "personal owner");
+
+    let project_page = app
+        .server
+        .get(&format!("/projects/{personal_project_id}"))
+        .await
+        .text();
+    assert!(
+        project_page.contains("Owner's issue"),
+        "the personal owner's issue (owner_id={owner_id}) must have actually been created: {project_page}"
+    );
+}
+
+// ── Route 3: GET /projects/{id}/issues/{issue_id}/edit (`edit_page`) ─
+
+#[tokio::test]
+async fn viewer_is_refused_the_edit_page_member_and_personal_owner_are_not() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}/edit"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer on /edit");
+    // Detail mode is a read and must stay unaffected -- `RFC 035` §2's
+    // own distinction, carried into `render_detail_or_edit`.
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .await;
+    assert_eq!(
+        resp.status_code(),
+        StatusCode::OK,
+        "viewer on the read-only detail page must still see it"
+    );
+
+    add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}/edit"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "member");
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let resp = app
+        .server
+        .get(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/edit"
+        ))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "personal owner");
+}
+
+// ── Route 4: POST /projects/{id}/issues/{issue_id} (`update`) ────────
+
+#[tokio::test]
+async fn viewer_cannot_update_an_issue_member_and_personal_owner_can() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .form(&issue_form("Viewer's edit", "irrelevant"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let stamp = lock_stamp(&app, &project_id, &issue_id).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .form(&issue_form("Member's edit", &stamp))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "member");
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let stamp = lock_stamp(&app, &personal_project_id, &personal_issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}"
+        ))
+        .form(&issue_form("Owner's edit", &stamp))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "personal owner");
+}
+
+// ── Route 5: GET .../sub-issues/new (`new_sub_issue_form`) ───────────
+
+#[tokio::test]
+async fn viewer_is_refused_the_new_sub_issue_form_member_and_personal_owner_are_not() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!(
+            "/projects/{project_id}/issues/{issue_id}/sub-issues/new"
+        ))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!(
+            "/projects/{project_id}/issues/{issue_id}/sub-issues/new"
+        ))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "member");
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let resp = app
+        .server
+        .get(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/sub-issues/new"
+        ))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "personal owner");
+}
+
+// ── Route 6: POST .../sub-issues/new (`create_sub_issue`) ────────────
+
+#[tokio::test]
+async fn viewer_cannot_create_a_sub_issue_member_and_personal_owner_can() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/sub-issues/new"
+        ))
+        .form(&issue_form("Viewer's sub-issue", "irrelevant"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/sub-issues/new"
+        ))
+        .form(&issue_form("Member's sub-issue", "irrelevant"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "member");
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/sub-issues/new"
+        ))
+        .form(&issue_form("Owner's sub-issue", "irrelevant"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "personal owner");
+}
+
+// ── Route 7: GET .../delete (`delete_confirm`) ────────────────────
+
+#[tokio::test]
+async fn viewer_is_refused_the_delete_interstitial_member_and_personal_owner_are_not() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}/delete"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}/delete"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "member");
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let resp = app
+        .server
+        .get(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/delete"
+        ))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "personal owner");
+}
+
+// ── Route 8: POST .../delete (`delete`) ───────────────────────────
+
+#[tokio::test]
+async fn viewer_cannot_delete_an_issue_member_and_personal_owner_can() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{project_id}/issues/{issue_id}/delete"))
+        .form(&[("client_updated_at", "irrelevant")])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+    assert!(
+        issues::find(&app.db, &issue_id, &project_id).await.is_ok(),
+        "a refused delete must not have deleted the issue"
+    );
+
+    add_member(&app, &team_id).await;
+    let stamp = lock_stamp(&app, &project_id, &issue_id).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{project_id}/issues/{issue_id}/delete"))
+        .form(&[("client_updated_at", stamp.as_str())])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "member");
+    assert!(
+        issues::find(&app.db, &issue_id, &project_id).await.is_err(),
+        "the member's delete must have actually deleted the issue"
+    );
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let stamp = lock_stamp(&app, &personal_project_id, &personal_issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/delete"
+        ))
+        .form(&[("client_updated_at", stamp.as_str())])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "personal owner");
+}
+
+// ── Route 9: POST .../status (`change_status`, JSON) ──────────────
+
+#[tokio::test]
+async fn viewer_cannot_change_status_by_json_member_and_personal_owner_can() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{project_id}/issues/{issue_id}/status"))
+        .json(&serde_json::json!({
+            "status": "in_progress",
+            "client_updated_at": "irrelevant",
+        }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let stamp = lock_stamp(&app, &project_id, &issue_id).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{project_id}/issues/{issue_id}/status"))
+        .json(&serde_json::json!({
+            "status": "in_progress",
+            "client_updated_at": stamp,
+        }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "member");
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let stamp = lock_stamp(&app, &personal_project_id, &personal_issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/status"
+        ))
+        .json(&serde_json::json!({
+            "status": "in_progress",
+            "client_updated_at": stamp,
+        }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "personal owner");
+}
+
+// ── Route 10: POST .../status/board (`change_status_form`) ────────
+
+#[tokio::test]
+async fn viewer_cannot_change_status_from_the_board_member_and_personal_owner_can() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/status/board"
+        ))
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", "irrelevant"),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let stamp = lock_stamp(&app, &project_id, &issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/status/board"
+        ))
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", stamp.as_str()),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "member");
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let stamp = lock_stamp(&app, &personal_project_id, &personal_issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/status/board"
+        ))
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", stamp.as_str()),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "personal owner");
+}
+
+// ── Route 11: POST .../status/detail (`change_status_form_detail`) ─
+
+#[tokio::test]
+async fn viewer_cannot_change_status_from_the_detail_page_member_and_personal_owner_can() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/status/detail"
+        ))
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", "irrelevant"),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let stamp = lock_stamp(&app, &project_id, &issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/status/detail"
+        ))
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", stamp.as_str()),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "member");
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let stamp = lock_stamp(&app, &personal_project_id, &personal_issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/status/detail"
+        ))
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", stamp.as_str()),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "personal owner");
+}
+
+// ── Route 12: POST .../status/list (`change_status_form_list`) ────
+
+#[tokio::test]
+async fn viewer_cannot_change_status_from_the_list_member_and_personal_owner_can() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/status/list"
+        ))
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", "irrelevant"),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let stamp = lock_stamp(&app, &project_id, &issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/status/list"
+        ))
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", stamp.as_str()),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "member");
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let stamp = lock_stamp(&app, &personal_project_id, &personal_issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/status/list"
+        ))
+        .form(&[
+            ("status", "in_progress"),
+            ("client_updated_at", stamp.as_str()),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "personal owner");
+}
+
+// ── Route 13: POST .../schedule (`change_schedule`, JSON) ─────────
+
+#[tokio::test]
+async fn viewer_cannot_change_schedule_by_json_member_and_personal_owner_can() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let tomorrow = (chrono::Utc::now() + chrono::Duration::days(1))
+        .format("%Y-%m-%d")
+        .to_string();
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/schedule"
+        ))
+        .json(&serde_json::json!({
+            "planned_start_at": format!("{tomorrow}T09:00"),
+            "planned_end_at": format!("{tomorrow}T10:00"),
+            "client_updated_at": "irrelevant",
+        }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let stamp = lock_stamp(&app, &project_id, &issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/schedule"
+        ))
+        .json(&serde_json::json!({
+            "planned_start_at": format!("{tomorrow}T09:00"),
+            "planned_end_at": format!("{tomorrow}T10:00"),
+            "client_updated_at": stamp,
+        }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "member");
+
+    let (_owner_id, personal_project_id, personal_issue_id) = personal_owner_with_issue(&app).await;
+    let stamp = lock_stamp(&app, &personal_project_id, &personal_issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/schedule"
+        ))
+        .json(&serde_json::json!({
+            "planned_start_at": format!("{tomorrow}T09:00"),
+            "planned_end_at": format!("{tomorrow}T10:00"),
+            "client_updated_at": stamp,
+        }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "personal owner");
+}
+
+// ── Route 14: POST .../schedule/move (`change_schedule_move`) ─────
+
+#[tokio::test]
+async fn viewer_cannot_move_a_scheduled_issue_member_and_personal_owner_can() {
+    let app = TestApp::spawn().await;
+    let (admin_id, team_id, project_id, _plain_issue_id) = team_project_with_issue(&app).await;
+    let issue_id = create_scheduled_issue(&app, &project_id, &admin_id).await;
+    let target_date = (chrono::Utc::now() + chrono::Duration::days(2))
+        .format("%Y-%m-%d")
+        .to_string();
+
+    add_viewer(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/schedule/move"
+        ))
+        .form(&[
+            ("target_date", target_date.as_str()),
+            ("client_updated_at", "irrelevant"),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+
+    add_member(&app, &team_id).await;
+    let stamp = lock_stamp(&app, &project_id, &issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/schedule/move"
+        ))
+        .form(&[
+            ("target_date", target_date.as_str()),
+            ("client_updated_at", stamp.as_str()),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "member");
+
+    let (owner_id, personal_project_id, _personal_issue_id) = personal_owner_with_issue(&app).await;
+    let personal_issue_id = create_scheduled_issue(&app, &personal_project_id, &owner_id).await;
+    let stamp = lock_stamp(&app, &personal_project_id, &personal_issue_id).await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{personal_project_id}/issues/{personal_issue_id}/schedule/move"
+        ))
+        .form(&[
+            ("target_date", target_date.as_str()),
+            ("client_updated_at", stamp.as_str()),
+        ])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "personal owner");
+}
+
+// ── Non-member concealment (`FR-TEAM-004`): `404`, never `403` ────
+//
+// `writable_project`'s first action is `find_accessible`, unchanged
+// by this unit -- a non-member fails there, before the role branch
+// this unit added is ever reached. `confirmation.rs`'s
+// `authorisation_matches_the_corresponding_post_per_route` already
+// holds this for `delete_confirm`/`delete`; these two cover a write
+// route and a JSON route the existing suite does not.
+
+#[tokio::test]
+async fn a_non_member_gets_404_not_403_on_create() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, _team_id, project_id, _issue_id) = team_project_with_issue(&app).await;
+
+    let stranger = TestUser::new("stranger");
+    register_and_login(&app, &stranger).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{project_id}/issues/new"))
+        .form(&issue_form("Stranger's issue", "irrelevant"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_non_member_gets_404_not_403_on_the_json_status_route() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, _team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+
+    let stranger = TestUser::new("stranger");
+    register_and_login(&app, &stranger).await;
+    let resp = app
+        .server
+        .post(&format!("/projects/{project_id}/issues/{issue_id}/status"))
+        .json(&serde_json::json!({
+            "status": "in_progress",
+            "client_updated_at": "irrelevant",
+        }))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::NOT_FOUND);
+}
+
+// ── Reads stay reads ───────────────────────────────────────────────
+//
+// `RFC 035` §2 does not touch `find_accessible`; this is the direct
+// evidence that the pure-read sites `project_detail` and
+// `health_indicator_basis` were correctly left alone.
+
+#[tokio::test]
+async fn a_viewer_still_reads_the_project_page_and_the_health_basis() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, _issue_id) = team_project_with_issue(&app).await;
+    add_viewer(&app, &team_id).await;
+
+    let resp = app.server.get(&format!("/projects/{project_id}")).await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "project_detail");
+
+    let resp = app
+        .server
+        .get(&format!("/projects/{project_id}/health/staleness/basis"))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::OK, "health_indicator_basis");
+}

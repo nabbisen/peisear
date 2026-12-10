@@ -18,6 +18,7 @@ use crate::{
     AppError, AppResult, AppState,
     components::{self, Column, t},
     extractors::{AuthUser, Requester},
+    handlers::access,
 };
 
 /// Query parameters for the project detail page.
@@ -350,7 +351,7 @@ pub async fn new_page(
     State(state): State<AppState>,
     Path(project_id): Path<String>,
 ) -> AppResult<impl IntoResponse> {
-    let project = projects::find_accessible(&state.db, &project_id, &user.id).await?;
+    let project = access::writable_project(&state.db, &project_id, &user.id).await?;
     let assignees = issues::list_assignee_candidates(&state.db, &project_id).await?;
     let workload = issues::project_workload(&state.db, &project_id).await?;
     let unread_count = notif_store::unread_count_for_user(&state.db, &rid).await?;
@@ -489,7 +490,7 @@ pub async fn create(
         .map_err(|e| AppError::Validation(super::format_validation(&e)))?;
 
     // Enforce access to the project.
-    let _project = projects::find_accessible(&state.db, &project_id, &user.id).await?;
+    let _project = access::writable_project(&state.db, &project_id, &user.id).await?;
 
     let status = IssueStatus::parse(&form.status)
         .ok_or_else(|| AppError::Validation(t(MessageKey::InvalidStatus)))?;
@@ -533,7 +534,7 @@ pub async fn new_sub_issue_form(
     State(state): State<AppState>,
     Path((project_id, parent_issue_id)): Path<(String, String)>,
 ) -> AppResult<axum::response::Html<String>> {
-    let project = projects::find_accessible(&state.db, &project_id, &user.id).await?;
+    let project = access::writable_project(&state.db, &project_id, &user.id).await?;
     let parent = issues::find(&state.db, &parent_issue_id, &project_id).await?;
 
     // Reject if parent is itself a sub-issue (nested sub-issues
@@ -567,7 +568,7 @@ pub async fn create_sub_issue(
         .map_err(|e| AppError::Validation(super::format_validation(&e)))?;
 
     // Access check on the project.
-    let _project = projects::find_accessible(&state.db, &project_id, &user.id).await?;
+    let _project = access::writable_project(&state.db, &project_id, &user.id).await?;
     // Existence + project-membership check on the parent.
     let parent = issues::find(&state.db, &parent_issue_id, &project_id).await?;
     if parent.is_sub_issue() {
@@ -724,7 +725,14 @@ async fn render_detail_or_edit(
     from_surface: Option<String>,
     is_edit_mode: bool,
 ) -> AppResult<axum::response::Html<String>> {
-    let project = projects::find_accessible(&state.db, &project_id, &user.id).await?;
+    // Detail mode stays a read on `find_accessible`; edit mode is a
+    // write surface and goes through the same check its own form
+    // submission will face (`RFC 035` §2).
+    let project = if is_edit_mode {
+        access::writable_project(&state.db, &project_id, &user.id).await?
+    } else {
+        projects::find_accessible(&state.db, &project_id, &user.id).await?
+    };
     let issue = issues::find(&state.db, &issue_id, &project_id).await?;
 
     // `CAL-005`: the target is any day, chosen through a native date
@@ -821,7 +829,7 @@ pub async fn update(
         .map_err(|e| AppError::Validation(super::format_validation(&e)))?;
 
     // Access check.
-    let _project = projects::find_accessible(&state.db, &project_id, &user.id).await?;
+    let _project = access::writable_project(&state.db, &project_id, &user.id).await?;
 
     // Optimistic lock check (peisear-feature-spec-v2.1 §21.4).
     // We re-read the issue here for two reasons:
@@ -892,7 +900,7 @@ pub async fn delete_confirm(
     State(state): State<AppState>,
     Path((project_id, issue_id)): Path<(String, String)>,
 ) -> AppResult<impl IntoResponse> {
-    let _project = projects::find_accessible(&state.db, &project_id, &user.id).await?;
+    let _project = access::writable_project(&state.db, &project_id, &user.id).await?;
     let issue = issues::find(&state.db, &issue_id, &project_id).await?;
     // `QA-006` §3: the delete cascades to sub-issues
     // (`0015_sub_issues.sql`'s `ON DELETE CASCADE`), and the
@@ -940,7 +948,7 @@ pub async fn delete(
     Form(form): Form<IssueDeleteForm>,
 ) -> AppResult<Redirect> {
     // Access check.
-    let _project = projects::find_accessible(&state.db, &project_id, &user.id).await?;
+    let _project = access::writable_project(&state.db, &project_id, &user.id).await?;
     let issue = issues::find(&state.db, &issue_id, &project_id).await?;
     let stamp = crate::error::check_optimistic_lock(
         &form.client_updated_at,
@@ -977,7 +985,7 @@ async fn apply_status_change(
     client_updated_at: &str,
 ) -> AppResult<chrono::DateTime<chrono::Utc>> {
     // Authorisation precedes concurrency.
-    let _project = projects::find_accessible(&state.db, project_id, user_id).await?;
+    let _project = access::writable_project(&state.db, project_id, user_id).await?;
 
     let issue_now = issues::find(&state.db, issue_id, project_id).await?;
     let stamp = crate::error::check_optimistic_lock(
@@ -1225,7 +1233,7 @@ async fn apply_schedule_change(
 ) -> AppResult<(chrono::DateTime<chrono::Utc>, String, String)> {
     // Authorisation precedes concurrency, same order every other
     // mutation path here uses.
-    let _project = projects::find_accessible(&state.db, project_id, user_id).await?;
+    let _project = access::writable_project(&state.db, project_id, user_id).await?;
 
     let issue_now = issues::find(&state.db, issue_id, project_id).await?;
     let stamp = crate::error::check_optimistic_lock(
@@ -1379,7 +1387,7 @@ pub async fn change_schedule_move(
     // inside `apply_schedule_change` below: that call happens after
     // this handler has already read `issue_now` for the current
     // start/end to compute the target from.
-    let _project = projects::find_accessible(&state.db, &project_id, &user.id).await?;
+    let _project = access::writable_project(&state.db, &project_id, &user.id).await?;
     let issue_now = issues::find(&state.db, &issue_id, &project_id).await?;
     let current_start = issue_now
         .planned_start_at
