@@ -17,6 +17,16 @@ cut**, which is exit criterion 7 and still outstanding.*
 *The implementer may start when criterion 3 is met — handoffs under
 `rfcs/handoffs/078-…/`, whose `README.md` must name this file's path for
 `DOCS-011`'s `entry_criterion_scan` to pass.*
+**One post-acceptance correction, 2026-12-10, by the architect**, made while
+opening that series and reported to the owner the same day: `§2.2` rested on
+the premise that a comment could *inherit the issue's own answer* about who
+may write, and `§7.1`'s `FR-COM-001` carried an acceptance clause built on a
+role list. **The premise was not measured before it was written.** The rule is
+now expressed by **delegation** — whoever may modify the issue may comment on
+it — which is correct whatever the issue routes enforce, and the clause that
+depended on the role list is withdrawn. *The measurement behind this is in the
+architect's private record, not here, because what it found about an existing
+route is the owner's to decide how to record* (`§11`'s last bound).
 *Numbered 034, re-derived from the folders rather than trusted: `000`–`013` and
 `015` in `done/`, `014`, `016`–`022` and `024`–`033` in `accepted/`, `023` spent
 with no file anywhere, `archive/` empty — `033` is the highest number used and
@@ -301,21 +311,38 @@ Two non-purposes, stated because each would quietly reshape the feature:
 
 ### §2.2 User roles — who may write, read and remove
 
-`requirements.md §7.1`'s matrix already answers this for the issue, and a comment inherits the
-issue's own answer rather than introducing a second rule:
+**The rule is one sentence, and it delegates rather than enumerates:
+whoever may modify an issue may comment on it, and whoever may read the issue
+may read its comments.** Nothing about comments defines its own permissions.
 
 | Role | On an issue they can reach | May read the conversation | May write | May remove |
 |---|---|---|---|---|
 | Anonymous | no access | No | No | No |
 | Personal user | own project | Yes | Yes | own comments |
-| Team viewer | **Read** | Yes | **No** | — |
+| Team viewer | per `requirements.md §7.1`: **Read** | Yes | **Whatever that route grants** | own comments |
 | Team member | **Read/write** | Yes | Yes | own comments |
 | Team admin | **Manage** | Yes | Yes | **own comments only** |
 
-Three things this fixes rather than leaves implied:
+**Why the viewer row delegates instead of saying *No*.** `requirements.md
+§7.1`'s matrix is the specification of who may mutate an issue, and
+`requirements.md §2` adds that a viewer *"cannot mutate team content"*. **A
+comment restating that list would make comments the only surface that asserts
+it** — and a surface that asserts a rule its neighbours do not is the
+confusion this philosophy forbids, in the form a user actually meets it: a
+refusal here beside a control that works one card up. Delegation is also the
+wording that stays true if the enforcement of that list ever changes, in
+either direction, **without amending this requirement**.
 
-1. **A viewer reads and does not write.** `requirements.md §2`'s own table: *"Cannot mutate
-   team content."* A comment is team content.
+*This replaced a flat "viewer: No" after acceptance. The original was written
+from the matrix without measuring what the issue routes enforce — the
+measurement, and what it found, is in the architect's private record and is
+the owner's to decide how to record.*
+
+Two further things this fixes rather than leaves implied:
+
+1. **Comments add no permission of their own**, in either direction: they
+   neither grant a reader a write nor withhold a write from someone the issue
+   already grants it to.
 2. **An admin has no authority over another person's words.** `FR-TEAM-005`
    requires the team screen to say, as fixed text, that admin is *"a
    management role, not an oversight role"*, and `requirements.md §2` calls its final row
@@ -793,16 +820,19 @@ opens the issue, and nobody else.**
 ### §7.1 Proposed
 
 **`FR-COM-001` — Issue conversation**
-A user with write access to an issue MUST be able to add a plain-text
-comment to it, bounded at the 10,000 characters the description field already
-carries, and every user who may read the issue MUST be able to read its
-comments in chronological order. Comments MUST NOT be editable, and adding one
-MUST NOT advance the issue's `updated_at`.
+A user who may **modify** an issue MUST be able to add a plain-text comment to
+it, bounded at the 10,000 characters the description field already carries,
+and every user who may **read** the issue MUST be able to read its comments in
+chronological order. **The comment routes MUST apply the same access check as
+the issue's own mutation and read routes, and MUST NOT define a second rule.**
+Comments MUST NOT be editable, and adding one MUST NOT advance the issue's
+`updated_at`.
 *Rationale*: `§2.1` — the product records what changed and who, and has
 nowhere to record why.
 *Source*: `KICK §3.3` (optional), `requirements.md §11`'s *Comments* row, `RFC 034`.
 *Acceptance*: (a) `issue_comments` suite —
-`a_viewer_can_read_the_conversation_and_cannot_post`,
+`a_user_who_cannot_reach_the_issue_gets_the_same_404_for_its_comments` (the
+concealment `FR-TEAM-004` already requires, applied to the new routes) and
 `a_comment_renders_on_the_issue_page_oldest_first`; (b)
 `posting_a_comment_leaves_the_issues_updated_at_unchanged`, which asserts the
 stored token byte-for-byte across the post; (c)
@@ -1001,6 +1031,15 @@ requires.
   real conversation, which is the evidence `§6.5` will have and this document
   does not. The decision is therefore reversible on evidence, and `§6.5` names
   what would reverse it.
+- **The permission rule in `§2.2` is stated by delegation and was not derived
+  from reading the issue routes until after acceptance.** What the routes
+  enforce was measured 2026-12-10 while opening series `078`; the result is in
+  the architect's private record and is deliberately **not** in this document,
+  because it concerns an **existing** route rather than this increment, and
+  **whether and when to record it in a public document is the owner's
+  decision, disclosure being the first question rather than the second.** The
+  delegation wording is correct either way, which is why this RFC needs no
+  further amendment when he decides.
 - **`§7.1`'s acceptance clauses name tests that do not exist yet.** They are
   written to `§9.5`'s rule — each names a function or an observable value
   rather than restating its requirement — and `§9.5`'s own limit applies: a
