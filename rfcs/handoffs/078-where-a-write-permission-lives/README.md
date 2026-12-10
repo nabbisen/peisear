@@ -58,12 +58,27 @@ the architect's. `PERM-001` wrote *"all 35 green"* and `PERM-002` wrote *"all
 says count with the runner; coverage itself is proven by CI's per-target jobs,
 so what is wrong is the claim. `PERM-002`'s package still reads *"not yet
 committed"* and *"CI: to be filled in once pushed"* after both had happened.
-And `PERM-002` reported a line *"drift"* that measurement refutes —
-`PERM-001` never touched `components/issues.rs`, where line 1105 held the
-control the handoff named. **The fourth is this series' own handoff**: its
-anchor `1818` was a **comment line**, not the detail status control, so rule
-12 was broken by the architect in the series that added rule 13. Corrected in
-the review record, not carried here as the team's.
+And `PERM-002` reported three line *"drift"* labels that measurement refutes
+— `PERM-001` never touched `components/issues.rs`, so nothing in it moved.
+**All three were withdrawn in a round 2 of both reports**, with the
+population corrected to 37 and the stale status replaced by the job-level CI
+query — including the team's own note that a watcher killed by a session
+boundary was *not* trusted and the query re-run instead, which is the right
+handling and was not asked for.
+
+**The fourth defect is this series' own handoff, and so is a fifth.** Three of
+the eight anchors in `PERM-002` `§2` landed on a comment or on a continuation
+line (`1818`, `1373`, `1650`), because they came from a `grep` truncated at
+110 columns — which cannot tell code from comment, the subject of rule 12,
+in the series that added rule 13. **And the architect's first review
+overstated it**: it called `1818` a citation of the wrong thing, having
+accepted the unit's own `2462` without measuring while correcting the other
+two claims in the same review. Traced by symbol at `a987606`, the detail
+control's `let status_form_action` is at **1819**, one line below that
+anchor, and its form renders at **2327** in `IssueView`. The anchors were
+off by one, not misplaced. Recorded in the round 2 review records; **a
+reviewer's finding is a claim too, and this one was measured only where it
+was doubted.**
 
 **`PERM-001` is the security property and `PERM-002` is the design property.**
 A release with only the first leaves a user walking into a refusal; a release
