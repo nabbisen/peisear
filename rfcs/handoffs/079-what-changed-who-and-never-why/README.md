@@ -20,15 +20,20 @@ function that did not exist.
 
 ## Series state
 
-**`FEAT-001` and `COM-001` are both accepted (2026-12-11, `FEAT-001` on its
-round 2). `RFC 034` `§8` phase 1 is complete. `COM-002` is open — take it
-next; it is the only unit of this series that is not waiting on another.**
+**Three units delivered, two accepted. `COM-002` needs a round 2 — two
+items, both stated in full below; the second is two lines in a test that
+already exists. `GATE-001` is new and open: the architect opened it at
+`COM-002`'s review, it is independent of everything else here, and it can be
+taken in parallel. `COM-003` still waits on `COM-002`, because both will
+touch the same `CommentView` struct and one of them should not land into the
+other's rewrite.**
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
 | [`FEAT-001`](FEAT-001-two-features-exercised-by-nothing.md) | `RFC 034` `§8` phase 1: give `peisear-notify`'s `postgres` and `mariadb` features a test that runs | — | **Accepted** (`2cee365`, round 2 `dea284d`) |
 | [`COM-001`](COM-001-one-table-and-what-it-must-not-touch.md) | `0026` in all three migration directories, the storage module, and the property that a comment does not advance `issues.updated_at` | — | **Accepted** (`c426c83`) |
-| [`COM-002`](COM-002-the-conversation-on-the-issue.md) | The conversation section on `SCR-11` and the `POST` that writes to it | `COM-001` | **Open** — its dependency is accepted |
+| [`COM-002`](COM-002-the-conversation-on-the-issue.md) | The conversation section on `SCR-11` and the `POST` that writes to it | `COM-001` | **Round 2 required** (`e96a362`) — see below |
+| [`GATE-001`](GATE-001-the-comment-the-sweep-never-posts.md) | The overflow sweep's fixture never posts a comment, so what CI checks on the new card is its empty state | — | **Open** — opened 2026-12-11 at `COM-002`'s review |
 | [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` | Waiting on `COM-002` |
 | [`COM-004`](COM-004-the-documents-this-release-owes.md) | `RFC 034` `§7`'s two requirements and five amendments, and `external-design.md`'s two additions | `COM-003` | Waiting on `COM-003` |
 
@@ -125,6 +130,82 @@ stated the caveat itself.
   refused `ERROR 1452`, and deleting either parent removes the comment. So
   `RFC 034` `§5.1`'s property 4 holds on all three backends, and the
   project's two existing FK spellings are both real.
+
+## Round 2 — `COM-002`, two items
+
+**Item 1: one query per page, which is what this unit's own handoff asked
+for.** `build_comment_views` issues `list_for_issue` **plus one
+`users::find_by_id` per distinct author id**, with a hand-rolled `HashMap`
+cache in the handler. Join `users` in `list_for_issue` instead and carry the
+name on the row:
+
+```sql
+SELECT c.id, c.issue_id, c.author_id, c.body, c.created_at,
+       u.display_name AS author_display_name
+FROM issue_comments c JOIN users u ON u.id = c.author_id
+WHERE c.issue_id = ? ORDER BY c.created_at, c.rowid
+```
+
+**Why, in the project's own terms rather than the reviewer's taste.** Where
+this codebase needs rows plus a user's display name, it joins `users` in SQL
+in the storage layer — `issues.rs:866` (`assignee_candidates`), `issues.rs:946`
+(the workload query's `GROUP BY u.id, u.display_name`),
+`personal_metrics.rs:232` and `:459`. The only `users::find_by_id` calls in
+the web layer are for the **current user** (`extractors.rs`, `settings.rs`),
+single-row by nature. So the loop is the first per-row user lookup in the
+product, on its hottest read, for a table `RFC 034` `§4.3` says grows without
+bound.
+
+**The change removes code**: the loop, the `HashMap`, and the
+`AppError::Internal("comment author not found")` branch — which your own
+report argues nothing can exercise, since `author_id` is `NOT NULL REFERENCES
+users(id) ON DELETE CASCADE`. The architect measured that cascade against a
+real MariaDB server during `COM-001`'s review, so the inner join cannot
+silently drop a row.
+
+**Verified before being asked of you**: `c.rowid` resolves through the alias
+on SQLite and still breaks a same-millisecond tie by insertion order (probed
+on an in-memory database with two comments sharing a millisecond), and the
+other two backends carry `rowid` as a real column — so `§5.2`'s read order is
+unchanged. **`COM-001` is accepted, not frozen**: extending one of its three
+functions is not altering its table, which is what "do not alter it" above
+meant. **The storage tests must run against both real backends again**, since
+this changes a query.
+
+**Item 2: the sixth write control is not in `PERM-002`'s list.**
+`write_permission.rs`'s
+`viewer_sees_no_detail_write_controls_but_keeps_the_required_values_member_does`
+enumerates **five** write-control needles on the issue detail page, asserts
+each absent for a viewer and present for a member. This unit added a
+**sixth** control to that page and did not add it there. `RFC 035` `§3` and
+all of `PERM-002` are that property, one unit ago, on this exact page.
+
+**The behaviour is already right** — the architect measured it with a
+temporary test appended to your own file (never a new file: that would turn
+`dec_007_fs_scan` red), and a viewer sees no comment form while a member
+does. So this is **coverage, not a defect**: add the comment action to that
+test's needle array and to its negative control. Two lines, in the test that
+already owns the property.
+
+**One observation, not an item.** The comment form renders in **edit mode**
+(measured: the action is present on `…/issues/{id}/edit`). No other write
+*form* sits beside the edit form today, and a user with unsaved edits who
+posts a comment loses them to the `303` — the same loss the sub-issue link
+already reaches, so this is one more trigger for an existing hazard, not a
+new one. `(can_write && !editing)` would be one line. **Your call; take it
+or decline it with a reason in the report.**
+
+**Accepted outright, so round 2 does not revisit it**: the delegation itself
+and its three states, the `404` concealment, the `updated_at` property
+asserted through the route, `§7.4`'s form contract — which no other form in
+this product honours, correctly reported and correctly left alone — the route
+count, the `DEC-007` wiring and its new job, the seven i18n keys and the
+population taken from the runner's own message, and the overflow you found by
+measuring your own markup instead of trusting the sweep. **One slip worth a
+sentence**: the report says the `peisear-i18n` suites are "all 5" and names
+five; there are **six** binaries, `no_hand_rolled_inflection` being the
+sixth. All six are green, so nothing was hidden — but it is a population
+count written from memory, in the series whose rule 4 is that.
 
 ## Entry criteria, stated rather than assumed
 
