@@ -91,6 +91,13 @@ Extend `crates/peisear-web/tests/issue_comments.rs`; no new file.
    (the action path), never on translated copy.
 5. **The interstitial is a `GET` that writes nothing** — a second `GET`
    leaves the comment there.
+5b. **One assertion carried in from `COM-002`'s round 2, added here
+   2026-12-11 because this unit already owns control visibility on this
+   card**: the comment *form* is hidden in **edit mode** and the comment
+   *list* is not (`(can_write && !editing)` in `IssueDetailPage`). That
+   behaviour shipped with no test — the architect planted the gate away and
+   every suite stayed green — so assert both halves on the edit URL, beside
+   your own control-visibility test. One `GET`, two needles.
 6. **Non-vacuity**: plant the author predicate away and confirm tests 2, 3
    and 4 fail red naming themselves. Revert, say so.
 7. **`cargo clippy --workspace --all-targets -- -D warnings`**,

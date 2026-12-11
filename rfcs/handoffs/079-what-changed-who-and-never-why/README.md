@@ -20,21 +20,20 @@ function that did not exist.
 
 ## Series state
 
-**Three units delivered, two accepted. `COM-002` needs a round 2 — two
-items, both stated in full below; the second is two lines in a test that
-already exists. `GATE-001` is new and open: the architect opened it at
-`COM-002`'s review, it is independent of everything else here, and it can be
-taken in parallel. `COM-003` still waits on `COM-002`, because both will
-touch the same `CommentView` struct and one of them should not land into the
-other's rewrite.**
+**Three units delivered and all three accepted (`COM-002` on its round 2,
+2026-12-11). `RFC 034` `§8` phase 1 is complete and phase 2 is under way.
+Two units are open and independent of each other: `COM-003`, whose
+dependency is now accepted, and `GATE-001`, which the architect opened at
+`COM-002`'s round 1. Either can be taken first. `COM-003` carries one extra
+assertion (`§5` item 5b) that came out of `COM-002`'s round 2.**
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
 | [`FEAT-001`](FEAT-001-two-features-exercised-by-nothing.md) | `RFC 034` `§8` phase 1: give `peisear-notify`'s `postgres` and `mariadb` features a test that runs | — | **Accepted** (`2cee365`, round 2 `dea284d`) |
 | [`COM-001`](COM-001-one-table-and-what-it-must-not-touch.md) | `0026` in all three migration directories, the storage module, and the property that a comment does not advance `issues.updated_at` | — | **Accepted** (`c426c83`) |
-| [`COM-002`](COM-002-the-conversation-on-the-issue.md) | The conversation section on `SCR-11` and the `POST` that writes to it | `COM-001` | **Round 2 required** (`e96a362`) — see below |
+| [`COM-002`](COM-002-the-conversation-on-the-issue.md) | The conversation section on `SCR-11` and the `POST` that writes to it | `COM-001` | **Accepted** (`e96a362`, round 2 `4a7ab6a`) |
 | [`GATE-001`](GATE-001-the-comment-the-sweep-never-posts.md) | The overflow sweep's fixture never posts a comment, so what CI checks on the new card is its empty state | — | **Open** — opened 2026-12-11 at `COM-002`'s review |
-| [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` | Waiting on `COM-002` |
+| [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` | **Open** — its dependency is accepted; see `§5` item 5b |
 | [`COM-004`](COM-004-the-documents-this-release-owes.md) | `RFC 034` `§7`'s two requirements and five amendments, and `external-design.md`'s two additions | `COM-003` | Waiting on `COM-003` |
 
 **`FEAT-001` was independent of the other four**, and its original reason had
@@ -131,7 +130,26 @@ stated the caveat itself.
   `RFC 034` `§5.1`'s property 4 holds on all three backends, and the
   project's two existing FK spellings are both real.
 
-## Round 2 — `COM-002`, two items
+## Round 2 — `COM-002`, two items, and how they closed
+
+**Closed 2026-12-11 by `4a7ab6a`.** Item 1: `list_for_issue` joins `users`
+and carries the name on the row; the loop, the `HashMap` and the
+`AppError::Internal` branch are gone. **Protected, not just written**: the
+architect planted the join's key away (`ON u.id = c.id`) and three of the
+four storage tests went red, so a mis-keyed join cannot ship quietly — and
+both real-server CI jobs on that commit ran all four green, which settles
+`c.rowid` through a table alias on PostgreSQL and MariaDB as well as SQLite.
+Item 2: `comments_action` is in both needle arrays of the test that owns the
+property, count updated five → six, `write_permission` still `20 passed`.
+The edit-mode observation was taken, with its reason in the code.
+
+**One thing the round left unprotected, carried rather than sent back.** The
+architect planted `&& !editing` away and every suite stayed green, so
+nothing keeps the form hidden in edit mode. That is now **`COM-003` `§5`
+item 5b** — one `GET`, two needles, beside the control-visibility test that
+unit is already writing.
+
+**The finding, kept on the record because the reasoning is reusable.**
 
 **Item 1: one query per page, which is what this unit's own handoff asked
 for.** `build_comment_views` issues `list_for_issue` **plus one
