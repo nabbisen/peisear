@@ -103,7 +103,8 @@ cargo test -p peisear-notify  -- --test-threads=1
 for t in aggregate_privacy assignee_candidates auth_boundary basis_route \
          board_card_lock_value board_keyboard breadcrumb calendar calendar_surfaces \
          capacity_atomicity chart_equivalence \
-         confirmation contention health_explainability inbox_refinements issue_edit_url \
+         confirmation contention health_explainability inbox_refinements \
+         issue_comments issue_edit_url \
          nav_destination_naming navbar optimistic_lock optimistic_lock_atomicity ordering race_guards \
          response_outcomes search smoke sprint_plan sprint_record status_control \
          status_segment sub_issues today_panel touch_target \

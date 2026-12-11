@@ -1887,6 +1887,14 @@ pub fn IssueDetailPage(
     /// already proved it); the real value in detail mode, which is
     /// reachable by anyone who can read the project.
     can_write: bool,
+    /// `COM-002`: the conversation, oldest first.
+    comments: Vec<CommentView>,
+    /// `COM-002`: the comment form's textarea value — empty on an
+    /// ordinary visit, the submitted body on a refusal re-render.
+    comment_draft: String,
+    /// `COM-002`: set only when a comment submission was just
+    /// refused.
+    comment_error: Option<String>,
 ) -> impl IntoView {
     let title = t(MessageKey::IssueDetailPageTitle {
         issue_title: issue.title.clone(),
@@ -2115,6 +2123,100 @@ pub fn IssueDetailPage(
         None
     };
 
+    // `COM-002` (`RFC 034` §2.3): a fourth card, the shape
+    // `sub_issues_card` above already has, placed below it per the
+    // RFC's own ordering. The list renders for every reader
+    // (`FR-COM-001`: reading needs only read access, "no second
+    // rule"); only the write form below it is `can_write`-gated,
+    // the same split `sub_issues_card`'s own "+ Add sub-issue" link
+    // uses.
+    let comments_action = format!("/projects/{}/issues/{}/comments", project.id, issue.id);
+    let comment_list = if comments.is_empty() {
+        view! {
+            <p class="text-sm italic text-base-content/70">
+                {t(MessageKey::CommentsEmptyMessage)}
+            </p>
+        }
+        .into_any()
+    } else {
+        view! {
+            // `LAYOUT-004` shape A, found by measurement, not assumed:
+            // `.card-body` is `display:flex; flex-direction:column`
+            // (daisyUI), so this `<ul>` is itself a flex item --
+            // without `min-w-0` an unbreakable run inside a comment's
+            // body set its min-content width and overflowed the card
+            // sideways at 320/390px (planted and measured directly,
+            // not read from source: see the review-request report).
+            // `break-words` alone on the `<p>` below is the no-op half
+            // of the pair without this.
+            <ul class="divide-y divide-base-200 min-w-0">
+                {comments.into_iter().map(|c| {
+                    let instant = c.created_at.format("%Y-%m-%d %H:%M").to_string();
+                    let aria = t(MessageKey::CommentAriaLabel {
+                        author: c.author_display_name.clone(),
+                        instant: instant.clone(),
+                    });
+                    view! {
+                        <li class="py-2" aria-label=aria>
+                            // `LAYOUT-004` shape A: this row is a flex
+                            // item itself, so the display name needs
+                            // both `min-w-0` and `break-words` -- an
+                            // author name with no soft-wrap
+                            // opportunity (measured directly: a
+                            // fixture display name, no `min-w-0`,
+                            // overflowed the page at 320/390px before
+                            // this).
+                            <div class="flex items-baseline gap-2 text-xs text-base-content/70">
+                                <span class="font-medium min-w-0 break-words">{c.author_display_name}</span>
+                                <span class="shrink-0">{instant}</span>
+                            </div>
+                            <p class="text-sm break-words">{c.body}</p>
+                        </li>
+                    }
+                }).collect_view()}
+            </ul>
+        }
+        .into_any()
+    };
+    let comment_form = can_write.then(|| {
+        let error_block = comment_error.map(|msg| {
+            view! {
+                <div role="alert" class="alert alert-warning text-sm mt-3">
+                    <span>{msg}</span>
+                </div>
+            }
+        });
+        view! {
+            <form method="post" action=comments_action class="mt-3">
+                <label class="form-control w-full">
+                    <div class="label py-1">
+                        <span class="label-text text-sm">{t(MessageKey::CommentBodyFieldLabel)}</span>
+                    </div>
+                    <textarea name="body" maxlength="10000" rows="3"
+                              class=grow("textarea textarea-bordered textarea-sm w-full")>
+                        {comment_draft}
+                    </textarea>
+                </label>
+                {error_block}
+                <div class="card-actions justify-end mt-2">
+                    <button type="submit" class=grow("btn btn-primary btn-sm")>
+                        {t(MessageKey::PostCommentButton)}
+                    </button>
+                </div>
+            </form>
+        }
+    });
+    let comments_card = view! {
+        <section class="card bg-base-100 border border-base-300 shadow-sm mt-4 min-w-0"
+                 aria-label=t(MessageKey::CommentsSectionHeading)>
+            <div class="card-body py-3 min-w-0">
+                <h2 class="text-sm font-medium mb-2">{t(MessageKey::CommentsSectionHeading)}</h2>
+                {comment_list}
+                {comment_form}
+            </div>
+        </section>
+    };
+
     let sprint_card = show_sprint_picker.then(|| view! {
         <section class="card bg-base-100 border border-base-300 shadow-sm mt-4"
                  aria-label=t(MessageKey::SprintAssignmentLabel)>
@@ -2181,6 +2283,7 @@ pub fn IssueDetailPage(
                 {body}
                 {move_card}
                 {sub_issues_card}
+                {comments_card}
                 {sprint_card}
             </div>
         </AppShell>
@@ -2787,6 +2890,28 @@ pub(crate) struct IssueDetailView {
     /// passes the actual value, since it is reachable by anyone who
     /// can read the project.
     pub can_write: bool,
+    /// `COM-002` (`RFC 034` §2.3): the conversation, oldest first,
+    /// from `issue_comments::list_for_issue`. The author's display
+    /// name is resolved by the handler (the same "shape data before
+    /// handing it to a renderer" split `move_context` above already
+    /// follows), not looked up here.
+    pub comments: Vec<CommentView>,
+    /// The comment form's textarea value. Empty on an ordinary visit;
+    /// carries the submitted body back when a refusal re-renders this
+    /// page (`RFC 034` `§7.4`'s form contract — a refusal must
+    /// preserve what the user typed).
+    pub comment_draft: String,
+    /// Set only when a comment submission was just refused.
+    pub comment_error: Option<String>,
+}
+
+/// One rendered comment. `author_display_name` and `body` are both
+/// user data; `created_at` is formatted at render time, the same
+/// convention `IssueView`'s own `created`/`updated` locals use.
+pub struct CommentView {
+    pub author_display_name: String,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub body: String,
 }
 
 /// See `IssueDetailView::move_context`. `CAL-005`: the target day is
@@ -2825,6 +2950,9 @@ pub(crate) fn render_issue_detail(view: IssueDetailView) -> Html<String> {
                 move_context=view.move_context
                 unread_count=view.unread_count
                 can_write=view.can_write
+                comments=view.comments
+                comment_draft=view.comment_draft
+                comment_error=view.comment_error
             />
         }
     })

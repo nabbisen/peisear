@@ -1544,6 +1544,19 @@ pub(crate) fn render(key: MessageKey) -> String {
             "This issue has no planned start date to move from.".to_string()
         }
         MessageKey::CalendarMovedToFlash { date_label } => format!("Moved to {date_label}."),
+        MessageKey::CommentsSectionHeading => "Conversation".to_string(),
+        MessageKey::CommentsEmptyMessage => {
+            "No comments yet. Say why, not just what changed.".to_string()
+        }
+        MessageKey::CommentAriaLabel { author, instant } => {
+            format!("Comment by {author} at {instant}")
+        }
+        MessageKey::CommentBodyFieldLabel => "Add a comment".to_string(),
+        MessageKey::PostCommentButton => "Comment".to_string(),
+        MessageKey::CommentBodyRequiredMessage => "A comment cannot be empty.".to_string(),
+        MessageKey::CommentBodyTooLongMessage => {
+            "Comment too long (max 10,000 chars).".to_string()
+        }
         MessageKey::ConfirmDeleteSprintPlannedNote => {
             "Issues currently linked to it will be unlinked.".to_string()
         }

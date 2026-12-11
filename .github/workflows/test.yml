@@ -819,6 +819,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p peisear-web --test response_outcomes -- --test-threads=1
 
+  test-peisear-web-issue-comments:
+    name: peisear-web / issue_comments
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p peisear-web --test issue_comments -- --test-threads=1
+
   test-peisear-web-issue-edit-url:
     name: peisear-web / issue_edit_url
     runs-on: ubuntu-latest

@@ -255,6 +255,13 @@ pub fn build_router(state: AppState) -> Router {
             "/projects/{id}/issues/{issue_id}/schedule/move",
             post(issues::change_schedule_move),
         )
+        // `COM-002` (`RFC 034` §5.4): the conversation's write side.
+        // Reading needs no route of its own — it renders on the
+        // detail page above, one query per visit.
+        .route(
+            "/projects/{id}/issues/{issue_id}/comments",
+            post(issues::create_comment),
+        )
         // Static assets, embedded into the binary at compile time
         // (`FIV-005`, `§10.41`) rather than resolved against the
         // working directory at request time -- `cargo install

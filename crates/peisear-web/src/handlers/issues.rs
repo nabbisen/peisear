@@ -751,6 +751,52 @@ async fn render_detail_or_edit(
     };
     let issue = issues::find(&state.db, &issue_id, &project_id).await?;
 
+    let view = build_issue_detail_view(
+        &state,
+        user,
+        &rid,
+        project,
+        issue,
+        can_write,
+        is_edit_mode,
+        flash,
+        from_view,
+        from_date,
+        from_surface,
+        String::new(),
+        None,
+    )
+    .await?;
+
+    Ok(components::issues::render_issue_detail(view))
+}
+
+/// Everything `render_detail_or_edit` and `create_comment` (a refused
+/// submission re-renders this same page, `RFC 034` `§7.4`'s form
+/// contract) both need past the access check and the issue lookup,
+/// which differ between the two callers and so stay with them. The
+/// last two parameters are the comment form's own state: empty/`None`
+/// on an ordinary visit, the submitted draft and its refusal message
+/// when `create_comment` calls this on a validation failure.
+#[allow(clippy::too_many_arguments)]
+async fn build_issue_detail_view(
+    state: &AppState,
+    user: peisear_core::CurrentUser,
+    rid: &peisear_auth::jwt::RequesterId,
+    project: peisear_core::Project,
+    issue: peisear_core::Issue,
+    can_write: bool,
+    is_edit_mode: bool,
+    flash: Option<String>,
+    from_view: Option<String>,
+    from_date: Option<String>,
+    from_surface: Option<String>,
+    comment_draft: String,
+    comment_error: Option<String>,
+) -> AppResult<components::issues::IssueDetailView> {
+    let project_id = project.id.clone();
+    let issue_id = issue.id.clone();
+
     // `CAL-005`: the target is any day, chosen through a native date
     // input — not a `<select>` bounded by a window, per `CAL-004`'s
     // own §5 (a day-view visit offered exactly one option, making a
@@ -808,32 +854,144 @@ async fn render_detail_or_edit(
         (Vec::new(), None)
     };
 
-    let unread_count = notif_store::unread_count_for_user(&state.db, &rid).await?;
+    let unread_count = notif_store::unread_count_for_user(&state.db, rid).await?;
+    let comments = build_comment_views(&state.db, &issue_id).await?;
 
-    Ok(components::issues::render_issue_detail(
-        components::issues::IssueDetailView {
+    Ok(components::issues::IssueDetailView {
+        user,
+        project,
+        issue,
+        priorities: Priority::all().to_vec(),
+        statuses: IssueStatus::all().to_vec(),
+        assignees,
+        workload,
+        sprint_options,
+        current_sprint_id,
+        sub_issues,
+        parent_issue,
+        flash,
+        editing: is_edit_mode,
+        can_write,
+        move_context: components::issues::ScheduleMoveContext {
+            return_view: move_calendar_view.as_str().to_string(),
+            return_date: move_calendar_anchor.format("%Y-%m-%d").to_string(),
+            return_surface: move_return_surface,
+        },
+        unread_count,
+        comments,
+        comment_draft,
+        comment_error,
+    })
+}
+
+/// `COM-002` (`RFC 034` §5.2): one query for the comments themselves
+/// (`issue_comments::list_for_issue`), then the author display name
+/// for each *distinct* author id, deduplicated rather than looked up
+/// per comment — a conversation with many comments from the same
+/// person does not need that many extra queries. `author_id` is
+/// `NOT NULL REFERENCES users(id) ON DELETE CASCADE` (`0026_issue_
+/// comments.sql`), so a missing row here is a genuine invariant
+/// violation, not a reachable user-facing case — it surfaces as
+/// `AppError::Internal`, the same severity `StorageError::Database`
+/// already gets, rather than a defensive display label nothing can
+/// exercise.
+async fn build_comment_views(
+    db: &peisear_storage::Pool,
+    issue_id: &str,
+) -> AppResult<Vec<components::issues::CommentView>> {
+    let comments = peisear_storage::issue_comments::list_for_issue(db, issue_id).await?;
+    let mut names: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let mut views = Vec::with_capacity(comments.len());
+    for c in comments {
+        let display_name = if let Some(cached) = names.get(&c.author_id) {
+            cached.clone()
+        } else {
+            let user = peisear_storage::users::find_by_id(db, &c.author_id)
+                .await?
+                .ok_or_else(|| AppError::Internal("comment author not found".into()))?;
+            names.insert(c.author_id.clone(), user.display_name.clone());
+            user.display_name
+        };
+        views.push(components::issues::CommentView {
+            author_display_name: display_name,
+            created_at: c.created_at,
+            body: c.body,
+        });
+    }
+    Ok(views)
+}
+
+/// `COM-002` (`RFC 034` §5.4). Deliberately not `#[derive(Validate)]`
+/// like `IssueForm` above: a refusal must preserve exactly what was
+/// typed (`§7.4`'s form contract), so this handler inspects
+/// `form.body` directly rather than losing it behind a boolean
+/// `validate()` failure.
+#[derive(Debug, Deserialize)]
+pub struct CommentForm {
+    pub body: String,
+}
+
+/// `FR-COM-001`: the write route. Access is delegation, not a second
+/// rule — `access::writable_project` is the same check the issue's
+/// own mutation routes apply, and the issue must belong to the named
+/// project (`issues::find`'s own concealment) before the body is even
+/// looked at. A refusal re-renders the full detail page with the
+/// typed body and an inline message (`§7.4`'s form contract —
+/// `AppError::Validation`'s generic error page, which every other
+/// form on this page still goes through, cannot carry a long comment
+/// back through it) rather than the `create`/`create_sub_issue`
+/// model above.
+pub async fn create_comment(
+    AuthUser(user): AuthUser,
+    Requester(rid): Requester,
+    State(state): State<AppState>,
+    Path((project_id, issue_id)): Path<(String, String)>,
+    Form(form): Form<CommentForm>,
+) -> AppResult<impl IntoResponse> {
+    let project = access::writable_project(&state.db, &project_id, &user.id).await?;
+    let issue = issues::find(&state.db, &issue_id, &project_id).await?;
+
+    let trimmed = form.body.trim();
+    // Length is checked against the raw submission, the same bound
+    // `IssueForm::description`'s own `#[validate(length(max =
+    // 10_000))]` applies to its (also untrimmed) field; emptiness is
+    // checked against the trimmed value, so whitespace-only is
+    // refused too.
+    let refusal = if trimmed.is_empty() {
+        Some(t(MessageKey::CommentBodyRequiredMessage))
+    } else if form.body.chars().count() > 10_000 {
+        Some(t(MessageKey::CommentBodyTooLongMessage))
+    } else {
+        None
+    };
+
+    if let Some(message) = refusal {
+        let view = build_issue_detail_view(
+            &state,
             user,
+            &rid,
             project,
             issue,
-            priorities: Priority::all().to_vec(),
-            statuses: IssueStatus::all().to_vec(),
-            assignees,
-            workload,
-            sprint_options,
-            current_sprint_id,
-            sub_issues,
-            parent_issue,
-            flash,
-            editing: is_edit_mode,
-            can_write,
-            move_context: components::issues::ScheduleMoveContext {
-                return_view: move_calendar_view.as_str().to_string(),
-                return_date: move_calendar_anchor.format("%Y-%m-%d").to_string(),
-                return_surface: move_return_surface,
-            },
-            unread_count,
-        },
-    ))
+            true,
+            false,
+            None,
+            None,
+            None,
+            None,
+            form.body,
+            Some(message),
+        )
+        .await?;
+        return Ok((
+            axum::http::StatusCode::BAD_REQUEST,
+            components::issues::render_issue_detail(view),
+        )
+            .into_response());
+    }
+
+    peisear_storage::issue_comments::insert(&state.db, &issue_id, &user.id, trimmed).await?;
+
+    Ok(Redirect::to(&format!("/projects/{project_id}/issues/{issue_id}")).into_response())
 }
 
 pub async fn update(

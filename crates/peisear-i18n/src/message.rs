@@ -2594,6 +2594,31 @@ pub enum MessageKey {
     CalendarMovedToFlash {
         date_label: String,
     },
+    /// `COM-002` (`RFC 034` §2.3): the conversation section's own
+    /// heading, reused as its `aria-label` the same way
+    /// [`MessageKey::SubIssuesLabel`] is.
+    CommentsSectionHeading,
+    /// Shown in place of the list when an issue has no comments yet.
+    CommentsEmptyMessage,
+    /// One comment's own `aria-label`. `author` is user data (a
+    /// display name); `instant` is an already-formatted timestamp
+    /// (data, the same shape [`MessageKey::ScheduleReadOnlyLabel`]'s
+    /// `formatted` field uses).
+    CommentAriaLabel {
+        author: String,
+        instant: String,
+    },
+    /// The comment form's textarea label.
+    CommentBodyFieldLabel,
+    /// The comment form's submit control.
+    PostCommentButton,
+    /// `FR-COM-001`: an empty or whitespace-only body is refused.
+    CommentBodyRequiredMessage,
+    /// `FR-COM-001`: the 10,000-character limit the description field
+    /// already carries (`RFC 034` §7.1 / `§7.4`'s form contract —
+    /// the refusal must preserve what the user typed, handled by the
+    /// handler re-rendering the page rather than by this message).
+    CommentBodyTooLongMessage,
 }
 
 impl MessageKey {
@@ -3592,6 +3617,16 @@ impl MessageKey {
             MessageKey::CalendarMovedToFlash {
                 date_label: "Friday, October 10".to_string(),
             },
+            MessageKey::CommentsSectionHeading,
+            MessageKey::CommentsEmptyMessage,
+            MessageKey::CommentAriaLabel {
+                author: "Jordan Lee".to_string(),
+                instant: "2026-12-11 10:23".to_string(),
+            },
+            MessageKey::CommentBodyFieldLabel,
+            MessageKey::PostCommentButton,
+            MessageKey::CommentBodyRequiredMessage,
+            MessageKey::CommentBodyTooLongMessage,
         ];
         keys.extend(
             CalendarViewLabel::all()

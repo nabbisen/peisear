@@ -111,7 +111,14 @@ mod tests {
             // `PERM-002` (`078`): 763 -> 764, one new key
             // (`ScheduleReadOnlyLabel`), added once to
             // `MessageKey::all()`.
-            764,
+            // `COM-002` (`079`): 764 -> 771, seven new keys
+            // (`CommentsSectionHeading`, `CommentsEmptyMessage`,
+            // `CommentAriaLabel`, `CommentBodyFieldLabel`,
+            // `PostCommentButton`, `CommentBodyRequiredMessage`,
+            // `CommentBodyTooLongMessage`), each added once to
+            // `MessageKey::all()`. Measured by this same runner's
+            // own failure message, not counted by hand.
+            771,
             "MessageKey::all()'s own population moved -- re-measure before trusting this guard \
              examined anything"
         );

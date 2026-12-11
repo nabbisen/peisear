@@ -1058,6 +1058,15 @@ pub fn render(key: MessageKey) -> String {
         MessageKey::CalendarMovedToFlash { date_label } => {
             format!("[fx-calendar-moved-to] {date_label}")
         }
+        MessageKey::CommentsSectionHeading => "[fx-comments-heading]".to_string(),
+        MessageKey::CommentsEmptyMessage => "[fx-comments-empty]".to_string(),
+        MessageKey::CommentAriaLabel { author, instant } => {
+            format!("[fx-comment-aria] {author} {instant}")
+        }
+        MessageKey::CommentBodyFieldLabel => "[fx-comment-body-label]".to_string(),
+        MessageKey::PostCommentButton => "[fx-post-comment]".to_string(),
+        MessageKey::CommentBodyRequiredMessage => "[fx-comment-required]".to_string(),
+        MessageKey::CommentBodyTooLongMessage => "[fx-comment-too-long]".to_string(),
     }
 }
 
