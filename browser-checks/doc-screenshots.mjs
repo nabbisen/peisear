@@ -80,6 +80,11 @@ const PLAIN_STRINGS = {
   // round's fourth screen. `teamProjectName` fixes that the same way
   // `DOCS-008` §1 fixed its own three.
   teamProjectName: 'Internal Tools',
+  // `GATE-001`: `createFixtures` now posts a comment on `issueId`
+  // through the real route, and `issue_detail` is one of this file's
+  // own captures, so the comment card renders on a published
+  // screenshot -- a plain value here, not the gate's adversarial one.
+  commentBody: "Confirmed the timeout reproduces on Safari 18 as well. I'll have a fix up by end of day.",
 };
 
 // One width: a desktop width for the README and `first-run.md`, not the

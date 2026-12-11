@@ -127,6 +127,15 @@ const LONG_TEAM_PROJECT_NAME = `Overflow Gate Team Project ${UNBROKEN_RUN}`;
 const WRAPPING_ISSUE_TITLE =
   'A completed sprint issue whose title is made only of ordinary words and is long enough to wrap onto several lines at the narrowest width this gate sweeps, never once needing to break';
 const ORDINARY_TEAM_ISSUE_TITLE = 'An ordinary completed sprint issue';
+// `GATE-001`: a comment, posted on `issueId` the way a user does, not
+// inserted behind the route. The *body* carries the same unbroken-run
+// shape as every other adversarial field in this fixture; the
+// *author* needs nothing of its own here, because the comment is
+// posted by `strings.displayName`'s own session and that field is
+// already adversarial (`LONG_DISPLAY_NAME`, above) -- it was the
+// author half, not the body, that `COM-002`'s own throwaway script
+// found actually overflowing.
+const LONG_COMMENT_BODY = `A comment long enough to be the kind of content that made the comment card's overflow invisible on an empty fixture, digest ${UNBROKEN_RUN}`;
 // `GATE-002`: an issue that is assigned, in progress **and planned for today**,
 // whose title carries the run. Assigned puts a second card and badge on the
 // board and puts it on the personal calendar (which lists assigned issues
@@ -184,6 +193,7 @@ export const ADVERSARIAL_STRINGS = {
   backlogIssueTitle: 'An ordinary backlog fixture issue',
   planItemIssueTitle: LONG_PLAN_ITEM_ISSUE_TITLE,
   teamProjectName: LONG_TEAM_PROJECT_NAME,
+  commentBody: LONG_COMMENT_BODY,
 };
 
 function log(...args) {
@@ -343,6 +353,16 @@ export async function createFixtures(strings, onRegistered) {
     assignee_id: '',
   });
   if (subIssueRes.status !== 303) throw new Error(`create sub-issue of issue 2: expected 303, got ${subIssueRes.status}`);
+
+  // `GATE-001`: a comment on issue 2, through the real write route --
+  // `issue_detail` (this same `issueId`) is the page both this gate
+  // and `doc-screenshots.mjs` capture, so the comment card renders
+  // with content on every page this fixture feeds, not just its own
+  // empty state.
+  const commentRes = await jar.fetchForm(`${BASE}/projects/${projectId}/issues/${issueId}/comments`, {
+    body: strings.commentBody,
+  });
+  if (commentRes.status !== 303) throw new Error(`post comment on issue 2: expected 303, got ${commentRes.status}`);
 
   // `LAYOUT-011`: an issue **assigned** to a person whose display name carries
   // the unbroken run, and in progress. Every issue above is unassigned, so no
