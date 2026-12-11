@@ -17,7 +17,13 @@ use uuid::Uuid;
 
 use crate::{Pool, StorageError, StorageResult};
 
-/// One comment on an issue.
+/// One comment on an issue, with its author's display name already
+/// joined in -- `COM-002` round 2: where this codebase needs rows
+/// plus a user's display name, it joins `users` in SQL rather than a
+/// per-row lookup in the web layer (`issues::list_assignee_candidates`,
+/// `issues::project_workload`, `personal_metrics::{...}` are the
+/// existing sites), especially on a table `RFC 034` §4.3 says grows
+/// without bound.
 #[derive(Debug, Clone, FromRow)]
 pub struct IssueComment {
     pub id: String,
@@ -25,6 +31,7 @@ pub struct IssueComment {
     pub author_id: String,
     pub body: String,
     pub created_at: DateTime<Utc>,
+    pub author_display_name: String,
 }
 
 /// Insert a new comment. Returns the new id.
@@ -57,17 +64,21 @@ pub async fn insert(
 }
 
 /// All comments on an issue, oldest first — `RFC 034` §5.2's read
-/// order, served by `idx_issue_comments_issue`. `rowid` breaks a
+/// order, served by `idx_issue_comments_issue`. `c.rowid` breaks a
 /// same-millisecond tie on `created_at` deterministically; see
 /// `migrations-postgres/0026_issue_comments.sql`'s own comment for
-/// why the column exists on the two non-SQLite backends.
+/// why the column exists on the two non-SQLite backends. The `JOIN`
+/// cannot drop a row: `author_id` is `NOT NULL REFERENCES users(id)
+/// ON DELETE CASCADE` (`COM-001`'s own property, measured against a
+/// real MariaDB server), so every comment's author row still exists.
 pub async fn list_for_issue(pool: &Pool, issue_id: &str) -> StorageResult<Vec<IssueComment>> {
     let rows = sqlx::query_as::<_, IssueComment>(&crate::dialect::sql(
         r#"
-        SELECT id, issue_id, author_id, body, created_at
-        FROM issue_comments
-        WHERE issue_id = ?
-        ORDER BY created_at, rowid
+        SELECT c.id, c.issue_id, c.author_id, c.body, c.created_at,
+               u.display_name AS author_display_name
+        FROM issue_comments c JOIN users u ON u.id = c.author_id
+        WHERE c.issue_id = ?
+        ORDER BY c.created_at, c.rowid
         "#,
     ))
     .bind(issue_id)

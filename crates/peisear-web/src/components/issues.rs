@@ -2178,7 +2178,14 @@ pub fn IssueDetailPage(
         }
         .into_any()
     };
-    let comment_form = can_write.then(|| {
+    // `COM-002` round 2 observation, taken: hidden in edit mode. No
+    // other write *form* sits beside the edit form; posting a
+    // comment from there would discard unsaved edits to the 303, the
+    // same hazard the sub-issue link already reaches but with no
+    // reason to add a second trigger for it on a form this unit
+    // itself introduces. The list above still renders -- reading
+    // stays available while editing.
+    let comment_form = (can_write && !editing).then(|| {
         let error_block = comment_error.map(|msg| {
             view! {
                 <div role="alert" class="alert alert-warning text-sm mt-3">

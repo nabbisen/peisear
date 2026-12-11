@@ -19,6 +19,10 @@ async fn insert_then_list_returns_the_row() {
     assert_eq!(comments[0].issue_id, "i");
     assert_eq!(comments[0].author_id, "u");
     assert_eq!(comments[0].body, "hello");
+    // `COM-002` round 2: the join must carry the author's own display
+    // name, not an unrelated or empty value -- `seed_user` always
+    // inserts `"U"`.
+    assert_eq!(comments[0].author_display_name, "U");
 
     pool.close().await;
     cleanup(&db);

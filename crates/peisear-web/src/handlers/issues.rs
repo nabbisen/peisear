@@ -884,41 +884,24 @@ async fn build_issue_detail_view(
     })
 }
 
-/// `COM-002` (`RFC 034` §5.2): one query for the comments themselves
-/// (`issue_comments::list_for_issue`), then the author display name
-/// for each *distinct* author id, deduplicated rather than looked up
-/// per comment — a conversation with many comments from the same
-/// person does not need that many extra queries. `author_id` is
-/// `NOT NULL REFERENCES users(id) ON DELETE CASCADE` (`0026_issue_
-/// comments.sql`), so a missing row here is a genuine invariant
-/// violation, not a reachable user-facing case — it surfaces as
-/// `AppError::Internal`, the same severity `StorageError::Database`
-/// already gets, rather than a defensive display label nothing can
-/// exercise.
+/// `COM-002` round 2: `issue_comments::list_for_issue` now joins
+/// `users` itself and carries `author_display_name` on the row, so
+/// this is a plain mapping, not a lookup — no loop over distinct
+/// author ids, no cache, nothing that can fail past the one query
+/// above.
 async fn build_comment_views(
     db: &peisear_storage::Pool,
     issue_id: &str,
 ) -> AppResult<Vec<components::issues::CommentView>> {
     let comments = peisear_storage::issue_comments::list_for_issue(db, issue_id).await?;
-    let mut names: std::collections::HashMap<String, String> = std::collections::HashMap::new();
-    let mut views = Vec::with_capacity(comments.len());
-    for c in comments {
-        let display_name = if let Some(cached) = names.get(&c.author_id) {
-            cached.clone()
-        } else {
-            let user = peisear_storage::users::find_by_id(db, &c.author_id)
-                .await?
-                .ok_or_else(|| AppError::Internal("comment author not found".into()))?;
-            names.insert(c.author_id.clone(), user.display_name.clone());
-            user.display_name
-        };
-        views.push(components::issues::CommentView {
-            author_display_name: display_name,
+    Ok(comments
+        .into_iter()
+        .map(|c| components::issues::CommentView {
+            author_display_name: c.author_display_name,
             created_at: c.created_at,
             body: c.body,
-        });
-    }
-    Ok(views)
+        })
+        .collect())
 }
 
 /// `COM-002` (`RFC 034` §5.4). Deliberately not `#[derive(Validate)]`

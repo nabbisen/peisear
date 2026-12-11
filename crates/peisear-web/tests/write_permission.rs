@@ -926,6 +926,10 @@ async fn viewer_sees_no_detail_write_controls_but_keeps_the_required_values_memb
     let status_action = format!("/projects/{project_id}/issues/{issue_id}/status/detail");
     let move_action = format!("/projects/{project_id}/issues/{issue_id}/schedule/move");
     let sub_issue_href = format!("/projects/{project_id}/issues/{issue_id}/sub-issues/new");
+    // `COM-002` round 2: the comment form's own action is a sixth
+    // write control on this page, the same property `PERM-002`
+    // established one unit ago for the other five.
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
 
     add_viewer(&app, &team_id).await;
     let resp = app
@@ -940,6 +944,7 @@ async fn viewer_sees_no_detail_write_controls_but_keeps_the_required_values_memb
         status_action.as_str(),
         move_action.as_str(),
         sub_issue_href.as_str(),
+        comments_action.as_str(),
     ] {
         assert!(
             !body.contains(needle),
@@ -978,7 +983,7 @@ async fn viewer_sees_no_detail_write_controls_but_keeps_the_required_values_memb
         "schedule/move still refuses regardless of what rendered"
     );
 
-    // Negative control: a member sees every one of the five controls
+    // Negative control: a member sees every one of the six controls
     // the viewer did not.
     add_member(&app, &team_id).await;
     let resp = app
@@ -993,6 +998,7 @@ async fn viewer_sees_no_detail_write_controls_but_keeps_the_required_values_memb
         status_action.as_str(),
         move_action.as_str(),
         sub_issue_href.as_str(),
+        comments_action.as_str(),
     ] {
         assert!(
             body.contains(needle),
