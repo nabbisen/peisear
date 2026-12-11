@@ -20,14 +20,13 @@ function that did not exist.
 
 ## Series state
 
-**Two units delivered and reviewed 2026-12-11. `COM-001` is accepted and
-`COM-002` is therefore open. `FEAT-001` needs a round 2 — one item, stated
-in full below; do not re-submit the package without that change or a reason
-it should not be made.**
+**`FEAT-001` and `COM-001` are both accepted (2026-12-11, `FEAT-001` on its
+round 2). `RFC 034` `§8` phase 1 is complete. `COM-002` is open — take it
+next; it is the only unit of this series that is not waiting on another.**
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`FEAT-001`](FEAT-001-two-features-exercised-by-nothing.md) | `RFC 034` `§8` phase 1: give `peisear-notify`'s `postgres` and `mariadb` features a test that runs | — | **Round 2 required** — see below |
+| [`FEAT-001`](FEAT-001-two-features-exercised-by-nothing.md) | `RFC 034` `§8` phase 1: give `peisear-notify`'s `postgres` and `mariadb` features a test that runs | — | **Accepted** (`2cee365`, round 2 `dea284d`) |
 | [`COM-001`](COM-001-one-table-and-what-it-must-not-touch.md) | `0026` in all three migration directories, the storage module, and the property that a comment does not advance `issues.updated_at` | — | **Accepted** (`c426c83`) |
 | [`COM-002`](COM-002-the-conversation-on-the-issue.md) | The conversation section on `SCR-11` and the `POST` that writes to it | `COM-001` | **Open** — its dependency is accepted |
 | [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` | Waiting on `COM-002` |
@@ -40,7 +39,23 @@ and `RFC 034` `§9` records that the gap it closes is real but independent. It
 is here because `§8` phase 1 is part of the accepted document; **if the owner
 withdraws it, nothing else in this series moves.**
 
-## Round 2 — `FEAT-001`, one item
+## Round 2 — `FEAT-001`, one item, and how it closed
+
+**Closed 2026-12-11 by `dea284d`: 14 insertions, 41 deletions.** The
+fixture's two non-SQLite bodies now call
+`pool::connect_isolated_test_database()` unconditionally and panic when
+`DATABASE_URL` is absent. Verified at the reviewer's own hand rather than
+from the report: `env -u DATABASE_URL cargo test -p peisear-notify
+--no-default-features --features postgres` now reads `0 passed; 3 failed`,
+exit `101`, each panic naming `DATABASE_URL`, **with no `--nocapture`** —
+where round 1 read `3 passed` and said nothing. CI `48686082335` is
+`55/55` at job level, and at step level both real-server jobs still ran the
+three dispatch tests green (`1.68s`, `1.91s`), so the panic path did not
+become the CI path. One stale clause survives in the package's superseded
+round-1 text (*"only widens the absent case"*, which nothing does now) —
+said once here, not worth a round 3.
+
+**The finding, kept on the record because the reasoning is reusable.**
 
 **Delete the skip.** `fresh_pool()`'s `postgres` and `mariadb` bodies
 currently return `Option` and print a `SKIPPED` line when `DATABASE_URL` is
