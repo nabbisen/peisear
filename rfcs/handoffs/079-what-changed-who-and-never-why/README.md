@@ -20,15 +20,18 @@ function that did not exist.
 
 ## Series state
 
-**Five units, all open. Nothing of this series has been delivered.**
+**Two units delivered and reviewed 2026-12-11. `COM-001` is accepted and
+`COM-002` is therefore open. `FEAT-001` needs a round 2 — one item, stated
+in full below; do not re-submit the package without that change or a reason
+it should not be made.**
 
-| Unit | What it does | Depends on |
-|---|---|---|
-| [`FEAT-001`](FEAT-001-two-features-exercised-by-nothing.md) | `RFC 034` `§8` phase 1: give `peisear-notify`'s `postgres` and `mariadb` features a test that runs | — |
-| [`COM-001`](COM-001-one-table-and-what-it-must-not-touch.md) | `0026` in all three migration directories, the storage module, and the property that a comment does not advance `issues.updated_at` | — |
-| [`COM-002`](COM-002-the-conversation-on-the-issue.md) | The conversation section on `SCR-11` and the `POST` that writes to it | `COM-001` |
-| [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` |
-| [`COM-004`](COM-004-the-documents-this-release-owes.md) | `RFC 034` `§7`'s two requirements and five amendments, and `external-design.md`'s two additions | `COM-003` |
+| Unit | What it does | Depends on | State |
+|---|---|---|---|
+| [`FEAT-001`](FEAT-001-two-features-exercised-by-nothing.md) | `RFC 034` `§8` phase 1: give `peisear-notify`'s `postgres` and `mariadb` features a test that runs | — | **Round 2 required** — see below |
+| [`COM-001`](COM-001-one-table-and-what-it-must-not-touch.md) | `0026` in all three migration directories, the storage module, and the property that a comment does not advance `issues.updated_at` | — | **Accepted** (`c426c83`) |
+| [`COM-002`](COM-002-the-conversation-on-the-issue.md) | The conversation section on `SCR-11` and the `POST` that writes to it | `COM-001` | **Open** — its dependency is accepted |
+| [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` | Waiting on `COM-002` |
+| [`COM-004`](COM-004-the-documents-this-release-owes.md) | `RFC 034` `§7`'s two requirements and five amendments, and `external-design.md`'s two additions | `COM-003` | Waiting on `COM-003` |
 
 **`FEAT-001` is independent of the other four** and can be taken first or
 last. **Its original reason died before this series opened** — it existed
@@ -36,6 +39,76 @@ because the withdrawn notification trigger would have leaned on that crate,
 and `RFC 034` `§9` records that the gap it closes is real but independent. It
 is here because `§8` phase 1 is part of the accepted document; **if the owner
 withdraws it, nothing else in this series moves.**
+
+## Round 2 — `FEAT-001`, one item
+
+**Delete the skip.** `fresh_pool()`'s `postgres` and `mariadb` bodies
+currently return `Option` and print a `SKIPPED` line when `DATABASE_URL` is
+absent. Make them call `pool::connect_isolated_test_database()`
+unconditionally and return `(Pool, TestDatabase)`, and put the three tests
+back to `let (pool, _guard) = fresh_pool().await;` — the `Option`, the three
+`let Some(...) else { return }` blocks and both `eprintln!` blocks all go.
+**The change removes code.**
+
+**Why, in the unit's own terms.** `FEAT-001`'s handoff `§2` requires that *a
+skip is visible* — "if a backend is not configured, the run must say so in
+its output" (working rule 10). The package's own report measured that a bare
+`cargo test -p peisear-notify --no-default-features --features postgres`
+with no `DATABASE_URL` prints `3 passed` and nothing else, because `cargo
+test` discards a passing test's output. That is not a harness limitation; it
+is what choosing to skip costs. **And this workspace already decided the
+question in writing**, in the doc comment of the very function the fixture
+calls (`crates/peisear-storage/src/pool.rs`): *"Panics on any failure —
+there is no legitimate way for a test to recover from being unable to set up
+its own fixture, the same convention `TestApp::spawn`'s SQLite body already
+uses."* Two rules for one question is the cost; the panic already names
+`DATABASE_URL` and what to point it at, by default, with no `--nocapture`.
+
+**And the risk the skip carries.** The harm `RFC 034` `§9` names is a feature
+that compiles and never runs. CI sets `DATABASE_URL` in both jobs today —
+confirmed at step level, `3 passed` in `0.90s` and `2.69s` against the real
+servers, so nothing is vacuous now. But with a skip in the fixture, a later
+edit that moves one of those `run:` lines to a job without a service
+container leaves the step **green while testing nothing**: `§9`'s harm back,
+with a passing check over it. A panic cannot regress that way. The cost — a
+local `--features postgres` run with no server goes red — is already what
+`peisear-storage`'s and `peisear-web`'s own suites do in that same
+situation, so the skip buys consistency with nothing.
+
+**If you think the skip is right, say why in the report rather than
+re-submitting unchanged.** A disagreement with a reason is a legitimate
+outcome; what cannot stand is the current shape together with the handoff's
+own sentence that a skip must be visible.
+
+**Everything else in `FEAT-001` is accepted**: the two `run:` lines and
+where they sit, the reuse of the existing fixture rather than a second
+mechanism, the feature-gated `TempDir` import, the closed-port plant that
+proved the absent case is the only widened one, and running `dec_007_*`
+rather than reasoning about it. The finding exists only because the report
+stated the caveat itself.
+
+## What `COM-001`'s acceptance establishes for the units after it
+
+- **`0026_issue_comments.sql` is live in all three directories**, applied
+  against real PostgreSQL 17 and MariaDB 11 in CI, with `migration_drift`
+  green and no allow-list change. `COM-002` builds on the table as it
+  stands; do not alter it.
+- **`issue_comments::{insert, list_for_issue, delete}`** are the three
+  functions the route layer calls. `delete` is author-scoped in SQL and
+  reports `NotFound` for a non-author — `COM-003` builds its route on that,
+  and must not add a second check that confirms the comment exists.
+- **The `updated_at` property is now protected by a test that is not
+  vacuous.** The review planted an `UPDATE issues SET updated_at ...` into
+  `insert` and the dedicated test went red naming itself; restored by file
+  copy, tree verified clean. **Do not add a stamp, a trigger, or a `Guarded`
+  return to this table in any later unit** — that test is what will catch it.
+- **A schema fact worth not re-deriving**: MariaDB 11.8 *does* honour the
+  inline column-level `REFERENCES` form, unlike MySQL, which documents it as
+  parsed and ignored. Measured against a real server for this very table:
+  both constraints exist with `DELETE_RULE = CASCADE`, an orphan insert is
+  refused `ERROR 1452`, and deleting either parent removes the comment. So
+  `RFC 034` `§5.1`'s property 4 holds on all three backends, and the
+  project's two existing FK spellings are both real.
 
 ## Entry criteria, stated rather than assumed
 
