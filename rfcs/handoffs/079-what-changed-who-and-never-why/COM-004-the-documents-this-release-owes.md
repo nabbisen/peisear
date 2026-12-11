@@ -56,6 +56,48 @@ reading them:
    `docs/specification/external-design.md` gains **`SCR-33`** and a section
    under **`SCR-11`**.
 
+## §2b — The user guide, added 2026-12-12 at `GATE-001`'s review
+
+**This section was missing from this handoff and is the architect's own
+scoping gap, not an extra demand.** Exit criterion 5 is *docs updated*, and
+until now this unit's scope was the specification only.
+
+**`docs/getting-started/first-run.md` enumerates the issue page's parts, in
+two places, and both are now incomplete.** Line 90 reads *"title, status,
+priority, effort, a description, and a place for sub-issues"*, and the
+screenshot's own alt text on line 93 reads *"status control, priority and
+effort, description, and sub-issues"*. The page has a fifth part after
+`COM-002`. **Verify both lines at source before editing — line numbers go
+stale, and that is this series' rule 14.**
+
+- Add the conversation to the sentence and to the **alt text**. The alt text
+  is an accessibility surface, not decoration: a reader who cannot see the
+  image gets only that list.
+- **Say what a comment is for in one clause at most.** `RFC 034` `§2.1` names
+  two purposes this feature is *not* for; do not write a usage lesson into a
+  getting-started page.
+- **No new screenshot in this unit except one**, and it is the one that is
+  this release's own: regenerate **`docs/src/assets/screenshots/issue_detail.png`**
+  and **restore the other five**. `browser-checks/doc-screenshots.mjs`
+  overwrites all six in place, and `GATE-001`'s review measured that **all
+  six differ from the committed images**, deterministically, for a reason
+  that predates this release (date-anchored content captured 2026-11-13/14).
+  Those five are not this release's to change: `git restore` them and say in
+  your report that you did.
+- **The privacy floor is a named exit condition of this unit, not an
+  afterthought.** A screenshot is not scanned by any guard. Before it is
+  committed, state in your report that you opened the image and that it
+  carries fixture data only — no local path, no hostname, no real address,
+  nothing from the machine that captured it. If you cannot say that, do not
+  commit the image and report why.
+- `doc-screenshots.mjs` is **not** a CI gate (its own header says so), so
+  nothing here is watched by a job. That makes the check above yours.
+
+**Not yours, so do not touch it**: `requirements.md §10.25`'s own sentence
+says the overflow gate's page list is *"eighteen pages"* and the runner says
+**24**. `GATE-001`'s report found it and left it, correctly. It is the
+architect's at the cut, with the register entry and the changelog.
+
 ## §3 — What is not yours
 
 - **The `requirements.md §10` register entry this release owes, and the

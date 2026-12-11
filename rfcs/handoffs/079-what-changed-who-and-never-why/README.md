@@ -20,21 +20,21 @@ function that did not exist.
 
 ## Series state
 
-**Three units delivered and all three accepted (`COM-002` on its round 2,
-2026-12-11). `RFC 034` `§8` phase 1 is complete and phase 2 is under way.
-Two units are open and independent of each other: `COM-003`, whose
-dependency is now accepted, and `GATE-001`, which the architect opened at
-`COM-002`'s round 1. Either can be taken first. `COM-003` carries one extra
-assertion (`§5` item 5b) that came out of `COM-002`'s round 2.**
+**Four units delivered, all four accepted — `GATE-001` on 2026-12-12, in one
+round. `COM-003` is the only open unit and its dependency is accepted; take
+it next. It carries one extra assertion (`§5` item 5b) from `COM-002`'s
+round 2. `COM-004` has gained a `§2b` the architect missed when scoping this
+series: the user guide enumerates the issue page's parts twice and both
+lists are now incomplete.**
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
 | [`FEAT-001`](FEAT-001-two-features-exercised-by-nothing.md) | `RFC 034` `§8` phase 1: give `peisear-notify`'s `postgres` and `mariadb` features a test that runs | — | **Accepted** (`2cee365`, round 2 `dea284d`) |
 | [`COM-001`](COM-001-one-table-and-what-it-must-not-touch.md) | `0026` in all three migration directories, the storage module, and the property that a comment does not advance `issues.updated_at` | — | **Accepted** (`c426c83`) |
 | [`COM-002`](COM-002-the-conversation-on-the-issue.md) | The conversation section on `SCR-11` and the `POST` that writes to it | `COM-001` | **Accepted** (`e96a362`, round 2 `4a7ab6a`) |
-| [`GATE-001`](GATE-001-the-comment-the-sweep-never-posts.md) | The overflow sweep's fixture never posts a comment, so what CI checks on the new card is its empty state | — | **Open** — opened 2026-12-11 at `COM-002`'s review |
+| [`GATE-001`](GATE-001-the-comment-the-sweep-never-posts.md) | The overflow sweep's fixture never posts a comment, so what CI checks on the new card is its empty state | — | **Accepted** (`ac275b8`) |
 | [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` | **Open** — its dependency is accepted; see `§5` item 5b |
-| [`COM-004`](COM-004-the-documents-this-release-owes.md) | `RFC 034` `§7`'s two requirements and five amendments, and `external-design.md`'s two additions | `COM-003` | Waiting on `COM-003` |
+| [`COM-004`](COM-004-the-documents-this-release-owes.md) | `RFC 034` `§7`'s two requirements and five amendments, and `external-design.md`'s two additions | `COM-003` | Waiting on `COM-003` — and see its own `§2b` |
 
 **`FEAT-001` was independent of the other four**, and its original reason had
 died before this series opened — it existed because the withdrawn
@@ -273,6 +273,40 @@ the assignee" would undo one without anyone deciding to.
   the `CHANGELOG` — is **the architect's at the cut**, not a unit.
   `COM-004` carries the requirement and specification amendments; it does not
   write the register entry or the changelog.
+
+## What `GATE-001`'s acceptance settled, and two corrections it earned
+
+- **The sweep now fails if `COM-002`'s fix goes away**, which is the only
+  thing this unit was for. Measured three times independently and agreeing to
+  the pixel: `COM-002`'s throwaway script, `GATE-001`'s own round, and the
+  architect's — `issue_detail` overflowing **196px at 320** and **126px at
+  390** with the fix planted away, `0 failing cells` of `120` with it
+  restored. The comment is posted on the same session that registers with the
+  adversarial display name, so the author half — the half that actually
+  overflowed — is covered without a new fixture field.
+- **Correction to `GATE-001`'s own handoff, found by the unit and confirmed
+  by the architect**: it named six gates as sharing `createFixtures`. **Three
+  do not.** Only `contrast-gate.mjs`, `occlusion-gate.mjs` and
+  `doc-screenshots.mjs` import it; `undo-mousedown-trap.mjs` and
+  `drag-outcome-gate.mjs` build their own, and `disclosure-marker-gate.mjs`
+  shares only the CDP harness. Running all six anyway was right; so was
+  saying which was which.
+- **Correction to the authority that opened the unit**: `requirements.md`
+  `§10.25` says the gate's page list is *"eighteen pages"*. The runner says
+  **24**. The clause that mattered — *an unbroken run in every user-text
+  field* — was true and is what this unit restored, but the count beside it
+  was stale, and the architect quoted that sentence as authority without
+  checking its second half. **The fix is the architect's at the cut**, and it
+  is to stop writing a derived number into prose rather than to replace 18
+  with 24 — rule 6, in the register entry that was being cited to enforce
+  the rules.
+- **The published screenshots all drift, and that is not this release's
+  doing.** `GATE-001` ran `doc-screenshots.mjs`, found all six images differ
+  from the committed ones, proved the difference deterministic across two
+  runs, attributed it to date-anchored content captured 2026-11-13/14,
+  committed nothing and restored the directory. `COM-004` `§2b` now takes
+  **one** of those images — `issue_detail.png`, this release's own — and
+  leaves the other five alone.
 
 ## Working rules
 
