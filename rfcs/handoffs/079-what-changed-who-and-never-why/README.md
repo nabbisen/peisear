@@ -32,12 +32,13 @@ next; it is the only unit of this series that is not waiting on another.**
 | [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` | Waiting on `COM-002` |
 | [`COM-004`](COM-004-the-documents-this-release-owes.md) | `RFC 034` `§7`'s two requirements and five amendments, and `external-design.md`'s two additions | `COM-003` | Waiting on `COM-003` |
 
-**`FEAT-001` is independent of the other four** and can be taken first or
-last. **Its original reason died before this series opened** — it existed
-because the withdrawn notification trigger would have leaned on that crate,
-and `RFC 034` `§9` records that the gap it closes is real but independent. It
-is here because `§8` phase 1 is part of the accepted document; **if the owner
-withdraws it, nothing else in this series moves.**
+**`FEAT-001` was independent of the other four**, and its original reason had
+died before this series opened — it existed because the withdrawn
+notification trigger would have leaned on that crate, and `RFC 034` `§9`
+records that the gap it closes is real but independent. **The owner ruled on
+2026-12-11 that it stays**, after it had already landed, so there is nothing
+left to withdraw and no unit of this series waits on that question. `§9`
+carries the reasons and the measured CI cost.
 
 ## Round 2 — `FEAT-001`, one item, and how it closed
 

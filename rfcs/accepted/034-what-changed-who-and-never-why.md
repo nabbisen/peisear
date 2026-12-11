@@ -17,6 +17,12 @@ cut**, which is exit criterion 7 and still outstanding.*
 *The implementer may start when criterion 3 is met — handoffs under
 `rfcs/handoffs/078-…/`, whose `README.md` must name this file's path for
 `DOCS-011`'s `entry_criterion_scan` to pass.*
+**The one question this RFC handed up is now answered.** `§9`'s rider —
+whose scheduling reason died when `§6` withdrew the trigger — was ruled on by
+the owner **2026-12-11: it stays**, after the unit had already landed, so the
+question he answered was whether to revert it. `§9` records the reasons and
+the measured cost. Nothing else in this document is open.
+
 **One post-acceptance correction, 2026-12-10, by the architect**, made while
 opening that series and reported to the owner the same day: `§2.2` rested on
 the premise that a comment could *inherit the issue's own answer* about who
@@ -960,6 +966,20 @@ will be built. It is no longer a consequence of this increment's design; it is
 an independent gap the owner has already authorized for this release, and it
 should be read that way rather than as something the conversation work
 requires.
+
+**Ruled on 2026-12-11: it stays.** The unit landed in `main` as `2cee365`
+with its round 2 as `dea284d`, so the question put to the owner was no
+longer whether to build the rider but whether to revert it, and the
+recommendation he accepted was to keep it. The reasons of record, each
+measured rather than argued: the unit ships **no product code** (the diff is
+one test file and two `run:` lines; `dispatch.rs` is untouched), the gap is
+real on its own evidence (`peisear-notify` is published at `0.78.0` with
+both features selectable and neither exercised), it brings the one crate
+that sat outside this project's real-server posture inside it, and the
+recurring cost is **4.5s and 5.4s** of CI — measured in run `48686082335`,
+inside two jobs that run 13 and 18 minutes and already own the service
+containers those steps reuse. **So `§8` phase 1 ships in `0.79.0`**, and
+this paragraph closes the only open question this RFC handed up.
 
 ---
 
