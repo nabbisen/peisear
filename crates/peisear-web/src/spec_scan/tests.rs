@@ -404,7 +404,7 @@ fn every_superseded_status_line_is_marked_on_the_real_tree() {
 }
 
 #[test]
-fn requirement_entries_is_179_on_the_real_tree() {
+fn requirement_entries_is_181_on_the_real_tree() {
     // SPEC-002 §1: 99 FR + 71 NFR, matching Appendix A's own totals --
     // the population this whole round's checks depend on.
     //
@@ -466,12 +466,21 @@ fn requirement_entries_is_179_on_the_real_tree() {
     // backup procedure is proved) added by `BAK-002`, on the same
     // 2026-12-08 acceptance of `RFC 032`. Renamed with the count,
     // same rule as every change above.
+    //
+    // 0.79.0 (series 079): 179 -> 181, FR-COM-001 (issue conversation)
+    // and FR-COM-002 (removal, by its author, with current write
+    // access) added by `COM-004`, on the owner's 2026-12-10 acceptance
+    // of `RFC 034`. The first new *area* this population has ever
+    // gained, not only new entries in an existing one -- `COM-001`
+    // through `COM-003` shipped and are tested before either entry was
+    // transcribed, so both open at `Implemented`, not `Specified`.
+    // Renamed with the count, same rule as every change above.
     let input = real_input();
     let entries = requirement_entries(&input.requirements);
-    assert_eq!(entries.len(), 179, "expected 102 FR + 77 NFR entries");
+    assert_eq!(entries.len(), 181, "expected 104 FR + 77 NFR entries");
     assert_eq!(
         entries.iter().filter(|e| e.id.starts_with("FR-")).count(),
-        102
+        104
     );
     assert_eq!(
         entries.iter().filter(|e| e.id.starts_with("NFR-")).count(),
@@ -514,10 +523,13 @@ fn a_new_area_segment_outside_the_known_census_is_reported_not_silently_dropped(
 }
 
 #[test]
-fn known_area_census_is_exactly_25_segments() {
-    assert_eq!(FR_AREAS.len(), 16);
+fn known_area_census_is_exactly_26_segments() {
+    // 25 -> 26 at `COM-004`: `FR-COM` (`Issue conversation`), the
+    // first new area segment since this census existed, added with
+    // `FR-COM-001`/`-002` on the owner's acceptance of `RFC 034`.
+    assert_eq!(FR_AREAS.len(), 17);
     assert_eq!(NFR_AREAS.len(), 9);
-    assert_eq!(AREA_NAMES.len(), 25);
+    assert_eq!(AREA_NAMES.len(), 26);
 }
 
 // ---------- SPEC-002 rule (a): Appendix A's own arithmetic ----------

@@ -512,6 +512,7 @@ what the menu is about. **The five are labelled with words.**
 | SCR-30 | Delete issue — confirm | `…/issues/{issue_id}/delete` (GET) | Implemented (0.25.0) | RFC 010, §17.4 |
 | SCR-31 | Delete sprint — confirm | `…/sprints/{sprint_id}/delete` (GET) | Implemented (0.25.0) | RFC 010, §17.4, `FR-SPR-002` |
 | SCR-32 | Indicator basis — the issues behind one indicator | `/projects/{id}/health/{indicator}/basis` | Implemented (0.29.0) | RFC 008, `FR-HLT-007`, §17.2 |
+| SCR-33 | Delete comment — confirm | `…/comments/{comment_id}/delete` (GET) | Implemented (0.79.0) | `RFC 034`, `FR-COM-002` |
 
 *Renumbered at 0.24.0.* These carried provisional `SCR-P-*` identifiers while
 planned. They now hold permanent ones, and the `SCR-P-*` forms are retired
@@ -548,6 +549,11 @@ none ran and the delete proceeded. A server-rendered `GET` cannot fail that
 way. The five **reversible** confirmations — leave team, remove member,
 detach project, remove capacity row, silence all — keep their dialogs and
 gain no screen, because each is undoable through the interface.
+
+**SCR-33 joins them at 0.79.0, on the same shape** (`RFC 034` `§4.2`):
+comment deletion is irreversible — no tombstone, no edit, `§4.1`/`§4.2`
+— so it earns the server-rendered interstitial rather than the reversible
+five's dialog, the same test `SCR-29` to `SCR-31` already apply.
 
 ### 3.4 Screen transition map
 
@@ -665,6 +671,8 @@ describes what the user is looking at.
 | POST | `…/issues/{issue_id}/status/list` | Status change from SCR-08's list view (0.25.0) | Write access |
 | GET, POST | `/projects/{id}/issues/{issue_id}/delete` | SCR-30 (GET, 0.25.0), delete (POST); **POST requires `client_updated_at`** (0.27.0) | Write access |
 | GET, POST | `/projects/{id}/issues/{issue_id}/sub-issues/new` | SCR-13 | Write access |
+| POST | `/projects/{id}/issues/{issue_id}/comments` | Post a comment (0.79.0) | Write access |
+| GET, POST | `/projects/{id}/issues/{issue_id}/comments/{comment_id}/delete` | SCR-33 (GET, 0.79.0), delete (POST); refuses a non-author `404`, a demoted author `403` | Write access, and the comment's own author |
 | POST | `/projects/{project_id}/issues/{issue_id}/sprint` | Sprint assignment | Write access |
 | GET | `/teams` | SCR-14 | User |
 | GET, POST | `/teams/new` | SCR-15 | User |
@@ -1351,6 +1359,11 @@ it. This screen never mutates.
 │   {status} {title}                                   │
 ├──────────────────────────────────────────────────────┤
 │ SPRINT   [ select ▾ ]  [ Save ]                      │  ← top-level, team only
+├──────────────────────────────────────────────────────┤
+│ CONVERSATION                                         │  ← 0.79.0, RFC 034
+│   {author} {instant}                                 │
+│   {body}                       [ Delete ]            │  ← author only
+│   [ textarea ]                           [ Comment ] │  ← write access, not editing
 └──────────────────────────────────────────────────────┘
 ```
 
@@ -1395,6 +1408,32 @@ there propagates.
 
 **Privacy.** No personal sustainability data appears here, including
 for the assignee.
+
+**Conversation section** (0.79.0, series `079`, `RFC 034`; `FR-COM-001`,
+`FR-COM-002`).
+
+| Condition | Presentation |
+|---|---|
+| Has comments | Listed oldest first, each with author, instant, body |
+| No comments | Explanatory text, no comments listed |
+| Read access only (no write access) | List renders; the comment form is **absent** — reading needs only read access, by delegation (`FR-COM-001`), the write form does not |
+| Write access, read mode | List, then the comment form |
+| Write access, edit mode (`SCR-12`) | List; **the comment form is absent** — no write form sits beside the edit form, by the same reasoning `§7.4`'s own form contract states for every other write control on this screen |
+| A comment authored by the current user, author still has write access | That comment's own row carries a `Delete` action → `SCR-33` |
+| A comment authored by another user, or by a now-demoted former author | No `Delete` action on that row |
+
+*Design note.* The removal control is gated on two conditions, not one:
+authorship, and current write access to the project. A control shown
+on write access alone would offer a demoted author (a team member
+removed to `Viewer` after commenting) a link the route refuses — a
+control that refuses is worse than no control, the same reasoning
+`§13`'s own touch-target and `§17` gap entries apply elsewhere on this
+screen.
+
+**No tombstone, no "deleted by" marker.** A removed comment is gone
+from this list entirely, not replaced with a placeholder — `RFC 034`
+`§4.2`. No edit control exists on this screen or any other: comments
+are not editable (`§4.1`).
 
 ---
 

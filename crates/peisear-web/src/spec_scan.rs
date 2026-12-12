@@ -56,7 +56,7 @@
 //!     those entries whose own *governing* status -- the **last**
 //!     `*Status*:` line in the entry's own body, not the first, per
 //!     `FR-NAV-003`'s own amended-in-place shape -- maps to it.
-//!     **The ID pattern is the 25 segments actually in use**
+//!     **The ID pattern is the 26 segments actually in use**
 //!     (`FR_AREAS`/`NFR_AREAS`), not a character class:
 //!     `(FR|NFR)-[A-Z]+-[0-9]+` matches none of the `NFR-A11Y-*`
 //!     entries, since `A11Y` itself contains a digit, which is how the
@@ -574,8 +574,8 @@ fn covers_release_violations(path: &str, text: &str, workspace_version: &str) ->
 /// only so [`violations`] can assert the *population* it found rather
 /// than trust that finding = finding everything.
 const FR_AREAS: &[&str] = &[
-    "API", "AUTH", "CAL", "DM", "HLT", "ISS", "NAV", "NTF", "PER", "PLAN", "PROJ", "SCH", "SET",
-    "SPR", "SUB", "TEAM",
+    "API", "AUTH", "CAL", "COM", "DM", "HLT", "ISS", "NAV", "NTF", "PER", "PLAN", "PROJ", "SCH",
+    "SET", "SPR", "SUB", "TEAM",
 ];
 const NFR_AREAS: &[&str] = &[
     "A11Y", "CMP", "CONC", "LANG", "MNT", "PERF", "PRIV", "REL", "SEC",
@@ -603,6 +603,7 @@ const AREA_NAMES: &[(&str, &[&str])] = &[
     ("Settings", &["SET"]),
     ("API", &["API"]),
     ("Direct manipulation", &["DM"]),
+    ("Issue conversation", &["COM"]),
     ("Privacy", &["PRIV"]),
     ("Concurrency", &["CONC"]),
     ("Accessibility", &["A11Y"]),
@@ -939,11 +940,16 @@ fn appendix_violations(requirements: &str) -> Vec<String> {
     // own constituent area rows -- found by splitting on the known
     // functional/non-functional area-name sets rather than by
     // position, since a reordered table must not silently pass this.
+    // `..17`, not `..16`: `COM-004` added `Issue conversation` as this
+    // list's seventeenth functional row, after `Direct manipulation`
+    // and before the first non-functional row (`Privacy`) -- the first
+    // new area since this rule was written, so this boundary had never
+    // moved before.
     let functional_names: std::collections::HashSet<&str> =
-        AREA_NAMES[..16].iter().map(|(n, _)| *n).collect();
+        AREA_NAMES[..17].iter().map(|(n, _)| *n).collect();
     check_grand_total(&rows, "Functional total", &functional_names, &mut out);
     let non_functional_names: std::collections::HashSet<&str> =
-        AREA_NAMES[16..].iter().map(|(n, _)| *n).collect();
+        AREA_NAMES[17..].iter().map(|(n, _)| *n).collect();
     check_grand_total(
         &rows,
         "Non-functional total",

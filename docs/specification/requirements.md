@@ -2291,6 +2291,81 @@ or achievement framing MUST NOT be used.
 the shipped completion copy is `Moved to Done.` and its siblings, held to
 §1.7 by the message table's guard rather than by review. *Priority*: P1.
 
+### 4.17 Issue conversation — `FR-COM`
+
+New at 0.79.0 (series `079`, `RFC 034`), replacing the *Comments* row
+`§11`'s *Deferred and future requirements* carried since the baseline
+(`§11`'s own note below records the move).
+
+**FR-COM-001 — Issue conversation**
+A user who may **modify** an issue MUST be able to add a plain-text
+comment to it, bounded at the 10,000 characters the description field
+already carries, and every user who may **read** the issue MUST be
+able to read its comments in chronological order. **The comment routes
+MUST apply the same access check as the issue's own mutation and read
+routes, and MUST NOT define a second rule.** Comments MUST NOT be
+editable, and adding one MUST NOT advance the issue's `updated_at`.
+*Rationale*: `§2.1` of `RFC 034` — the product records what changed and
+who, and had nowhere to record why.
+*Source*: `KICK §3.3` (optional), this section's own prior *Comments*
+row, `RFC 034`.
+*Acceptance*: `issue_comments` suite —
+`a_user_who_cannot_reach_the_issue_gets_the_same_404_for_its_comments`
+(the concealment `FR-TEAM-004` already requires, applied to the comment
+routes) and `a_comment_renders_on_the_issue_page_oldest_first`;
+`posting_a_comment_leaves_the_issues_updated_at_unchanged`, asserting the
+stored token byte-for-byte across the post;
+`a_body_over_the_limit_is_refused_and_the_input_is_preserved`, the limit
+**and** `§7.4`'s form contract in one assertion.
+*Clause (c) above was first written in `RFC 034` as "body length bounded
+at 10,000 characters", which is the requirement restated rather than an
+acceptance test — caught before it was filed, by reading the rule it had
+to satisfy rather than remembering it.*
+*Status*: Implemented. *Priority*: P2.
+
+**FR-COM-002 — A comment is removed by its author, with current write access, and confirmed first**
+A comment MUST be deletable by its author, and only while that author
+still has write access to the project, and by no other user including a
+team administrator; the deletion MUST be confirmed on a server-rendered
+screen before it happens.
+*Rationale*: `§2.2` of `RFC 034` — `FR-TEAM-005`'s *"management role, not
+an oversight role"* applied to the one content type that is attributable
+speech; `§17.4` — the action is not reversible through the interface.
+*Source*: `RFC 010`, `§17.4`, `FR-TEAM-005`, `RFC 034` `§4.2`.
+*Acceptance*: `issue_comments` suite —
+`a_team_admin_who_is_not_the_author_is_refused_the_same_way` and
+`a_non_author_gets_404_on_both_methods_and_the_comment_survives` (**404**,
+and the row still there, for a non-author including a team administrator
+— the author scope lives in SQL per `§5.3`'s own convention, so a
+non-author's request finds no row; a `403` would confirm the comment
+exists to someone not entitled to know it);
+`a_demoted_author_sees_no_control_and_the_route_still_refuses` (**403**,
+from the write-access check, for an author who has lost write access — a
+different actor, reached by a different check, before authorship is even
+read); `an_author_removes_their_own_comment` and
+`the_interstitial_get_writes_nothing`, asserting the `GET` interstitial
+names the comment and only the `POST` performs the removal.
+*This entry's text was corrected in `RFC 034` `§7.1` before it was ever
+filed here* (2026-12-12, at `COM-003`'s own round-2 review): the proposal
+read "by its author and by no other user", one condition short of what
+`COM-003`'s round 2 made observable — authorship **and** current write
+access, not authorship alone; it named `403` as the non-author refusal,
+where the shipped behaviour is `404`; and it cited two test names the
+shipped suite does not use. Two of the three were this document's own
+errors, not the implementation's — nothing shipped wrong. The text above
+is the corrected one, not the proposal; caught before filing, the same
+as `FR-COM-001`'s clause (c) above.
+*Status*: Implemented. *Priority*: P2.
+
+**No `FR-COM-003` is proposed.** A third requirement — *unread
+conversation is notified once, not per comment* — was withdrawn
+2026-12-10 with the trigger it would have governed (`RFC 034` `§6`),
+before acceptance. `§0.5`'s identifiers are spent at acceptance, not at
+proposal, so the number stays free rather than entering this register as
+a `Withdrawn` row: nothing was ever accepted to retain history for. The
+design question it was an answer to belongs to a later increment, should
+one take it up.
+
 ---
 
 ## 5. Non-functional requirements
@@ -4984,6 +5059,7 @@ mistaken for the wider one the new step might appear to close.
 | Issue event | id, issue, project, actor?, kind, from, to, timestamp | Append-only |
 | Metrics snapshot | project or user scope, computed values, timestamp | Enables trend recomputation |
 | Notification | id, user, kind, severity, body, read state, timestamps | Recipient-only access |
+| Issue comment | id, issue, author, body, created_at | Immutable (no `edited_at`); deletable by its author only, which removes the row entirely — no tombstone; cascades when its issue or author is deleted |
 
 ### 6.2 Event capture
 
@@ -4991,8 +5067,20 @@ mistaken for the wider one the new step might appear to close.
 system MUST record: issue creation; status change; comment addition;
 assignee change; completion; effort change; deadline change.
 *Status*: Implemented for creation, status, assignee, effort, and
-completion. Comment and deadline events are not yet applicable (no
-comment feature; no deadline attribute until `FR-CAL-003`).
+completion. **Comment addition is recorded — by the `issue_comments` row
+itself** (migration `0026`, `RFC 034` `§5.1`), deliberately not
+duplicated into this table: `RFC 034` `§3` found every production read
+of `issue_events` filters one kind, and widening its `CHECK` would need
+a rebuild this project has never done in a migration. The comment row
+is the record; deleting a comment deletes the record of it. Deadline
+change remains not yet applicable. **The clause naming why cited the
+wrong entry**, corrected here (`RFC 034` `§7.2` amendment 2): it read
+"no deadline attribute until `FR-CAL-003`", but `FR-CAL-003` has read
+Implemented since 0.23.0 and deliberately supplies no deadline. The
+right citation is **`§10.5`** — `RFC 002` dropping `due_date` from
+`SPEC §38.1`'s four date columns — and that entry's own revisit
+condition. A stale cross-reference, not a defect: nothing shipped
+wrong; corrected now because this release rewrites the line anyway.
 
 ### 6.3 Recomputation
 
@@ -5007,6 +5095,11 @@ operational-improvement history.
 *Source*: `BRIEF §2.5`, `BRIEF §8`. *Status*: Not defined — proposed
 default is 30 days for audit records and 90 days for issue events
 (RFC 005). *Priority*: P2.
+**User-written content is not an audit-oriented log and has no
+retention period** (`RFC 034` `§4.3`, amendment 3): `issue_comments` is
+outside this requirement's own subject. The P2 question above — this
+requirement's own retention default — stays open and untouched; this
+sentence narrows what the question governs, not when it is answered.
 
 ### 6.5 Migration inventory at this baseline
 
@@ -5165,6 +5258,20 @@ in `MDB-002`'s own unit changes — that choice was correct when made, and
 remains so; what changes is that the later decision this note always
 said was owed has now been made.
 
+*At 0.79.0 (series `079`, `COM-001`, `RFC 034` `§5.1`).*
+**`0026_issue_comments.sql`** — one table, `issue_comments`, the first
+migration since `0024` to apply identically on all three backends, with
+no `POSTGRES_ONLY`/`MARIADB_ONLY` entry needed. A composite
+`(issue_id, created_at)` index carries `§5.2`'s own read order, one
+query per issue page. **Current counts, re-measured with `ls`, not
+carried forward from any number above: 24 under
+`crates/peisear-storage/migrations/` (SQLite), 25 under
+`migrations-postgres/`, 26 under `migrations-mariadb/`** —
+`migrations-mariadb/`'s own extra entry over the other two is
+`0025_update_of_fires_only_when_first.sql`, already carried in
+`migration_drift.rs`'s own `MARIADB_ONLY` list before this release and
+unrelated to this migration.
+
 ---
 
 ## 7. External interface requirements
@@ -5189,6 +5296,8 @@ Authoritative matrix: `GUI §6`. Summarised, with post-redesign paths:
 | `/projects/{id}/issues/{iid}/delete` **(GET confirms, POST deletes)** | No | If accessible | No | Yes | Yes |
 | `/teams/{slug}/sprints/{sid}/delete` **(GET confirms, POST deletes)** | No | Member only | No | No | Manage |
 | `/projects/{id}/issues/{iid}/sub-issues/new` | No | If accessible | No | Yes | Yes |
+| `/projects/{id}/issues/{iid}/comments` | No | If accessible | No | Yes | Yes |
+| `/projects/{id}/issues/{iid}/comments/{cid}/delete` **(GET confirms, POST deletes)** | No | If accessible | No | Yes | Yes |
 | `/projects/{id}/calendar` | No | If accessible | Read | Read | Read |
 | `/teams/{slug}` | No | Member only | Read | Read | Manage |
 | `/teams/{slug}/sprints/{sid}` | No | Member only | Read | Read/write | Manage |
@@ -5204,6 +5313,19 @@ the previous confirmation was a JavaScript dialog bound to the submit
 event: **without JavaScript no confirmation ran at all**, so the degraded
 path was more dangerous than the enhanced one. The sprint route additionally
 refuses an `Active` sprint (`FR-SPR-002`).
+
+**On the comment routes (0.79.0, `RFC 034`).** `…/comments` applies the
+same access check as the issue's own mutation route, by `FR-COM-001`'s
+own delegation — no second rule. **On the comment delete route, this
+table's own grain runs out: authorship narrows every column above `No`,
+and no role column can express that.** Authorship is a property of the
+specific comment named in the URL, not of the requesting user's role,
+so a non-author's request — a team administrator's included — finds no
+row in the author-scoped lookup and answers `404` (`FR-COM-002`); an
+author who has lost write access is refused `403` by the access check
+above it, before authorship is even read — a different actor, reached
+through a different column of this very table. No moderation path and
+no admin override (`RFC 034` `§2.2`).
 
 **On the four status rows (0.25.0-0.26.0, RFC 004a/004b).** One route per
 surface rather than one shared route, so a surface's fallback and its
@@ -5271,6 +5393,7 @@ Measured per target on 2026-08-27 at `0.28.0`, not carried forward.
 |---|---|---|
 | `auth_boundary` | 16 | `FR-AUTH-002/005`, `FR-API-002/003`, `NFR-PRIV-003/006`; **bulk-route parity** — `mark-all-read` asserted in both directions (`QA-007`, `QA-008`) |
 | `optimistic_lock` | 16 | `NFR-CONC-001/005` — **per entry point**, and from 0.27.0 per *route*: every locking route has a `409` test naming it |
+| `issue_comments` | 14 | `FR-COM-001/002`, `RFC 034` — new at 0.79.0 (series `079`); the comment delete route's own interstitial is this suite's, not `confirmation`'s row below |
 | `confirmation` | 13 | RFC 010, external design `§17.4`; the four interstitials, the active-sprint refusal, and the `POST`-without-`GET` boundary per route |
 | `smoke` | 12 | `FR-AUTH-003/004`, `FR-NAV-002`, `FR-PER-001`; `search.js` referenced in the app shell |
 | `status_control` | 12 | `FR-ISS-005/006`, `FR-DM-001/003/004/006`, RFC 004a |
@@ -11257,7 +11380,6 @@ Accepted in principle, deliberately not scheduled.
 | Import from other trackers | Bring existing work in: GitHub Issues, Jira, Redmine, CSV | `RFC 017` (owner, 2026-10-11) | After `RFC 017` |
 | Instance migration and upgrade | Move an instance between machines and versions; a one-time SQLite → PostgreSQL copy is not what `RFC 018` below built, which is a second backend to start fresh with, not a converter for an existing database | `RFC 017` (owner, 2026-10-11) | After import |
 | Webhook channel | Third notification channel | `SPEC §29.1` | Phase 2 |
-| Comments | Issue comments as a first-class feature | `KICK §3.3` (optional) | Unscheduled |
 | Cross-organisation analysis | Trends spanning organisations | `BRIEF §7` | Phase 3 |
 | Identity provider integration | SSO / IdP / IdaaS | `KICK §8` | Phase 3 |
 | CI/CD and cloud integration | Including infrastructure-as-code | `KICK §8` | Phase 3 |
@@ -11272,6 +11394,18 @@ is `RFC 018` P4's own conformance suite, proving that feature against
 this project's own storage and lock tests — tracked there, not here,
 since a requirement with real code behind it and a real gap ahead of
 it is in progress, not deferred.
+
+**Comments removed from this table (0.79.0, series `079`, `RFC 034`
+amendment 4)**, the same shape as the RDBMS row above: *Issue comments
+as a first-class feature* is no longer "accepted in principle,
+deliberately not scheduled" — `RFC 034` scheduled it, and `FR-COM-001`/
+`-002` (`§4.17`) have shipped with real routes, a real table, and tests
+naming both. What remains deferred is named rather than carried under
+one row's old label: **kinds** (`§2.4` of `RFC 034` — a comment has no
+`kind` column this round), mentions, threading, digests, inbound
+e-mail, and search coverage. **The *Webhook channel* row above is
+untouched**: this release adds no notification channel, by its own
+`§6` decision not to.
 
 ---
 
@@ -11295,7 +11429,8 @@ it is in progress, not deferred.
 | Settings | 3 | 3 | — | — | — | — |
 | API | 6 | 5 | — | 1 | — | — |
 | Direct manipulation | 7 | 7 | — | — | — | — |
-| **Functional total** | **102** | **99** | **1** | **1** | **1** | **0** |
+| Issue conversation | 2 | 2 | — | — | — | — |
+| **Functional total** | **104** | **101** | **1** | **1** | **1** | **0** |
 | Privacy | 8 | 8 | — | — | — | — |
 | Concurrency | 9 | 9 | — | — | — | — |
 | Accessibility | 12 | 9 | — | — | 1 | 2 (residual, unguarded) |
@@ -11309,6 +11444,25 @@ it is in progress, not deferred.
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.79.0 (series `079`), a new row and the total: Issue
+conversation, on `FR-COM-001`/`-002` being added** (`COM-004`, the
+owner's acceptance of `RFC 034`, 2026-12-10). **The first new area
+segment this table has ever carried**, not merely a new entry in an
+existing row — `FR_AREAS`/`AREA_NAMES` in `spec_scan.rs` both gained
+`COM`, and the functional/non-functional split boundary that rule reads
+(`AREA_NAMES[..17]`, not `[..16]`) moved for the first time since it
+was written. Both entries' own governing `*Status*` line reads
+`Implemented` — `COM-001` through `COM-003` shipped and are tested
+before this entry was ever transcribed, so the row opens at
+`Implemented` rather than at `Specified` and moving later, per `§0.6`'s
+own instruction to write the status earned at the moment of writing.
+The row is `2 | 2 | — | — | — | —`, and the functional total re-sums
+across its seventeen rows to `99+2=101` Implemented, `101+1+1+1+0=104`
+in total — the other sixteen rows' own cells unchanged, re-read rather
+than assumed — against `spec_scan`'s own population assertion, now
+**181** (104 functional, 77 non-functional, non-functional row
+unchanged by this addition).
 
 **Re-derived at 0.78.0 (series 076), one row and the total:
 Release, on `NFR-REL-013` being added** (`BAK-002`, the owner's
@@ -11537,7 +11691,7 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 
 | Source | Contributes |
 |---|---|
-| `KICK` | `FR-AUTH-*`, `FR-PROJ-*`, `FR-ISS-001..003`, `NFR-SEC-*`, `NFR-CMP-*`, `NFR-MNT-*`, `NFR-REL-*` |
+| `KICK` | `FR-AUTH-*`, `FR-PROJ-*`, `FR-ISS-001..003`, `FR-COM-*` (`§3.3`, optional), `NFR-SEC-*`, `NFR-CMP-*`, `NFR-MNT-*`, `NFR-REL-*` |
 | `BRIEF` | `FR-HLT-*`, `FR-PER-*`, §1.6 principles, `NFR-PRIV` intent, §6.2 event capture |
 | `SPEC` | `FR-NAV-*`, `FR-SUB-*`, `FR-NTF-*`, `FR-CAL-*`, `FR-DM-*`, `NFR-PRIV-*`, `NFR-CONC-*`, `NFR-A11Y-*`, `NFR-LANG-*`, §8 |
 | `GUI` | §7 interface requirements, form and naming contracts, `NFR-LANG-002` |

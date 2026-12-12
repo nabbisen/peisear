@@ -87,10 +87,11 @@ starts accepting connections.
 
    ![A project's board view: issue cards grouped into Open, In Progress and Done columns](../src/assets/screenshots/board.png)
 3. Submitting **New issue** takes you straight to that issue's own
-   detail page — title, status, priority, effort, a description, and a
-   place for sub-issues.
+   detail page — title, status, priority, effort, a description, a
+   place for sub-issues, and a conversation, for the reason a change
+   happened rather than a status report.
 
-   ![An issue's detail page: status control, priority and effort, description, and sub-issues](../src/assets/screenshots/issue_detail.png)
+   ![An issue's detail page: status control, priority and effort, description, sub-issues, and conversation](../src/assets/screenshots/issue_detail.png)
 4. Back on the board, drag issue cards between the *Open* /
    *In Progress* / *Done* columns to change their status. The card
    moves immediately — the drag-and-drop uses a JSON POST to
