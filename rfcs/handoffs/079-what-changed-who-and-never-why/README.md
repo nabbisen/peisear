@@ -20,12 +20,14 @@ function that did not exist.
 
 ## Series state
 
-**Four units delivered, all four accepted — `GATE-001` on 2026-12-12, in one
-round. `COM-003` is the only open unit and its dependency is accepted; take
-it next. It carries one extra assertion (`§5` item 5b) from `COM-002`'s
-round 2. `COM-004` has gained a `§2b` the architect missed when scoping this
-series: the user guide enumerates the issue page's parts twice and both
-lists are now incomplete.**
+**Five units delivered, four accepted. `COM-003` needs a round 2 — one item,
+stated in full below: a demoted author is still shown a removal control the
+route answers `403`, which is the property that unit's own handoff cites as
+its reason for existing. The fix is one condition and one test. `COM-004` is
+open now (its dependency has landed, and the one item left in `COM-003` does
+not touch what `COM-004` writes) and has gained a `§2b` the architect missed
+when scoping this series: the user guide enumerates the issue page's parts
+twice, and both lists are now incomplete.**
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
@@ -33,8 +35,8 @@ lists are now incomplete.**
 | [`COM-001`](COM-001-one-table-and-what-it-must-not-touch.md) | `0026` in all three migration directories, the storage module, and the property that a comment does not advance `issues.updated_at` | — | **Accepted** (`c426c83`) |
 | [`COM-002`](COM-002-the-conversation-on-the-issue.md) | The conversation section on `SCR-11` and the `POST` that writes to it | `COM-001` | **Accepted** (`e96a362`, round 2 `4a7ab6a`) |
 | [`GATE-001`](GATE-001-the-comment-the-sweep-never-posts.md) | The overflow sweep's fixture never posts a comment, so what CI checks on the new card is its empty state | — | **Accepted** (`ac275b8`) |
-| [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` | **Open** — its dependency is accepted; see `§5` item 5b |
-| [`COM-004`](COM-004-the-documents-this-release-owes.md) | `RFC 034` `§7`'s two requirements and five amendments, and `external-design.md`'s two additions | `COM-003` | Waiting on `COM-003` — and see its own `§2b` |
+| [`COM-003`](COM-003-removal-by-its-author.md) | Removal by the comment's author, behind the interstitial `§17.4` already requires (`SCR-33`) | `COM-002` | **Round 2 required** (`dffc883`) — see below |
+| [`COM-004`](COM-004-the-documents-this-release-owes.md) | `RFC 034` `§7`'s two requirements and five amendments, and `external-design.md`'s two additions | `COM-003` | **Open** — see its own `§2b` |
 
 **`FEAT-001` was independent of the other four**, and its original reason had
 died before this series opened — it existed because the withdrawn
@@ -307,6 +309,73 @@ the assignee" would undo one without anyone deciding to.
   committed nothing and restored the directory. `COM-004` `§2b` now takes
   **one** of those images — `issue_detail.png`, this release's own — and
   leaves the other five alone.
+
+## Round 2 — `COM-003`, one item
+
+**A demoted author is offered a control the route refuses.** The removal
+control is gated on authorship only:
+
+```rust
+let delete_control = (c.author_id == current_user_id).then(|| { … });
+```
+
+while both methods call `access::writable_project` first — which is the
+decided design, and this unit's own handoff says so (*"the write-access
+check still applies underneath… Author-only is narrower, and stays
+narrower"*). The two disagree for one reachable actor: **a team member who
+comments and is then demoted to viewer** (`teams::update_role`, an ordinary
+operation in this product).
+
+**Measured, not inferred.** The architect appended a temporary test to your
+own file — never a new file, which would turn `dec_007_fs_scan` red — and
+restored it by copy:
+
+```
+PROBE demoted_author_sees_delete_control=true
+PROBE get_on_offered_control=403 Forbidden
+PROBE post_on_offered_control=403 Forbidden
+```
+
+**That is a dead control**, `RFC 035` `§3`'s subject and all of `PERM-002`,
+and your own `§4` names it: *"a control that refuses is worse than no
+control."*
+
+**The fix**: `(can_write && c.author_id == current_user_id)`. The page
+already has `can_write`, and the comment form beside it is already gated on
+it. **It needs its own assertion**, or this is `COM-002`'s round 2 again:
+member comments → demote to `Viewer` → the delete href is **absent** and
+both methods still answer **403**. Both halves, as `PERM-002`'s own tests do
+it. **The server's answer is not what changes** — 403 for a demoted author
+is correct; the renderer is what disagrees with it.
+
+**Accepted, so round 2 does not revisit it**: the three-key SQL scoping and
+the `GET` that is no laxer than the `POST`, extending `COM-001`'s `delete`
+with its reason written down, the admin case as its own test, both plants —
+you found the predicate lives in two places and planted both, which the
+handoff had not anticipated — the real-server runs you were not asked for,
+the route count, and the markup gates with `contrast-gate`'s element count
+moving 4908 → 4913, which is how a reader can tell the gate actually saw
+the new links.
+
+**Item 5b closed, and better than specified.** The carried instruction said
+"two needles"; you found that the create-form action path is a **prefix** of
+every per-comment delete href, so a bare `contains` would have passed
+against broken rendering, and asserted `action="…"` with the closing quote
+instead. That correction is worth more than the assertion it fixed.
+
+**Your one open question, answered rather than left for you.** The
+60-character `comment_preview` in the confirmation heading **is** covered
+against an adversarial body, by inheritance: `overflow-gate.mjs` sweeps
+`delete_interstitial` for issue 2, whose title carries the full
+64-character `UNBROKEN_RUN`, at 320px, and that cell passes — measured again
+this round, 120 cells, 0 failing. A 64-char unbroken token already wraps in
+that heading, so a 60-char preview cannot be worse. **No action needed.**
+
+**One pre-existing thing, so you do not chase it**:
+`render_delete_confirmation`'s `unread_count` is a literal `0` in the issue
+and project interstitials and the real count only in the sprint one, so the
+navbar badge reads zero on three pages. Two of three were wrong before this
+unit; it followed the handler next door. Recorded as a candidate.
 
 ## Working rules
 
