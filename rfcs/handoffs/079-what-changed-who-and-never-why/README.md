@@ -20,16 +20,19 @@ function that did not exist.
 
 ## Series state
 
-**Take `COM-004` next. It is the only open unit, and it is the last one in
-this series.** Five units are delivered and all five are accepted —
-`COM-003` on 2026-12-12 in two rounds. `COM-004` has gained two things since
-it was written: a `§2b` the architect missed when scoping this series (the
-user guide enumerates the issue page's parts twice and both lists are now
-incomplete), and a correction to `FR-COM-002`'s own text at source — **the
-requirement you are about to transcribe is wrong in three ways**, two of them
-the architect's errors rather than yours. `RFC 034` `§7.1` carries the dated
-note; `COM-004` `§1` points at it. Read that note before writing the
-entry.
+**Series `079` is complete. Six units delivered, six accepted** —
+`COM-004` on 2026-12-12 in one round, closing the series. **Do not start
+another unit from this file.** What remains before `0.79.0` can be cut is
+the architect's own: `requirements.md §10`'s register entry, the
+`CHANGELOG`, `§10.25`'s stale derived count, criterion 2's evidence (which
+must name both test flakes and how the green was obtained), the tarball, and
+*What ships next*. The cut itself is exit criterion 7 and the owner approves
+it separately.
+
+**Two things this series leaves for the next one, both the architect's to
+scope**: the fixture pool's acquire timeout (`tests/common/server.rs:96`,
+which turned a CI job red on a clean tree this series), and `smoke.rs`'s
+log-capture flake. A suite that needs a retry is a gate nobody can cite.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
@@ -311,6 +314,45 @@ the assignee" would undo one without anyone deciding to.
   committed nothing and restored the directory. `COM-004` `§2b` now takes
   **one** of those images — `issue_detail.png`, this release's own — and
   leaves the other five alone.
+
+## `COM-004` is accepted — the series closes, 2026-12-12
+
+One round. The transcription carries `FR-COM-002`'s **corrected** text with
+the correction recorded in the entry rather than substituted silently, and
+**every one of the nine test names it cites exists** — checked against the
+runner's own `--list`, which is the failure the architect put into `RFC 034`
+two days earlier and this unit did not reinherit.
+
+**The gate you edited was planted.** `spec_scan.rs` moved its
+functional/non-functional boundary (`AREA_NAMES[..16]` → `[..17]`) for the
+first time since that rule existed, and a positional boundary is exactly
+what passes while meaning nothing — so *Issue conversation* was moved to the
+end of `AREA_NAMES` with the split index left alone:
+`rule_a_is_green_on_the_real_tree` **failed**. The boundary is guarded and
+your change is sound. Nothing in it loosens a check; both population
+assertions were tightened with provenance.
+
+**The numbers were re-measured, not read.** Appendix A's functional segment
+re-summed by tool: 17 rows, **104** total and **101** implemented, both as
+declared; all 26 rows sum to **181**, the exact population `spec_scan`
+asserts. Migration counts by `ls`: **24 / 25 / 26**. `§9.1`'s row says 14
+tests and the runner says `14 tests, 0 benchmarks`.
+
+**The screenshot was opened and read, not taken on your account** — the
+privacy floor was a named exit condition. Fixture data only: "Demo Account",
+*Website Launch*, the sample issue and comment. No e-mail, no local path, no
+hostname, no real name, nothing from the capturing machine. The floor holds,
+and exactly one `.png` is in the diff.
+
+**Rendered output read from the built HTML, not the markdown**: Appendix A's
+new row is a seven-cell `<tr>`, the functional total renders
+`104 | 101 | 1 | 1 | 1 | 0`, `§4.17` is a heading, the user guide's `<img>`
+alt text carries *conversation*, and **no paragraph on that page contains a
+pipe run** — nothing torn.
+
+**Reporting the route-table addition instead of leaving it in the diff** is
+the standard this series asked for, and the two additions you declined are
+justified by precedent. Both correct.
 
 ## `COM-003` is accepted — round 2 closed 2026-12-12
 
