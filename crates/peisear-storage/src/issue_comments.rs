@@ -9,7 +9,9 @@
 //! it**: there is no tombstone, no `edited_at`, nothing else that
 //! remembers a comment existed once its row is gone.
 //!
-//! Three functions: [`insert`], [`list_for_issue`], [`delete`].
+//! Four functions: [`insert`], [`list_for_issue`], [`find_own`]
+//! (added by `COM-003`), [`delete`] (scoped by `issue_id` too, as of
+//! `COM-003`).
 
 use chrono::{DateTime, Utc};
 use sqlx::FromRow;
@@ -87,19 +89,55 @@ pub async fn list_for_issue(pool: &Pool, issue_id: &str) -> StorageResult<Vec<Is
     Ok(rows)
 }
 
-/// Delete a comment, scoped to its author.
-///
-/// `WHERE id = ? AND author_id = ?` is the authorisation, modeled on
-/// [`crate::projects::delete_guarded`]'s `WHERE id = ? AND owner_id = ?`
-/// idiom: a non-author's attempt to delete someone else's comment
-/// affects zero rows, and `rows_affected() == 0 -> NotFound` reports
-/// "no such comment for you" rather than a refusal that would
-/// confirm the comment exists.
-pub async fn delete(pool: &Pool, id: &str, author_id: &str) -> StorageResult<()> {
-    let res = sqlx::query(&crate::dialect::sql(
-        "DELETE FROM issue_comments WHERE id = ? AND author_id = ?",
+/// `COM-003`: the one comment, scoped to the issue it is claimed to
+/// be on and to the actor asking for it — the same three-key shape
+/// [`delete`] below uses, as a `SELECT` rather than a `DELETE`. A
+/// non-author, or a comment on a different issue than the URL names,
+/// gets `NotFound`, not a row that would let the handler compare and
+/// refuse: `COM-001`'s own convention (scope in SQL, not in the
+/// handler) applies here as much as it does to deletion itself.
+pub async fn find_own(
+    pool: &Pool,
+    id: &str,
+    issue_id: &str,
+    author_id: &str,
+) -> StorageResult<IssueComment> {
+    let row = sqlx::query_as::<_, IssueComment>(&crate::dialect::sql(
+        r#"
+        SELECT c.id, c.issue_id, c.author_id, c.body, c.created_at,
+               u.display_name AS author_display_name
+        FROM issue_comments c JOIN users u ON u.id = c.author_id
+        WHERE c.id = ? AND c.issue_id = ? AND c.author_id = ?
+        "#,
     ))
     .bind(id)
+    .bind(issue_id)
+    .bind(author_id)
+    .fetch_optional(pool)
+    .await?;
+    row.ok_or(StorageError::NotFound)
+}
+
+/// Delete a comment, scoped to its author and to the issue it is
+/// claimed to be on.
+///
+/// `WHERE id = ? AND issue_id = ? AND author_id = ?` is the
+/// authorisation, modeled on [`crate::projects::delete_guarded`]'s
+/// `WHERE id = ? AND owner_id = ?` idiom: a non-author's attempt to
+/// delete someone else's comment, or an author's attempt through a
+/// URL naming the wrong issue, affects zero rows, and
+/// `rows_affected() == 0 -> NotFound` reports "no such comment for
+/// you here" rather than a refusal that would confirm the comment
+/// exists. `issue_id` joined `COM-003`: a comment id is already
+/// globally unique, so this does not change which row can be
+/// deleted, only that the URL's own `{issue_id}` segment is no
+/// longer decorative.
+pub async fn delete(pool: &Pool, id: &str, issue_id: &str, author_id: &str) -> StorageResult<()> {
+    let res = sqlx::query(&crate::dialect::sql(
+        "DELETE FROM issue_comments WHERE id = ? AND issue_id = ? AND author_id = ?",
+    ))
+    .bind(id)
+    .bind(issue_id)
     .bind(author_id)
     .execute(pool)
     .await?;

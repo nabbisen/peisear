@@ -897,6 +897,8 @@ async fn build_comment_views(
     Ok(comments
         .into_iter()
         .map(|c| components::issues::CommentView {
+            id: c.id,
+            author_id: c.author_id,
             author_display_name: c.author_display_name,
             created_at: c.created_at,
             body: c.body,
@@ -975,6 +977,75 @@ pub async fn create_comment(
     peisear_storage::issue_comments::insert(&state.db, &issue_id, &user.id, trimmed).await?;
 
     Ok(Redirect::to(&format!("/projects/{project_id}/issues/{issue_id}")).into_response())
+}
+
+/// `COM-003`: the delete interstitial's own `entity_name` -- there is
+/// no title to name, so a truncated preview of the comment's own body
+/// stands in, per [`MessageKey::ConfirmDeleteHeading`]'s own
+/// requirement 5 ("name the entity, not 'this item'").
+fn comment_preview(body: &str) -> String {
+    const MAX_CHARS: usize = 60;
+    let trimmed = body.trim();
+    let mut chars = trimmed.chars();
+    let head: String = chars.by_ref().take(MAX_CHARS).collect();
+    if chars.next().is_some() {
+        format!("{head}…")
+    } else {
+        head
+    }
+}
+
+/// `COM-003` (`RFC 034` §4.2, §5.4): the confirmation interstitial,
+/// `GET`. Same `CONF-001` shape as [`delete_confirm`] above, but the
+/// lookup itself is the authorisation: `issue_comments::find_own`
+/// scopes by comment id, issue id and author id in SQL, so a
+/// non-author (or the right author on the wrong issue) gets
+/// `NotFound` here exactly as [`delete_comment`]'s own `POST` would --
+/// this `GET` is no laxer than that `POST`. The write-access check
+/// below still applies underneath: reaching this route at all
+/// requires what `create_comment` requires.
+pub async fn delete_comment_confirm(
+    AuthUser(user): AuthUser,
+    State(state): State<AppState>,
+    Path((project_id, issue_id, comment_id)): Path<(String, String, String)>,
+) -> AppResult<impl IntoResponse> {
+    let _project = access::writable_project(&state.db, &project_id, &user.id).await?;
+    let _issue = issues::find(&state.db, &issue_id, &project_id).await?;
+    let comment =
+        peisear_storage::issue_comments::find_own(&state.db, &comment_id, &issue_id, &user.id)
+            .await?;
+    Ok(components::confirmation::render_delete_confirmation(
+        user,
+        comment_preview(&comment.body),
+        t(MessageKey::ConfirmDeleteCommentNote),
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/delete"),
+        format!("/projects/{project_id}/issues/{issue_id}"),
+        Vec::new(),
+        0,
+    ))
+}
+
+/// `COM-003` (`RFC 034` §4.2, §5.4): removal, `POST`. The author
+/// scope is in SQL (`issue_comments::delete`'s own three-key `WHERE`),
+/// not compared here -- a non-author's attempt reads as `NotFound`,
+/// the same answer a non-existent comment gets (`COM-001`'s own
+/// convention). No moderation path, no admin override (`RFC 034`
+/// §2.2): the write-access check below only confirms the actor may
+/// reach this issue at all, the same check `create_comment` applies
+/// -- it does not widen who may delete.
+pub async fn delete_comment(
+    AuthUser(user): AuthUser,
+    State(state): State<AppState>,
+    Path((project_id, issue_id, comment_id)): Path<(String, String, String)>,
+) -> AppResult<Redirect> {
+    let _project = access::writable_project(&state.db, &project_id, &user.id).await?;
+    let _issue = issues::find(&state.db, &issue_id, &project_id).await?;
+    peisear_storage::issue_comments::delete(&state.db, &comment_id, &issue_id, &user.id).await?;
+    let flash =
+        super::percent_encode_query(&Locale::English.render(MessageKey::CommentDeletedFlash));
+    Ok(Redirect::to(&format!(
+        "/projects/{project_id}/issues/{issue_id}?flash={flash}"
+    )))
 }
 
 pub async fn update(

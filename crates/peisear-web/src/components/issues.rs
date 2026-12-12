@@ -2131,6 +2131,11 @@ pub fn IssueDetailPage(
     // the same split `sub_issues_card`'s own "+ Add sub-issue" link
     // uses.
     let comments_action = format!("/projects/{}/issues/{}/comments", project.id, issue.id);
+    // `COM-003` `§4`: the removal control renders only on the actor's
+    // own comments. Compared here, from data the page already has --
+    // `user` is this request's own actor -- rather than a storage
+    // call inside the component.
+    let current_user_id = user.id.clone();
     let comment_list = if comments.is_empty() {
         view! {
             <p class="text-sm italic text-base-content/70">
@@ -2156,6 +2161,24 @@ pub fn IssueDetailPage(
                         author: c.author_display_name.clone(),
                         instant: instant.clone(),
                     });
+                    let delete_control = (c.author_id == current_user_id).then(|| {
+                        let href = format!(
+                            "/projects/{}/issues/{}/comments/{}/delete",
+                            project.id, issue.id, c.id
+                        );
+                        let delete_aria = t(MessageKey::DeleteCommentAriaLabel {
+                            author: c.author_display_name.clone(),
+                            instant: instant.clone(),
+                        });
+                        view! {
+                            <div class="mt-1">
+                                <a href=href aria-label=delete_aria
+                                   class=grow_text("text-xs link link-hover")>
+                                    {t(MessageKey::DeleteButton)}
+                                </a>
+                            </div>
+                        }
+                    });
                     view! {
                         <li class="py-2" aria-label=aria>
                             // `LAYOUT-004` shape A: this row is a flex
@@ -2171,6 +2194,7 @@ pub fn IssueDetailPage(
                                 <span class="shrink-0">{instant}</span>
                             </div>
                             <p class="text-sm break-words">{c.body}</p>
+                            {delete_control}
                         </li>
                     }
                 }).collect_view()}
@@ -2915,7 +2939,15 @@ pub(crate) struct IssueDetailView {
 /// One rendered comment. `author_display_name` and `body` are both
 /// user data; `created_at` is formatted at render time, the same
 /// convention `IssueView`'s own `created`/`updated` locals use.
+/// `id` and `author_id` (`COM-003`) are plain structural data, not
+/// shown directly -- `id` builds the per-comment delete route, and
+/// `author_id` is what the renderer compares against the current
+/// user's own id to decide whether that control renders at all
+/// (`§4`: thread the comparison from data the page already has, no
+/// storage call inside the component).
 pub struct CommentView {
+    pub id: String,
+    pub author_id: String,
     pub author_display_name: String,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub body: String,

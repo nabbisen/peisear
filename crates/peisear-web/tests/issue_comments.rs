@@ -7,23 +7,26 @@
 mod common;
 
 use axum::http::StatusCode;
-use common::auth::{TestUser, register_and_login};
+use common::auth::{TestUser, login, register_and_login};
 use common::fixture::{create_issue, create_personal_project, create_team_project};
 use common::server::TestApp;
 use peisear_core::teams::TeamRole;
-use peisear_storage::{issues, teams};
+use peisear_storage::{issue_comments, issues, teams};
 
 /// A team, its admin, one team-owned project, and one plain open
 /// issue in it, authored by the admin. The session is left logged
 /// in as the admin. Mirrors `write_permission.rs`'s own helper of
-/// the same shape.
-async fn team_project_with_issue(app: &TestApp) -> (String, String, String, String) {
+/// the same shape, with one addition of this file's own: the admin's
+/// own [`TestUser`] (credentials, not just an id), so a `COM-003`
+/// test can log back into that session after switching away from it
+/// (`common::auth::login`, not a second `register`).
+async fn team_project_with_issue(app: &TestApp) -> (TestUser, String, String, String, String) {
     let admin = TestUser::new("owner");
     let admin_id = register_and_login(app, &admin).await;
     let team_id = crate::common::fixture::create_team_with_admin(&app.db, &admin_id, "Team").await;
     let project_id = create_team_project(&app.db, &admin_id, &team_id, "Proj").await;
     let issue_id = create_issue(&app.db, &project_id, &admin_id, "Issue").await;
-    (admin_id, team_id, project_id, issue_id)
+    (admin, admin_id, team_id, project_id, issue_id)
 }
 
 async fn add_viewer(app: &TestApp, team_id: &str) -> String {
@@ -50,6 +53,20 @@ async fn personal_owner_with_issue(app: &TestApp) -> (String, String, String) {
     let project_id = create_personal_project(&app.db, &owner_id, "Personal").await;
     let issue_id = create_issue(&app.db, &project_id, &owner_id, "Personal Issue").await;
     (owner_id, project_id, issue_id)
+}
+
+/// `COM-003`: the id of the one comment on `issue_id` whose body is
+/// exactly `body` — read through the real storage call rather than
+/// scraped from HTML, the same shortcut test 5 above already takes
+/// for `issues::find`.
+async fn comment_id_by_body(app: &TestApp, issue_id: &str, body: &str) -> String {
+    issue_comments::list_for_issue(&app.db, issue_id)
+        .await
+        .expect("list comments")
+        .into_iter()
+        .find(|c| c.body == body)
+        .unwrap_or_else(|| panic!("no comment with body {body:?}"))
+        .id
 }
 
 // ── 1. Rendering, oldest first ─────────────────────────────────────
@@ -153,7 +170,7 @@ async fn an_empty_or_whitespace_only_body_is_refused_and_the_input_is_preserved(
 #[tokio::test]
 async fn a_user_who_cannot_reach_the_issue_gets_the_same_404_for_its_comments() {
     let app = TestApp::spawn().await;
-    let (_admin_id, _team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let (_admin, _admin_id, _team_id, project_id, issue_id) = team_project_with_issue(&app).await;
 
     let stranger = TestUser::new("stranger");
     register_and_login(&app, &stranger).await;
@@ -172,7 +189,7 @@ async fn a_user_who_cannot_reach_the_issue_gets_the_same_404_for_its_comments() 
 #[tokio::test]
 async fn viewer_cannot_comment_member_and_personal_owner_can() {
     let app = TestApp::spawn().await;
-    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let (_admin, _admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
 
     add_viewer(&app, &team_id).await;
     let resp = app
@@ -244,5 +261,209 @@ async fn posting_a_comment_leaves_the_issues_updated_at_unchanged() {
     assert_eq!(
         before, after,
         "posting a comment must not advance the issue's updated_at"
+    );
+}
+
+// ── `COM-003`: removal, by its author ──────────────────────────────
+
+#[tokio::test]
+async fn an_author_removes_their_own_comment() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "To be removed")])
+        .await;
+    let comment_id = comment_id_by_body(&app, &issue_id, "To be removed").await;
+    let delete_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/delete");
+
+    let resp = app.server.get(&delete_action).await;
+    assert_eq!(resp.status_code(), StatusCode::OK);
+    assert!(
+        resp.text().contains("To be removed"),
+        "the confirmation interstitial must name the comment it is about to remove"
+    );
+
+    let resp = app.server.post(&delete_action).await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+
+    let body = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .await
+        .text();
+    assert!(
+        !body.contains("To be removed"),
+        "a removed comment must no longer render: {body}"
+    );
+}
+
+#[tokio::test]
+async fn a_non_author_gets_404_on_both_methods_and_the_comment_survives() {
+    let app = TestApp::spawn().await;
+    let (_admin, _admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+    // The admin, logged in by `team_project_with_issue`, is the
+    // comment's own author.
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Admin's own comment")])
+        .await;
+    let comment_id = comment_id_by_body(&app, &issue_id, "Admin's own comment").await;
+    let delete_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/delete");
+
+    // A member has write access to the issue (so the route is
+    // reachable at all) but did not author this comment.
+    add_member(&app, &team_id).await;
+    let resp = app.server.get(&delete_action).await;
+    assert_eq!(resp.status_code(), StatusCode::NOT_FOUND, "member GET");
+    let resp = app.server.post(&delete_action).await;
+    assert_eq!(resp.status_code(), StatusCode::NOT_FOUND, "member POST");
+
+    let comments = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list");
+    assert_eq!(
+        comments.len(),
+        1,
+        "a non-author's attempt on either method must not remove the row"
+    );
+}
+
+#[tokio::test]
+async fn a_team_admin_who_is_not_the_author_is_refused_the_same_way() {
+    let app = TestApp::spawn().await;
+    let (admin, _admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+    add_member(&app, &team_id).await;
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Member's own comment")])
+        .await;
+    let comment_id = comment_id_by_body(&app, &issue_id, "Member's own comment").await;
+    let delete_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/delete");
+
+    // Switch back to the admin -- a team role, not the comment's
+    // author. `RFC 034` §2.2: no moderation path, no admin override.
+    login(&app, &admin).await;
+    let resp = app.server.get(&delete_action).await;
+    assert_eq!(resp.status_code(), StatusCode::NOT_FOUND, "admin GET");
+    let resp = app.server.post(&delete_action).await;
+    assert_eq!(resp.status_code(), StatusCode::NOT_FOUND, "admin POST");
+
+    let comments = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list");
+    assert_eq!(
+        comments.len(),
+        1,
+        "a team admin's attempt, not being the author, must not remove the row"
+    );
+}
+
+#[tokio::test]
+async fn the_removal_control_is_present_only_on_the_actors_own_comment() {
+    let app = TestApp::spawn().await;
+    let (_admin, _admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Admin's comment")])
+        .await;
+    let admin_comment_id = comment_id_by_body(&app, &issue_id, "Admin's comment").await;
+
+    add_member(&app, &team_id).await;
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Member's comment")])
+        .await;
+    let member_comment_id = comment_id_by_body(&app, &issue_id, "Member's comment").await;
+
+    // Still logged in as the member: the member's own control is
+    // present, the admin's is not. Asserted on the action path
+    // (structure), never on the translated "Delete" label.
+    let body = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .await
+        .text();
+    let own_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{member_comment_id}/delete");
+    let others_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{admin_comment_id}/delete");
+    assert!(
+        body.contains(&own_action),
+        "the actor's own comment must carry a removal control: {body}"
+    );
+    assert!(
+        !body.contains(&others_action),
+        "another author's comment must carry no removal control: {body}"
+    );
+}
+
+#[tokio::test]
+async fn the_interstitial_get_writes_nothing() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments"
+        ))
+        .form(&[("body", "Still here")])
+        .await;
+    let comment_id = comment_id_by_body(&app, &issue_id, "Still here").await;
+    let delete_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/delete");
+
+    app.server.get(&delete_action).await;
+    app.server.get(&delete_action).await;
+
+    let comments = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list");
+    assert_eq!(
+        comments.len(),
+        1,
+        "a second GET on the interstitial must not have removed the comment"
+    );
+}
+
+#[tokio::test]
+async fn the_comment_form_is_hidden_in_edit_mode_and_the_list_is_not() {
+    // `COM-002` round 2 item carried into `COM-003` §5 item 5b: the
+    // architect planted `&& !editing` away and every existing suite
+    // stayed green, so this behavior shipped with no test. One GET,
+    // two needles.
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments"
+        ))
+        .form(&[("body", "Visible while editing")])
+        .await;
+    // Quoted, with the closing `"` -- the comment list's own per-
+    // comment delete links share this same path as a *prefix*
+    // (`.../comments/{id}/delete`), so the bare path alone would
+    // find one of those instead of the create-comment form's action.
+    let comments_form_action =
+        format!("action=\"/projects/{project_id}/issues/{issue_id}/comments\"");
+
+    let body = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}/edit"))
+        .await
+        .text();
+    assert!(
+        !body.contains(&comments_form_action),
+        "the comment form's own action must not render in edit mode: {body}"
+    );
+    assert!(
+        body.contains("Visible while editing"),
+        "the comment list must still render in edit mode: {body}"
     );
 }

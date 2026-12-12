@@ -66,7 +66,7 @@ async fn author_scoped_delete_removes_its_own_row_and_conceals_a_non_authors_att
     // A non-author's attempt affects zero rows and must read as
     // `NotFound`, not a refusal that confirms the comment exists --
     // `RFC 034` §5.3's own `delete_guarded`-modeled concealment.
-    let outcome = delete(&pool, &id, "someone_else").await;
+    let outcome = delete(&pool, &id, "i", "someone_else").await;
     assert!(
         matches!(outcome, Err(StorageError::NotFound)),
         "a non-author's delete must read as NotFound, got {outcome:?}"
@@ -78,11 +78,71 @@ async fn author_scoped_delete_removes_its_own_row_and_conceals_a_non_authors_att
         "the non-author's attempt must not have deleted the row"
     );
 
-    delete(&pool, &id, "u").await.expect("author's own delete");
+    delete(&pool, &id, "i", "u")
+        .await
+        .expect("author's own delete");
     let comments = list_for_issue(&pool, "i").await.expect("list after delete");
     assert!(
         comments.is_empty(),
         "the author's own delete must remove the row, got {comments:?}"
+    );
+
+    pool.close().await;
+    cleanup(&db);
+}
+
+#[tokio::test]
+async fn find_own_is_scoped_to_both_the_author_and_the_issue() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_user(&pool, "someone_else").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    seed_issue(&pool, "other_issue", "p", "u").await;
+    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+
+    let found = find_own(&pool, &id, "i", "u").await.expect("author's own");
+    assert_eq!(found.id, id);
+    assert_eq!(found.body, "hello");
+
+    let by_non_author = find_own(&pool, &id, "i", "someone_else").await;
+    assert!(
+        matches!(by_non_author, Err(StorageError::NotFound)),
+        "a non-author must get NotFound, got {by_non_author:?}"
+    );
+
+    // `COM-003`: a comment id is globally unique, but the URL still
+    // names an issue -- a request naming the right comment and the
+    // right author, but the *wrong* issue, must not find it either.
+    let wrong_issue = find_own(&pool, &id, "other_issue", "u").await;
+    assert!(
+        matches!(wrong_issue, Err(StorageError::NotFound)),
+        "the right author on the wrong issue must get NotFound, got {wrong_issue:?}"
+    );
+
+    pool.close().await;
+    cleanup(&db);
+}
+
+#[tokio::test]
+async fn delete_also_refuses_the_right_author_on_the_wrong_issue() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    seed_issue(&pool, "other_issue", "p", "u").await;
+    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+
+    let outcome = delete(&pool, &id, "other_issue", "u").await;
+    assert!(
+        matches!(outcome, Err(StorageError::NotFound)),
+        "the right author on the wrong issue must get NotFound, got {outcome:?}"
+    );
+    let comments = list_for_issue(&pool, "i").await.expect("list");
+    assert_eq!(
+        comments.len(),
+        1,
+        "a delete naming the wrong issue must not have deleted the row"
     );
 
     pool.close().await;

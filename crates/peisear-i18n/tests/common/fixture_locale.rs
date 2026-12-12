@@ -1067,6 +1067,11 @@ pub fn render(key: MessageKey) -> String {
         MessageKey::PostCommentButton => "[fx-post-comment]".to_string(),
         MessageKey::CommentBodyRequiredMessage => "[fx-comment-required]".to_string(),
         MessageKey::CommentBodyTooLongMessage => "[fx-comment-too-long]".to_string(),
+        MessageKey::ConfirmDeleteCommentNote => "[fx-confirm-delete-comment]".to_string(),
+        MessageKey::DeleteCommentAriaLabel { author, instant } => {
+            format!("[fx-delete-comment-aria] {author} {instant}")
+        }
+        MessageKey::CommentDeletedFlash => "[fx-comment-deleted]".to_string(),
     }
 }
 

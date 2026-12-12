@@ -118,7 +118,11 @@ mod tests {
             // `CommentBodyTooLongMessage`), each added once to
             // `MessageKey::all()`. Measured by this same runner's
             // own failure message, not counted by hand.
-            771,
+            // `COM-003` (`079`): 771 -> 774, three new keys
+            // (`ConfirmDeleteCommentNote`, `DeleteCommentAriaLabel`,
+            // `CommentDeletedFlash`), each added once to
+            // `MessageKey::all()`. Measured the same way.
+            774,
             "MessageKey::all()'s own population moved -- re-measure before trusting this guard \
              examined anything"
         );

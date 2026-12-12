@@ -2619,6 +2619,24 @@ pub enum MessageKey {
     /// the refusal must preserve what the user typed, handled by the
     /// handler re-rendering the page rather than by this message).
     CommentBodyTooLongMessage,
+    /// `COM-003` (`RFC 034` §4.2): the comment delete interstitial's
+    /// consequence line. Not
+    /// [`MessageKey::ConfirmDeleteCannotBeUndoneNote`] alone --
+    /// `§2`'s own instruction is to say what is lost, and what is
+    /// lost here is the row itself: no tombstone, no "deleted by"
+    /// marker (`COM-001`'s own doc comment on `issue_comments.rs`).
+    ConfirmDeleteCommentNote,
+    /// The comment delete interstitial's own per-comment accessible
+    /// name, parallel to [`MessageKey::CommentAriaLabel`]: several
+    /// `btn-ghost` links on one page all read "Delete" to a sighted
+    /// user by their position, which a screen reader does not have.
+    DeleteCommentAriaLabel {
+        author: String,
+        instant: String,
+    },
+    /// `COM-003`'s success flash, same shape as
+    /// [`MessageKey::IssueDeletedFlash`].
+    CommentDeletedFlash,
 }
 
 impl MessageKey {
@@ -3627,6 +3645,12 @@ impl MessageKey {
             MessageKey::PostCommentButton,
             MessageKey::CommentBodyRequiredMessage,
             MessageKey::CommentBodyTooLongMessage,
+            MessageKey::ConfirmDeleteCommentNote,
+            MessageKey::DeleteCommentAriaLabel {
+                author: "Jordan Lee".to_string(),
+                instant: "2026-12-11 10:23".to_string(),
+            },
+            MessageKey::CommentDeletedFlash,
         ];
         keys.extend(
             CalendarViewLabel::all()

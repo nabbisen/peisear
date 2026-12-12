@@ -1557,6 +1557,13 @@ pub(crate) fn render(key: MessageKey) -> String {
         MessageKey::CommentBodyTooLongMessage => {
             "Comment too long (max 10,000 chars).".to_string()
         }
+        MessageKey::ConfirmDeleteCommentNote => {
+            "This cannot be undone, and no record of it is kept.".to_string()
+        }
+        MessageKey::DeleteCommentAriaLabel { author, instant } => {
+            format!("Delete comment by {author} at {instant}")
+        }
+        MessageKey::CommentDeletedFlash => "Comment deleted".to_string(),
         MessageKey::ConfirmDeleteSprintPlannedNote => {
             "Issues currently linked to it will be unlinked.".to_string()
         }

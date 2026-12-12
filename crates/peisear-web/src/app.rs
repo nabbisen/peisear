@@ -262,6 +262,14 @@ pub fn build_router(state: AppState) -> Router {
             "/projects/{id}/issues/{issue_id}/comments",
             post(issues::create_comment),
         )
+        // `COM-003` (`RFC 034` §5.4): removal, by the comment's own
+        // author. Same `CONF-001` shape as `/delete` above -- `GET`
+        // renders the confirmation interstitial, `POST` performs the
+        // delete.
+        .route(
+            "/projects/{id}/issues/{issue_id}/comments/{comment_id}/delete",
+            get(issues::delete_comment_confirm).post(issues::delete_comment),
+        )
         // Static assets, embedded into the binary at compile time
         // (`FIV-005`, `§10.41`) rather than resolved against the
         // working directory at request time -- `cargo install
