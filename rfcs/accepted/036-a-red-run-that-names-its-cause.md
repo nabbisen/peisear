@@ -1,15 +1,19 @@
 # RFC 036: A red run that names its cause
 
-**Status**: **Proposed** 2026-12-12 by the architect. Not accepted.
-*Accepting it authorizes the two decisions in the Summary, the fixture's own
+**Status**: **Accepted** 2026-12-12 by the owner — "Accepted." — on the
+document as proposed the same day, unamended. *Proposed 2026-12-12 by the
+architect.*
+*Its acceptance authorizes the two decisions in the Summary, the fixture's own
 pool and failure contract in `§3`, the reproduction-before-repair rule in
 `§4`, the refusals in `§7` — and it authorizes `§6`'s disposal of
 `NFR-REL-004`, which is that the requirement moves only on evidence and
 otherwise stays `Partial` with its reason restated.*
-*This is **release-cycle entry criterion 1 for `0.80.0`**, whose first leg the
-owner authorized 2026-12-12. **Accepting this is not authorizing the rest of
-that row, and neither is the cut** (exit criterion 7).*
-*No handoff exists, and none should until this is accepted.*
+*This is **release-cycle entry criterion 1 for `0.80.0`**, now **met**, whose
+first leg the owner authorized 2026-12-12. **Accepting this did not authorize
+the rest of that row, and it is not the cut** (exit criterion 7).*
+*The implementer may start when criterion 3 is met — handoffs under
+`rfcs/handoffs/080-…/`, whose `README.md` must name this document's path as a
+markdown link for `DOCS-011`'s `entry_criterion_scan` to pass.*
 
 **Citation rule**: a bare `§x` is **this document's** section. A reference to
 the requirements baseline is written `requirements.md §x` in full.

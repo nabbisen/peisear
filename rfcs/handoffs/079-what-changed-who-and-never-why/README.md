@@ -20,7 +20,10 @@ function that did not exist.
 
 ## Series state
 
-**Series `079` is complete. Six units delivered, six accepted** —
+**Series `079` is complete, `0.79.0` is released, and the next work is in
+[`rfcs/handoffs/080-a-red-run-that-names-its-cause/`](../080-a-red-run-that-names-its-cause/README.md) — go there and take `FIX-001`.**
+
+**Six units delivered, six accepted** —
 `COM-004` on 2026-12-12 in one round, closing the series. **Do not start
 another unit from this file.** What remains before `0.79.0` can be cut is
 the architect's own: `requirements.md §10`'s register entry, the

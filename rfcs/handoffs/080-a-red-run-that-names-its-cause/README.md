@@ -1,0 +1,75 @@
+# Series 080 — A red run that names its cause
+
+**Governing RFC**, accepted by the owner 2026-12-12 on the document as
+proposed, unamended:
+
+- [`rfcs/accepted/036-a-red-run-that-names-its-cause.md`](../../accepted/036-a-red-run-that-names-its-cause.md)
+  — `§3` is the fixture's contract, `§4` the rule every unit here works under,
+  `§6` the only thing that may move `NFR-REL-004`, and `§7` what this series
+  must not do.
+
+**Release**: `0.80.0`. Its row in `ROADMAP.md`'s *What ships next* was
+proposed 2026-12-12 and **its first leg authorized the same day** — the
+fixture-pool timeout and the `smoke.rs` flake. **Nothing else in that row is
+authorized, and none of this is the cut**, which is exit criterion 7 and the
+owner's alone.
+
+**Take `FIX-001` first. It is the only unit that may start today**; the other
+three say in their own files what they wait for.
+
+| Unit | What it does | Depends on | State |
+|---|---|---|---|
+| [`FIX-001`](FIX-001-a-fixture-that-owns-its-pool.md) | The test fixture configures its own pool and panics with a message that names what it could not do | — | **Open** |
+| [`FIX-002`](FIX-002-summon-the-pool-timeout.md) | Reproduce the pool-acquire timeout, or report honestly that it could not be summoned | `FIX-001` | Waiting |
+| [`FIX-003`](FIX-003-summon-the-smoke-flake.md) | Reproduce `smoke.rs`'s flake, or report honestly that it could not be summoned | — | Waiting on review capacity, not on `FIX-001` |
+| [`PIN-001`](PIN-001-what-the-pin-is-buying.md) | Measure what `--test-threads=1` actually buys, so `NFR-REL-004` moves on evidence or does not move | `FIX-003` | Waiting |
+
+## The rule this series is built on, stated once
+
+**A reproduction precedes a repair** (`RFC 036 §4`). A unit that cannot make
+a failure happen on demand **reports that it could not**, with what it tried
+and what it measured, and changes nothing to make the symptom go away. That
+report is a complete unit and will be accepted as one. **What will not be
+accepted is a number changed and a green CI run offered as proof**, because a
+flake is green most of the time by definition.
+
+**And nothing is deleted, `#[ignore]`d, retried or quarantined to make a
+suite green.** If a test must be serialised against its siblings, that is a
+property of the test and belongs in the test.
+
+## What this series must not do
+
+From `RFC 036 §7`, so no unit has to go and look:
+
+- **No change to shipped behaviour.** Not one production pool value, not one
+  route, not one screen. Find a production defect while measuring and you
+  report it; you do not fix it here.
+- **No new CI job and no new workflow.** The subject is the runs that exist.
+- **No test-speed work.** Whether the suite is fast is a different question
+  from whether its result can be trusted.
+- **No new requirement and no new register entry.**
+- **Do not assume the two flakes share a cause.** The RFC's `§1`(b) is the
+  evidence they may not: the job that produced the pool timeout runs
+  single-threaded.
+
+## Working rules
+
+1–16 carry over from series `079`'s README unchanged. Read them there; they
+are not restated here, and the ones this series will lean on hardest are
+**10** (*a harness that printed nothing is not a negative result*), **14** (*a
+status line goes stale the moment the thing it describes moves*) and **15**
+(*measure the claim you like as hard as the one you doubt*). A seventeenth
+belongs to this series:
+
+17. **A failure you cannot summon is not a failure you have understood.**
+    Five green runs are not evidence of absence — they are evidence about
+    five runs. Say which you have.
+
+## Reporting
+
+Per unit, one package directory under `.git-exclude/review-request/` with a
+`README.md` as its entry point, as in series `079`. Name the real exit codes,
+count with the runner rather than a grep, and append the commit and the
+**job-level** CI result before relaying. **If your unit's finding is that
+nothing reproduced, that is the report** — write it with the same care as a
+fix, because the architect will act on it either way.
