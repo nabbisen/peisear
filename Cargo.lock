@@ -2224,6 +2224,7 @@ dependencies = [
  "peisear-i18n",
  "peisear-notify",
  "peisear-storage",
+ "rustix",
  "serde",
  "serde_json",
  "serde_urlencoded",

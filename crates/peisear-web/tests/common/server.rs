@@ -29,6 +29,10 @@ use axum_test::TestServer;
 use peisear_storage::{Pool, pool};
 use peisear_web::{AppState, build_router};
 #[cfg(feature = "sqlite")]
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
+#[cfg(feature = "sqlite")]
+use std::{path::Path, str::FromStr};
+#[cfg(feature = "sqlite")]
 use tempfile::TempDir;
 
 /// The fixed JWT secret every `TestApp` uses. Exported so
@@ -91,9 +95,7 @@ impl TestApp {
             .expect("create test temp dir");
         let url = format!("sqlite://{}/test.db", temp_dir.path().display());
 
-        let db = pool::connect(&url)
-            .await
-            .unwrap_or_else(|e| panic!("connect test pool at {}: {e}", temp_dir.path().display()));
+        let db = connect_test_pool(&url, temp_dir.path()).await;
         pool::migrate(&db)
             .await
             .unwrap_or_else(|e| panic!("apply migrations at {}: {e}", temp_dir.path().display()));
@@ -196,6 +198,99 @@ impl TestApp {
             _test_database: test_database,
         }
     }
+}
+
+/// `FIX-001` (`RFC 036 §3`): the fixture's own pool, not
+/// `peisear_storage::pool::connect`'s. That function's SQLite branch sets
+/// `max_connections(8)` and `acquire_timeout(5s)` — numbers `RFC 036
+/// §1`(c) measured as chosen for an operator's 5–30-user single-node
+/// deployment, not for a test process sharing a machine with whatever
+/// else `cargo test --workspace` is running at the same time.
+/// `SqlitePoolOptions`'s own defaults (10 connections, 30s acquire
+/// timeout) are left in place here instead, for the reason `pool.rs`'s
+/// own PostgreSQL branch already gives for leaving *its* defaults alone:
+/// "an unchanged default with a reason beats a tuned number without
+/// one," and nothing has measured a reason to pick a different number
+/// for this fixture. The acquire timeout is still written down below
+/// rather than left implicit, so the panic message in
+/// [`describe_pool_failure`] can name the number actually configured
+/// instead of a reader having to go look it up in sqlx's own source.
+///
+/// The pragma-level settings (WAL, foreign keys, `busy_timeout`,
+/// `synchronous`) are unchanged from `pool::connect`'s own SQLite body —
+/// those are correctness properties this fixture needs for the same
+/// reason production does (this file's own module doc comment explains
+/// why WAL mode in particular is load-bearing here), not an
+/// operator-sized resource limit, so there is nothing to own separately
+/// about them.
+///
+/// **This function does not change what `main.rs:247` connects with.**
+/// `pool::connect` itself is untouched; this fixture simply stops calling
+/// it.
+#[cfg(feature = "sqlite")]
+async fn connect_test_pool(url: &str, db_dir: &Path) -> Pool {
+    let opts = SqliteConnectOptions::from_str(url)
+        .unwrap_or_else(|e| panic!("parse test pool URL {url}: {e}"))
+        .create_if_missing(true)
+        .journal_mode(SqliteJournalMode::Wal)
+        .synchronous(SqliteSynchronous::Full)
+        .foreign_keys(true)
+        .busy_timeout(Duration::from_secs(5));
+
+    // sqlx's own `PoolOptions` default — named here, not inherited
+    // silently, so the panic below can cite the number actually in
+    // force.
+    let acquire_timeout = Duration::from_secs(30);
+
+    SqlitePoolOptions::new()
+        .acquire_timeout(acquire_timeout)
+        .connect_with(opts)
+        .await
+        .unwrap_or_else(|e| panic!("{}", describe_pool_failure(db_dir, acquire_timeout, &e)))
+}
+
+/// `RFC 036 §3`: a reader of a red job must be able to tell apart, from
+/// this message alone, a filesystem that is full or nearly so, a connect
+/// that exceeded the acquire timeout while space was ample, and anything
+/// else sqlx hands back. **Does not classify the error** — the handoff's
+/// own instruction is that doing so is a guess that can go stale; `error`
+/// is carried through verbatim and the facts (path, configured timeout,
+/// free space) are added around it, leaving the telling-apart to the
+/// reader.
+#[cfg(feature = "sqlite")]
+fn describe_pool_failure(
+    db_dir: &Path,
+    configured_timeout: Duration,
+    error: &sqlx::Error,
+) -> String {
+    format!(
+        "connect test pool at {}: {error} (configured acquire_timeout={configured_timeout:?}, \
+         free space on that filesystem: {})",
+        db_dir.display(),
+        free_space_at(db_dir),
+    )
+}
+
+/// Free space on the filesystem holding `path`, as a human-readable byte
+/// count. Unix only (every CI job this project runs is Linux, per
+/// `test.yml`'s `runs-on: ubuntu-latest`), the same `cfg(unix)` gate
+/// `peisear`'s own Cargo.toml already uses for `rustix` — a build on a
+/// platform `statvfs` cannot answer for still gets a message, just not
+/// this fact.
+#[cfg(all(feature = "sqlite", unix))]
+fn free_space_at(path: &Path) -> String {
+    match rustix::fs::statvfs(path) {
+        Ok(stat) => {
+            let bytes = u128::from(stat.f_bavail) * u128::from(stat.f_frsize);
+            format!("{bytes} bytes")
+        }
+        Err(e) => format!("unknown (statvfs failed: {e})"),
+    }
+}
+
+#[cfg(all(feature = "sqlite", not(unix)))]
+fn free_space_at(_path: &Path) -> String {
+    "unknown (non-unix)".to_string()
 }
 
 /// Convenience for one-off tests.

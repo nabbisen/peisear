@@ -72,3 +72,13 @@ tracing-subscriber          = { workspace = true }
 # independently-defined struct with this crate is the only way to
 # produce that exact historical shape.
 jsonwebtoken                = { workspace = true }
+
+# `FIX-001`: the SQLite test fixture's own failure message names the
+# free space on the filesystem its database lives on (`RFC 036 §3`).
+# Unix-only, the same gate `peisear`'s own Cargo.toml already uses for
+# this crate -- every CI job this project runs is Linux
+# (`test.yml`'s `runs-on: ubuntu-latest`), and a build on a platform
+# `statvfs` cannot answer for still compiles, just without that one
+# fact in the message.
+[target.'cfg(unix)'.dev-dependencies]
+rustix                       = { workspace = true, features = ["fs"] }
