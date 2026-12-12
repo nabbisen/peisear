@@ -20,14 +20,16 @@ function that did not exist.
 
 ## Series state
 
-**Five units delivered, four accepted. `COM-003` needs a round 2 — one item,
-stated in full below: a demoted author is still shown a removal control the
-route answers `403`, which is the property that unit's own handoff cites as
-its reason for existing. The fix is one condition and one test. `COM-004` is
-open now (its dependency has landed, and the one item left in `COM-003` does
-not touch what `COM-004` writes) and has gained a `§2b` the architect missed
-when scoping this series: the user guide enumerates the issue page's parts
-twice, and both lists are now incomplete.**
+**Take `COM-004` next. It is the only open unit, and it is the last one in
+this series.** Five units are delivered and all five are accepted —
+`COM-003` on 2026-12-12 in two rounds. `COM-004` has gained two things since
+it was written: a `§2b` the architect missed when scoping this series (the
+user guide enumerates the issue page's parts twice and both lists are now
+incomplete), and a correction to `FR-COM-002`'s own text at source — **the
+requirement you are about to transcribe is wrong in three ways**, two of them
+the architect's errors rather than yours. `RFC 034` `§7.1` carries the dated
+note; `COM-004` `§1` points at it. Read that note before writing the
+entry.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
@@ -310,25 +312,38 @@ the assignee" would undo one without anyone deciding to.
   **one** of those images — `issue_detail.png`, this release's own — and
   leaves the other five alone.
 
-## Round 2 — `COM-003`, one item
+## `COM-003` is accepted — round 2 closed 2026-12-12
 
-**A demoted author is offered a control the route refuses.** The removal
-control is gated on authorship only:
+The fix is `(can_write && c.author_id == current_user_id)`, the same split
+the comment form beside the list already used, and the new test asserts all
+three halves: the href is absent, **both** methods still answer `403`, and
+the row survives. More than was asked for, and `403` rather than `404` is
+right for that actor — `writable_project` refuses before the author-scoped
+lookup runs. The architect planted the fix away and **that test failed red,
+naming itself**, with the dead link visible in its panic output: it is not
+vacuous. 14 passed restored.
 
-```rust
-let delete_control = (c.author_id == current_user_id).then(|| { … });
-```
+**Your CI account was read at source, not taken.** Attempt 1 of
+`48912503405` was 55/56 on `peisear-web / sprint_plan`; the architect read
+that job's own log — three panics at `tests/common/server.rs:96`, *"pool
+timed out while waiting for an open connection"*, `30 passed; 3 failed` in
+89.76s. Your account is accurate, reproducing locally before calling it a
+flake was the right order, and re-running one job instead of re-pushing was
+the right call. **That is a second flake family, not the `smoke.rs` one** —
+it is pool acquisition at fixture setup, and it is now the architect's to
+scope, not yours.
 
-while both methods call `access::writable_project` first — which is the
-decided design, and this unit's own handoff says so (*"the write-access
-check still applies underneath… Author-only is narrower, and stays
-narrower"*). The two disagree for one reachable actor: **a team member who
-comments and is then demoted to viewer** (`teams::update_role`, an ordinary
-operation in this product).
+**What review found beyond the unit** is in the head of this file: the
+requirement `COM-004` is about to transcribe does not match what you built,
+in three ways, two of them the architect's own errors. Corrected at source.
 
-**Measured, not inferred.** The architect appended a temporary test to your
-own file — never a new file, which would turn `dec_007_fs_scan` red — and
-restored it by copy:
+### The item, for the record
+
+**A demoted author was offered a control the route refuses.** Round 1 gated
+the removal control on authorship alone while both methods call
+`access::writable_project` underneath. Measured at review with a temporary
+test appended to your own file — never a new file, which would turn
+`dec_007_fs_scan` red — and restored by copy:
 
 ```
 PROBE demoted_author_sees_delete_control=true
@@ -336,19 +351,7 @@ PROBE get_on_offered_control=403 Forbidden
 PROBE post_on_offered_control=403 Forbidden
 ```
 
-**That is a dead control**, `RFC 035` `§3`'s subject and all of `PERM-002`,
-and your own `§4` names it: *"a control that refuses is worse than no
-control."*
-
-**The fix**: `(can_write && c.author_id == current_user_id)`. The page
-already has `can_write`, and the comment form beside it is already gated on
-it. **It needs its own assertion**, or this is `COM-002`'s round 2 again:
-member comments → demote to `Viewer` → the delete href is **absent** and
-both methods still answer **403**. Both halves, as `PERM-002`'s own tests do
-it. **The server's answer is not what changes** — 403 for a demoted author
-is correct; the renderer is what disagrees with it.
-
-**Accepted, so round 2 does not revisit it**: the three-key SQL scoping and
+**Accepted in round 1 and not revisited**: the three-key SQL scoping and
 the `GET` that is no laxer than the `POST`, extending `COM-001`'s `delete`
 with its reason written down, the admin case as its own test, both plants —
 you found the predicate lives in two places and planted both, which the
@@ -421,6 +424,14 @@ failures from series `078`.**
     measurement and accepted a third — the one that flattered its own
     finding — without measuring, and was wrong. This applies to a reviewer
     and to a unit equally.
+
+16. **A control is gated by every condition its route checks, not by the
+    narrowest one.** `COM-003` round 1 gated the removal link on authorship
+    while the route checked write access *and* authorship, so a demoted
+    author got a link that answered `403`. Second instance in two series
+    (`PERM-002` was the first), so it is a rule now: when you render a
+    control, enumerate what the handler refuses on — all of it — and the
+    test names the actor the extra condition excludes.
 
 **One more, which is not a rule but a standing expectation**, set by
 `PERM-001` and not by any handoff: **if your unit's subject is a refusal or an

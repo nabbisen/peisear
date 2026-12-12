@@ -23,6 +23,17 @@ vocabulary.
 notification trigger before acceptance; do not reuse the number and do not
 fill the gap.
 
+**`FR-COM-002`'s text is corrected at source — transcribe the correction, not
+the proposal.** `RFC 034` `§7.1` now carries a dated note under that entry
+(added 2026-12-12 at `COM-003`'s review) listing three things wrong with the
+text as proposed: the requirement is one condition short (removal needs
+authorship **and** current write access — `COM-003` round 2's own subject),
+the refusal is **`404`** for a non-author and not the `403` written there, and
+**neither test name it cites exists**. Two of the three were this architect's
+own errors, not the implementation's; nothing shipped wrong, so write it as a
+correction of record and do not call it a defect. **Read that note before you
+write the entry**, and cite the test names the runner prints.
+
 **Status discipline, which is the part that goes wrong.** `§0.6`:
 `Implemented` means **shipped and covered by a test**. Write the status each
 requirement has earned at the moment you write it, not the one the release

@@ -864,6 +864,36 @@ there), and `deleting_a_comment_confirms_on_a_screen_first` asserting the
 `GET` interstitial names the comment and the `POST` performs it.
 *Status*: **Specified** (`RFC 034`). *Priority*: **P2**.
 
+**Corrected 2026-12-12, at `COM-003`'s review, before this entry is
+transcribed into `requirements.md`.** Three parts of the text above do not
+match what `COM-003` built, and two of the three are this document's own
+errors rather than the implementation's. `COM-004` writes the corrected
+text, not the text above; nothing shipped wrong, so this is a correction of
+record, not a defect.
+
+1. **"by its author and by no other user" is one condition short.**
+   Removal requires authorship **and** write access to the project at the
+   time of the request: `access::writable_project` runs before the
+   author-scoped lookup, so an author demoted to viewer keeps no removal
+   path. That follows from `§2.2`'s delegation, which this entry left
+   implicit; `COM-003`'s round 2 made it observable, and the renderer now
+   hides the control for exactly that actor. The shipped requirement must
+   state both conditions.
+2. **The refusal is `404`, not the `403` written above** — for a
+   non-author, team administrator included. `§5.3`'s own convention is
+   that the author scope lives in SQL, so a non-author's request finds no
+   row and reads as `NotFound`; a `403` would confirm the comment exists
+   to someone not entitled to know it. The implementation is right and
+   this acceptance line was wrong. (`403` *is* the answer a demoted
+   author gets, from the write-access check above it — a different actor
+   and a different reason.)
+3. **Neither test name above exists.** The shipped suite names them
+   `a_team_admin_who_is_not_the_author_is_refused_the_same_way`,
+   `an_author_removes_their_own_comment`,
+   `the_interstitial_get_writes_nothing`, and
+   `a_demoted_author_sees_no_control_and_the_route_still_refuses`. Cite
+   the names the runner prints.
+
 **`FR-COM-003` — withdrawn before acceptance, and no identifier is spent**
 A third requirement was proposed here — *unread conversation is notified once,
 not per comment* — and is **withdrawn 2026-12-10** with the trigger it
