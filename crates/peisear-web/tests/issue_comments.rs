@@ -406,6 +406,59 @@ async fn the_removal_control_is_present_only_on_the_actors_own_comment() {
 }
 
 #[tokio::test]
+async fn a_demoted_author_sees_no_control_and_the_route_still_refuses() {
+    // `COM-003` round 2: the removal control was gated on authorship
+    // alone, which disagreed with the route for a team member who
+    // comments and is then demoted to `Viewer` -- `access::
+    // writable_project` already refuses that actor with `403`, so the
+    // control the renderer still offered was a dead one
+    // (`PERM-002`'s own "a control that refuses is worse than no
+    // control"). Both halves, as `PERM-002`'s own tests do it: the
+    // control is absent, and the server's answer (403, not 404 --
+    // `writable_project`'s own refusal, reached before the
+    // author-scoped lookup) is unchanged.
+    let app = TestApp::spawn().await;
+    let (_admin, _admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let member_id = add_member(&app, &team_id).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Member's comment before demotion")])
+        .await;
+    let comment_id = comment_id_by_body(&app, &issue_id, "Member's comment before demotion").await;
+    let delete_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/delete");
+
+    teams::update_role(&app.db, &team_id, &member_id, TeamRole::Viewer)
+        .await
+        .expect("demote the author to viewer");
+
+    let body = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .await
+        .text();
+    assert!(
+        !body.contains(&delete_action),
+        "a demoted author must no longer be offered a removal control: {body}"
+    );
+
+    let resp = app.server.get(&delete_action).await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "demoted GET");
+    let resp = app.server.post(&delete_action).await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "demoted POST");
+
+    let comments = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list");
+    assert_eq!(
+        comments.len(),
+        1,
+        "a demoted author's attempt on either method must not remove the row"
+    );
+}
+
+#[tokio::test]
 async fn the_interstitial_get_writes_nothing() {
     let app = TestApp::spawn().await;
     let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;

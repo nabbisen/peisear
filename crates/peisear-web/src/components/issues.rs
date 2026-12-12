@@ -2131,10 +2131,16 @@ pub fn IssueDetailPage(
     // the same split `sub_issues_card`'s own "+ Add sub-issue" link
     // uses.
     let comments_action = format!("/projects/{}/issues/{}/comments", project.id, issue.id);
-    // `COM-003` `§4`: the removal control renders only on the actor's
-    // own comments. Compared here, from data the page already has --
-    // `user` is this request's own actor -- rather than a storage
-    // call inside the component.
+    // `COM-003` `§4`, round 2: the removal control renders only on
+    // the actor's own comments *and* only when they can still write
+    // this project -- `can_write` alone, gated on authorship alone,
+    // disagreed with the route for a demoted author (a team member
+    // who comments, then is demoted to `Viewer`): the control still
+    // rendered, and both methods still answered `403`, a dead control
+    // `PERM-002`'s own "a control that refuses is worse than no
+    // control" already named. Compared here, from data the page
+    // already has -- `user` is this request's own actor -- rather
+    // than a storage call inside the component.
     let current_user_id = user.id.clone();
     let comment_list = if comments.is_empty() {
         view! {
@@ -2161,7 +2167,7 @@ pub fn IssueDetailPage(
                         author: c.author_display_name.clone(),
                         instant: instant.clone(),
                     });
-                    let delete_control = (c.author_id == current_user_id).then(|| {
+                    let delete_control = (can_write && c.author_id == current_user_id).then(|| {
                         let href = format!(
                             "/projects/{}/issues/{}/comments/{}/delete",
                             project.id, issue.id, c.id
