@@ -63,7 +63,11 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today.** `RFC 034` and `RFC 035` were both proposed 2026-12-10 and both
+| ID | Title | Target |
+|---|---|---|
+| 036 | [A red run that names its cause](./proposed/036-a-red-run-that-names-its-cause.md) — **proposed 2026-12-12** by the architect, release-cycle entry criterion 1 for `0.80.0`, whose **first leg** the owner authorized the same day. **Two decisions.** A test fixture states its own resource limits and its own failure message, instead of borrowing production's pool (`max_connections(8)`, a **5-second** `acquire_timeout`) and panicking with text that cannot tell a full `/tmp` from a slow runner — a case `tests/common/server.rs`'s own comment already names and cannot distinguish. And a flake is **reproduced before it is repaired**, with nothing deleted, `#[ignore]`d, retried or quarantined to make a suite green. **It names no cause for either flake**, because neither has been measured to one, and it picks no pool number. **Its `§1`(b) corrects the `0.80.0` row that proposed it, hours after that row was written**: the job that flaked runs `--test-threads=1`, so the pool timeout fired on a single-threaded run and the pin does not prevent it — the three subjects share a release and a property, not a cause. `NFR-REL-004` moves only on evidence, and `§6` refuses a consecutive-green-runs rule on this project's own history of retiring one and then carrying the retired sentence as a present-tense claim (`requirements.md §10.43`). **Proposes no requirement and changes no shipped behaviour.** | `0.80.0` |
+
+**Previously none.** `RFC 034` and `RFC 035` were both proposed 2026-12-10 and both
 accepted the same day, and are listed above; `RFC 030` was proposed 2026-12-05
 and accepted the same day, and is listed above too.
 
