@@ -9,6 +9,151 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.79.0] — 2026-12-12
+
+**Two things ship together, and the smaller one is the one to act on first.**
+peisear could record what changed on an issue and who changed it, and had
+nowhere to record **why** — so this release adds a conversation to the issue.
+Building it meant writing down which roles may write to an issue at all, and
+that is where a hole turned up: **a team viewer could create, edit, re-status
+and delete issues in any project of a team they belong to.** The specification
+has said since the baseline that a viewer cannot mutate team content; the
+routes only ever checked whether the caller could *reach* the project. It is
+fixed, it is described under **Security** below, and **operators running
+0.78.0 or earlier with multi-member teams should upgrade.**
+
+**The conversation itself is deliberately small.** A comment is plain text,
+bounded at the same 10,000 characters the description field already carries.
+Whoever may modify an issue may comment on it; whoever may read the issue may
+read its comments; the author may remove their own, behind the same
+confirmation screen every irreversible action in this product already uses.
+There is no editing, no threading, no mentions, no kinds, no digests and no
+notification — and two of those absences were decided twice, because a
+notification trigger and a `kind` column were both written into the design and
+then **withdrawn before any code existed**, on the owner's review of them
+against this project's own philosophy.
+
+**A comment does not touch the issue it is on.** Adding one leaves
+`updated_at` byte-for-byte unchanged, so a conversation cannot make an issue
+look edited, cannot disturb an optimistic-lock token, and cannot become a
+second answer to *what happened to this issue*. That property is held by a
+test, and the test was proved non-vacuous by planting the violation into the
+insert and watching it fail.
+
+### Added
+
+- **A conversation on every issue.** The issue detail screen carries a
+  *Conversation* card: every comment in chronological order with its author
+  and time, and — for anyone who may modify the issue — a box to add one.
+  Comments are plain text, trimmed, refused when empty, and bounded at 10,000
+  characters; a refused comment re-renders the page with the draft still in
+  the box rather than discarding what was typed. Comments are **not editable**
+  (`FR-COM-001`, `RFC 034` §2.1, §4.1.)
+- **Removal, by the comment's author, behind a confirmation screen.** A
+  comment's author — and nobody else, team administrators included — may
+  remove it, and the removal is confirmed on a server-rendered screen first,
+  because it cannot be undone and nothing of the comment survives it. There is
+  no tombstone and no "deleted by" marker: the row is gone. The author scope
+  lives in the SQL `WHERE`, not in a comparison the next handler could forget
+  to copy, so a non-author's attempt finds no row and reads as `404` rather
+  than a refusal that would confirm the comment exists. (`FR-COM-002`,
+  `RFC 034` §4.2; screen `SCR-33`.)
+- **One new table, on all three backends.** `0026_issue_comments.sql` adds
+  `issue_comments` to SQLite, PostgreSQL and MariaDB — the first migration
+  since `0024` whose shape is identical on all three — with `ON DELETE
+  CASCADE` from both the issue and the author, verified against real
+  PostgreSQL and MariaDB servers in CI rather than assumed from the SQL.
+
+### Security
+
+- **A team viewer could create, edit, re-status and delete issues in any
+  project of a team they belong to.** The roles are specified to carry
+  increasing restriction on mutation, and the matrix in the specification says
+  a viewer may do none of those three; every issue write route authorized
+  through a check that asks whether the caller can **reach** the project, never
+  what they may do in it. A viewer's deletion also cascaded to sub-issues, so
+  the blast radius was a subtree rather than a row. **Personal projects were
+  never affected.** Fixed by scoping the check to write access in the same
+  place the read check already lives — one helper, one grep that shows every
+  write route — and by no longer rendering write controls to an actor the
+  server would refuse, since a control that refuses is worse than no control.
+  **20 tests now pin it**: every write route, by form and by JSON, from the
+  board, the list and the detail page, refused for a viewer and still
+  available to a member and to a personal project's owner.
+  `requirements.md §10.68` records how it was measured and what was observed;
+  `FR-TEAM-002` moves from `Implemented` to `Met since 0.79.0` with the gap
+  stated rather than quietly closed. (`RFC 035`, series `078`.)
+
+### Changed
+
+- **Write controls are no longer rendered to users who cannot use them.** On
+  the issue list, the board and the issue detail screen, a viewer now sees the
+  content and none of the controls that would have refused them. This is half
+  of the fix above rather than a separate piece of polish.
+
+### Internal
+
+- **`peisear-notify`'s `postgres` and `mariadb` features are exercised by a
+  test that runs.** Both compiled and neither was ever executed: CI ran the
+  default `sqlite` build only, and the crate is published with both features
+  selectable. The dispatch suite now runs against real PostgreSQL and MariaDB
+  servers in CI, and a missing `DATABASE_URL` is a failure rather than a
+  silently skipped test — a skip nobody sees is indistinguishable from a pass.
+- **The overflow sweep now posts a comment before it measures.** The
+  browser-rendered gate builds its own fixture, and a new card that the
+  fixture never populates is swept only in its empty state. The fixture posts
+  a comment carrying an unbroken 64-character run from a user whose display
+  name carries one too, so the card is measured adversarially in both fields
+  at every width the gate checks.
+- **The specification scan's area census gains its first new functional
+  area.** `Issue conversation` is the first segment added since that census
+  was written, which moved a boundary in the scan that had never moved before.
+
+### Documentation
+
+- `requirements.md` gains **§4.17 — Issue conversation** (`FR-COM-001`,
+  `FR-COM-002`), the five amendments `RFC 034` carried (event capture's
+  subject and one stale cross-reference, retention's limits, the *Comments*
+  row leaving the deferred table, and the structural rows), and
+  **§10.68**, the compliance-gap entry for the permission gap above.
+- `external-design.md` gains **`SCR-33`** and a *Conversation section* under
+  the issue detail screen, with both new routes in its own route table.
+- The getting-started walkthrough names the conversation among the issue
+  page's parts, in the text and in the screenshot's alt text, and
+  `issue_detail.png` is regenerated — the only screenshot this release
+  changes.
+- **§10.25's own register row is corrected.** It claimed, in the present
+  tense inside a row closed at `0.33.0`, that the overflow gate's fixture
+  *"carries an unbroken run in every user-text field"* and that its list *"is
+  eighteen pages"*. Both halves had moved, and the architect cited the row as
+  current authority before checking it. The row now anchors both claims to the
+  release that earned them and stops carrying a derived number in prose.
+
+### What this release does not do
+
+- **No notification, and no new channel.** A comment wakes nobody. Every
+  notification this product sends today repeats something the *Me* screen
+  already states, so a cooldown costs a repetition; a conversation's fact is
+  visible nowhere else, so the same cooldown would drop the only signal
+  silently. That asymmetry is recorded as a later increment's question rather
+  than answered here.
+- **The event log was not widened.** A comment is not an `issue_events` row;
+  that table's `CHECK` constraint is untouched, and no table was rebuilt.
+- **No retention policy is introduced.** `§6.4` now says plainly that
+  user-written content is not an audit-oriented log and has no retention
+  period, and names `issue_comments` as outside its subject. The open P2
+  question that section carries stays open and untouched.
+- **Comments are not searchable, not threaded, have no kinds, and cannot be
+  edited.** Each is deferred by name in `§11` rather than left unsaid.
+- **Two test flakes remain, and the release says so rather than claiming a
+  clean suite.** One is a log-capture race in the smoke suite under
+  parallelism; the other is a connection-pool acquire timeout at fixture
+  setup, which turned a CI job red once during this release on a tree that was
+  not at fault. The full suite passes, and it passed here — but a suite that
+  can need a retry is a gate nobody should cite, so both are written down in
+  `ROADMAP.md`'s *Unscheduled work* as the next release's first candidates
+  rather than left as a remark in a review.
+
 ## [0.78.0] — 2026-12-10
 
 **Contention, answered once instead of three ways.** When two people saved the

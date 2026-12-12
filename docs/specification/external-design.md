@@ -2,25 +2,21 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.78.0` (**This document is amended, and it was not the
-release that noticed.** Two series — `076`'s six units and `077`'s one;
-`RFC 031`, `RFC 032`, `RFC 033`. `ISO-003` gave contention a single answer
-across all three backends — **`503` with a `Retry-After` header**, where a
-lock, busy or `innodb_lock_wait` timeout had previously reached the caller
-as an opaque `500` — and that is **a new status code, a new response
-header and a new stable API error code** on the contract this document
-owns, not a contract being honoured. **Three amendments follow from it**:
-`§8.4` gains the `service_unavailable` error body, `§9` gains its row, and
-`§10.3` gains the message as a fixed text beside **Concurrency conflict**,
-whose shape it deliberately copies. **None of the seven units touched this
-file.** The release amended `requirements.md` alone and would have tagged
-that way; the three amendments were found by the cut's own `DEC-028`
-sweep, at pass 2, by asking which entry's *subject* the release had
-changed rather than which entry it had edited — which is the exact failure
-`§10.36` instance 7 records, caught this time by the procedure written for
-it rather than by a reader after the fact. **No screen, route, template,
-asset or copy rendered on a screen changed**, measured rather than
-assumed, which is why the documentation screenshots were not regenerated.)
+**Covers release**: `0.79.0` (**one new screen, one new section, and two new
+routes — this document is amended because the product's surface moved, not
+because a sweep caught it late.** Two series — `078`'s two units
+(`PERM-001`, `PERM-002`) and `079`'s six; `RFC 034`, `RFC 035`. **`SCR-33`**
+is the comment-removal confirmation, the fourth screen of a shape this
+document already describes (`SCR-29`–`SCR-31`) and reached for the same
+reason: the action is not reversible through the interface. **`SCR-11` gains
+a *Conversation* section**, and `§4.2`'s route table gains both comment
+routes — the `POST` that writes one and the `GET`/`POST` pair that confirms
+and performs a removal. **The permission change is visible here too**: write
+controls are no longer rendered to an actor the server would refuse, so a
+viewer's issue list, board and detail screens carry the content and none of
+the controls. **One screenshot is regenerated**, `issue_detail.png`, and the
+other five are deliberately left alone — they drift on date-anchored content
+alone, and a feature release is not the place to change six images.)
 
 **What did change is that this document is read by something.** Until
 `0.76.0` **nothing in `crates/` referenced it at all** — measured
@@ -2737,6 +2733,8 @@ entries about what is executed by nothing.
 |---|---|
 | GUI v0.1 | Original GUI external specification, based on `0.16.0` |
 | **0.78.0 (this baseline)** | **The first 5xx this product returns deliberately — and the release that caused it never opened this file.** Two series — `076`'s six units and `077`'s one; `RFC 031`, `RFC 032`, `RFC 033`. `ISO-003` gave contention one answer on all three backends, **`503` with `Retry-After: 2`**, where a lock, busy or `innodb_lock_wait` timeout had reached the caller as an opaque `500` and `SQLITE_BUSY` was classified nowhere at all. **Three amendments, all of them one decision arriving in the three places this document states a contract**: `§8.4` gains the `service_unavailable` error body — flat, not structured like `conflict`, because contention has nothing to reconcile and one thing to say; `§9` gains its row, argued against the `500` below it rather than beside the `409` above it, and no row above it moved; `§10.3` gains the message beside **Concurrency conflict**, **claiming no *MUST NOT be paraphrased* status** because no byte-identity test exists for it — the vocabulary guard covers its tone over every `MessageKey::all()` entry, and that is all, which this entry says rather than leaves to be inferred. Its wording is deliberately **not** copied into this document, which is the lesson of the two drifted normative strings §10.3 already records, applied to itself. **All three were found at the cut by the `DEC-028` sweep's pass 2, not written by any unit** — the release amended `requirements.md` alone and would have tagged that way, which is `requirements.md` `§10.36` instance 7's exact shape, caught this time by the procedure written for it instead of by a reader afterwards. **No screen, route, template, asset or copy rendered on a screen changed** — measured, not assumed, and the reason the documentation screenshots were not regenerated |
+| 0.79.0 | **One new screen, one new section, two new routes.** `SCR-33` — the comment-removal confirmation, the fourth screen of a shape this document already describes (`SCR-29`–`SCR-31`), reached for the same reason: the action is not reversible through the interface. `SCR-11` gains a *Conversation* section, and `§4.2`'s route table gains the comment `POST` and the removal `GET`/`POST` pair. **The permission change is visible here too**: write controls are no longer rendered to an actor the server would refuse, so a viewer's list, board and detail screens carry the content and none of the controls. One screenshot regenerated (`issue_detail.png`); the other five deliberately left, since they drift on date-anchored content alone |
+| 0.78.0 | **Added at `0.79.0`'s cut, because `0.78.0` did not add it.** That release amended this document three times — `§8.4`'s `service_unavailable` error body, `§9`'s row, and `§10.3`'s fixed text beside *Concurrency conflict* — and recorded those amendments in its own *Covers release* field while leaving this table unmoved. `RFC 029` `§3.2` declined a machine check for this table on the measurement that it *"would have caught nothing in 69 releases"*; that measurement now has an instance against it, which is a reason to re-decide and not a reason to pretend the row was always here |
 | 0.77.0 | **Nothing in this document is amended, and one change deserves saying so explicitly.** Series `075`, ten units. `MDB-007` changed what a losing concurrent write receives on the MariaDB backend — a conflict where it had been answered a `500` — but that is this document's contract being **honoured** rather than altered: the conflict response was already specified, and MariaDB alone failed to produce it, because error `1020` was translated nowhere. No screen, route, status code, copy string or API contract specified here changes. |
 | 0.76.0 | **Nothing in this document is amended** — no screen, route, status code, copy string or API contract changed. Recorded because the release's subject reaches this document another way: `SPEC-006` gave it its **first machine reader** (`spec_scan` rule 4, equality between *Covers release* and the workspace version), after a measurement found **0** references to this file anywhere in `crates/` against 79 for `requirements.md`, with three defects traced to that absence. *Amended* deliberately does **not** move at this cut. |
 | 0.75.0 | **`§1.1` is amended — a count, and the smallest real amendment this table records.** That section asserted that no screen, route, status code or copy string differs *“between the two backends”*; series `073` added a third (`MDB-001`, MariaDB behind `--features mariadb`), so the sentence named a population that had stopped being complete. **The assertion itself was re-checked and holds for all three** — it was the count that was wrong, not the claim. **MariaDB is deliberately *not* added to `§1.1`'s own system-context box.** PostgreSQL entered that box at `0.59.0` on a stated condition — that a reader following this project's own getting-started documentation could reach a running instance whose database it is. `RFC 028` `§6` excludes a published archive, a container tag and a getting-started path for MariaDB, so that condition is unmet by the third backend and the box still shows two. **The day a documented path reaches it, this box gains a third** — recorded as this document's own trigger. Nothing else here is amended: a build-time storage backend reaches none of the screen inventory, URL design, form contracts, JSON API contract, HTTP status semantics, message catalogue or per-screen accessibility `§0.4` puts in scope. |

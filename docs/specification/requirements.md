@@ -1,27 +1,25 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.78.0` (**contention, answered once instead of three
-ways.** Two series — `076`'s six units (`ISO-001`–`003`, `BAK-001`–`003`)
-and `077`'s one (`API-001`); `RFC 031`, `RFC 032`, `RFC 033`. **Four
-requirements are new**: `NFR-CONC-008 — Stated, equal transaction
-isolation` and `NFR-CONC-009 — Contention has one answer` (`RFC 031`),
-`NFR-SEC-008 — No credential in argv in a documented procedure` and
-`NFR-REL-013 — Every documented backup procedure is proved` (`RFC 032`).
-`NFR-REL-013` ships **`Partial`**, with the one line it does not cover
-named in its own status rather than claimed closed. **`API-001` removes a
-public function and adds no requirement**, deliberately — `RFC 033` `§3`
-records why the property is about shape of use, not text a rule can read.
-**Appendix A changes**: Concurrency `7 → 9`, Security `7 → 8`, Release
-`12 → 13`, non-functional total `73 → 77`, every row re-summed from the
-entries' own governing status rather than incremented, and re-derived a
-second time at this cut independently of those notes. **This cut's own
-`DEC-028` sweep found seven things, so `§10.34` does not close**:
-`external-design.md` owes three amendments this release never gave it,
-`§9.4`'s first verification limit is false, `NFR-MNT-004`'s figures are
-five releases stale with the direction its priority rests on reversed, and
-two operations pages describe a contention behaviour that changed under
-them.)
+**Covers release**: `0.79.0` (**the conversation, and the permission that
+should have been there to govern it.** Two series — `078`'s two units
+(`PERM-001`, `PERM-002`) and `079`'s six (`FEAT-001`, `COM-001`–`COM-004`,
+`GATE-001`); `RFC 034`, `RFC 035`. **Two requirements are new**:
+`FR-COM-001 — Issue conversation` and `FR-COM-002 — A comment is removed by
+its author, with current write access, and confirmed first`, both
+`Implemented`, in a new area segment — `§4.17`, the first functional area
+this document has gained since its baseline. **`FR-TEAM-002` moves from
+`Implemented` to `Met since 0.79.0`**, and **`§10.68` opens and closes** in
+the same release: role was enforced nowhere on the issue write paths, which
+`RFC 034`'s own delegation rule uncovered by asserting a permission table
+nobody had measured. **Five amendments** from `RFC 034` `§7.2`: `§6.2`'s
+subject and its stale cross-reference, `§6.4`'s limits, the *Comments* row
+leaving `§11`, and the structural rows (`§6.1`, `§6.5`, `§7.1`, `§9.1`,
+Appendices A and B). **Appendix A changes**: a new *Issue conversation* row
+`2 | 2`, functional total `102 → 104`, re-summed across all seventeen rows
+rather than incremented, and re-derived a second time at this cut. **`§10.25`'s
+own row is corrected** — it carried two present-tense claims inside a row
+closed at `0.33.0`, and both had moved.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**
@@ -1195,7 +1193,12 @@ add members and change roles.
 **FR-TEAM-002 — Role model**
 The system MUST support the roles admin, member, and viewer, with
 increasing restriction on mutation.
-*Source*: `GUI §6`. *Status*: Implemented. *Priority*: P1.
+*Source*: `GUI §6`. *Status*: **Met since 0.79.0** (recorded `Implemented`
+from the baseline until 0.79.0, when `PERM-001`/`PERM-002` made it true of
+the viewer role — `write_permission`'s 20 tests). Before that, *increasing
+restriction on mutation* held for admin and member but not for a viewer on
+any issue write route; `§10.68` records what was reachable and how it was
+measured. *Priority*: P1.
 
 **FR-TEAM-003 — Last-admin guard**
 The system MUST prevent a team from losing its last administrator.
@@ -11321,6 +11324,49 @@ log or a journal. A human reading the line is fine; exact matching is
 not. It is one line to change and a presentation decision for the owner,
 and it is **not** what this entry was about.
 
+### 10.68 Role was enforced nowhere on the issue write paths — **closed**, `PERM-001`/`PERM-002`, series `078`, 0.79.0; opened 2026-12-10 by the architect, found while writing `RFC 034`'s own delegation rule
+
+**`FR-TEAM-002` (P1) read `Implemented` while the restriction it states
+did not exist on any issue write route.** `§7.1`'s matrix says **No** for a
+viewer on create, update and delete, and `§2` calls the viewer one who
+*"cannot mutate team content"*. Every issue write route authorized through
+`find_accessible`, which asks whether the caller can **reach** the project —
+not what they may do inside it. No role predicate existed in any storage
+write path; the single `tm.role IN ('admin','member')` in the crate was a
+**read** (`list_assignee_candidates`). The concept was enforced elsewhere, so
+this was an omission rather than a missing design: the sprint plan already
+refused a viewer's `POST` with `403`.
+
+**Observed, not inferred.** A throwaway probe (2026-12-10, deleted
+uncommitted) acting as a team viewer on another member's issue: detail `200`,
+edit form `200`, delete interstitial `200`, the optimistic-lock stamp handed
+over in a hidden field, `POST` `303`, **the row gone**. Deletion cascades to
+sub-issues (`0015_sub_issues.sql`), so the blast radius was a subtree rather
+than a row. **A personal project was never affected** —
+`find_accessible`'s other branch requires `owner_id = caller`. The probe ran
+on SQLite; the authorization is in Rust, not in SQL, so nothing here is
+backend-specific.
+
+**How it was found, which is the part worth keeping.** `RFC 034` `§2.2`
+asserted a permission table the architect had not measured, in a document
+whose own `§1` measured twenty reads of the event log one predicate at a time.
+The sentence *"a comment inherits the issue's own answer rather than
+introducing a second rule"* was true, and it was written from the
+**specification's** answer rather than the shipped one. It survived two
+philosophy reviews; neither asked whether the product did what the table said,
+and nor did its author, until a handoff forced the rule to be written as code.
+**Read the route, not the matrix** — this register exists because specified
+status and shipped behaviour drift apart, and permissions are the one domain
+where a wrong claim is a security claim.
+
+**Closed by `PERM-001`** — a write-scoped sibling of the read helper, so the
+rule lives where the read rule already lives and cannot be forgotten by a new
+handler that copies its neighbour — **and `PERM-002`**, which stopped
+rendering write controls to an actor the server would refuse. Pinned by
+`write_permission`'s **20** tests: every write route refused for a viewer, by
+form and by JSON, from the board, the list and the detail page; the controls
+absent; a member and a personal owner still able to do each one.
+
 ### 10.20 The project-detail toolbar does not fit a phone — **closed**, `LAYOUT-002`, 0.32.0
 
 **Promoted from this document's own older compact register**
@@ -11709,6 +11755,8 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 | 0.19.1 baseline | Consolidation into English normative requirements; identifiers assigned; §10 compliance gaps recorded |
 | 0.20.0 | Compliance pass. Nine recorded statuses corrected — five of them P0 or P1 requirements annotated as satisfied while the code did the opposite. `NFR-PRIV-002` scoped (`DEC-019`); `NFR-CMP-001` extended with the toolchain/MSRV distinction (`DEC-044`/`DEC-045`); `NFR-LANG-005` rescheduled to 0.21.0 (`DEC-022`). §10 gains a state table and six new entries, five of which close in this release. Test inventory 65 → 82 active, 0 disabled. `RSK-001` closed |
 | **0.78.0 (this baseline)** | **Contention, answered once instead of three ways.** Two series — `076`, **six units** (`ISO-001`–`ISO-003`, `BAK-001`–`BAK-003`) and `077`, **one** (`API-001`); `RFC 031`, `RFC 032`, `RFC 033`. **Four requirements are new**: `NFR-CONC-008` (one stated isolation level, `READ COMMITTED`, set explicitly on both backends that have one — MariaDB's own default plus `innodb_snapshot_isolation` had been letting a real collision raise a raw `1020`), `NFR-CONC-009` (contention answers `503` with `Retry-After` on all three backends instead of an opaque `500`; `SQLITE_BUSY` had been mapped nowhere at all), `NFR-SEC-008` (no credential in `argv` in any documented procedure — confirmed by `strace -e trace=execve` against a real server, for two `DATABASE_URL` shapes, not inferred from the script) and `NFR-REL-013` (**`Partial`** — every documented backup procedure proved, with the one `rsync` line it does not cover named in its own status rather than claimed closed). **`API-001` deletes a public function and adds no requirement**, by decision: `RFC 033` `§3` records that the property is about shape of use, not text a rule can read. Appendix A: Concurrency `7 → 9`, Security `7 → 8`, Release `12 → 13`, non-functional total `73 → 77` — re-summed from each entry's governing status by the units, then **re-derived independently at this cut**, which reproduced the table cell for cell at a population of 179. **This release's own `DEC-028` sweep found seven things and so `§10.34` does not close**, and four of them were nobody's unit: `§9.4`'s first verification limit, false for fifty-eight releases while a **P1** rested on it; `NFR-REL-004`'s status, re-read and carried on one limit instead of two; `NFR-MNT-004`'s figures, five releases stale with the proportion its `P3` was argued from reversed `12.1% → 13.9%`, measured against the `0.73.0` tree with the same instrument to prove the delta was the tree and not the count; and **three amendments owed to `external-design.md`**, which this release had not touched at all — the exact shape `§10.36` instance 7 records. **No migration. No screen, route, template, asset or copy on a screen changed** — measured, which is why the documentation screenshots were not regenerated |
+| 0.79.0 | **The conversation, and the permission that should have been there to govern it.** Two series — `078`'s two units (`PERM-001`, `PERM-002`) and `079`'s six (`FEAT-001`, `COM-001`–`COM-004`, `GATE-001`); `RFC 034`, `RFC 035`. **`§4.17` is new** — the first functional area this document has gained since its baseline — carrying `FR-COM-001` and `FR-COM-002`, both `Implemented`, and recording that `FR-COM-003`'s identifier stays unspent because it was withdrawn before acceptance. **`FR-TEAM-002` moves `Implemented` → `Met since 0.79.0`** and **`§10.68` opens and closes**: role was enforced nowhere on the issue write paths, found while writing `RFC 034`'s own delegation rule, measured by probe before it was reported. **Five amendments** (`§6.2` twice, `§6.4`, `§11`, the structural rows). **Appendix A** gains an *Issue conversation* row and the functional total re-sums `102 → 104`. **`§10.25`'s row is corrected**: two present-tense claims inside a row closed at `0.33.0`, both of which had moved, and one of which was cited as current authority before being checked |
+| 0.78.0 | **Added at `0.79.0`'s cut, because `0.78.0` did not add it.** That release made four requirements new (`NFR-CONC-008`, `NFR-CONC-009`, `NFR-SEC-008`, `NFR-REL-013`), re-summed Appendix A's non-functional total `73 → 77`, and amended this document's *Covers release* — and left this table unmoved. The omission is recorded here rather than back-dated silently; nothing in the row below it was edited to accommodate it |
 | 0.77.0 | **A backend an operator cannot find is not a backend.** Series `075`, **ten units** (`SUP-006`, `MDB-002`–`MDB-010`); `RFC 030`, `RFC 028` `§7`, `RFC 021` `§3`. **`NFR-CMP-008` is new** — persistent state on the MariaDB backend, on the trigger `NFR-CMP-004` set for itself and `MDB-002` fired, in the sibling-entry shape `NFR-CMP-007` established for PostgreSQL. `NFR-CMP-004`'s `§6.5` note amended. **`NFR-REL-011` carries a dated note and does not move**: this release documented a fifth install path and for eight commits nothing walked it, which `DEC-028` pass 2 found and `MDB-010` closed before the cut — nothing in that entry's text was wrong, its subject had changed. Appendix A: Compatibility `7 → 8`, non-functional total `72 → 73`, both re-summed from the entries' own governing status rather than incremented. **Eleven pre-existing production defects fixed**, every one shipped at `0.75.0` and invisible until `RFC 030` made CI derive the test population instead of reading a hand-written list. |
 | 0.76.0 | **Only a check keeps a document honest.** Series `074`'s four units; `RFC 029`. **No requirement is new and none changes status**; Appendix A is unchanged. What is amended is `§10.34`'s closure note, which had gone stale **at this release's own hand** — `spec_scan` read as four rules with 39 tests where the runner now counts **five** and **51**. The *Covers release* field above gains its **first machine reader** (`spec_scan` rule 4, equality with the workspace version), after drifting two releases at `0.73.0`–`0.74.0` for want of one. `RFC 029` `§3.2` **declines** an Appendix C row check for this table, measured to have caught nothing in 69 releases. |
 | 0.75.0 | **A third database, and the truth about the second.** Series `073`, **four units** (`DOC-008`, `SUP-005`, `DIA-005`, `MDB-001`), governed by `RFC 028` — the **fifth** consecutive series to meet entry criterion 1. **No requirement is new and none changes status.** The register change is `NFR-CMP-004`'s, **re-derived rather than carried**: its status read `(0001–0023)` and described two backends' sequences, and both halves went stale at `0.71.0` when `0024_session_generation.sql` landed — **four releases and four cuts** before this one re-measured. `§6.5`'s *“Current counts: 22 … 23”* drifted in the same release for the same reason; both now read from `ls` on 2026-12-04: **23 / 24 / 24** across `migrations/`, `migrations-postgres/`, `migrations-mariadb/`, SQLite's set skipping `0023` because the `rowid` surrogate is a backend-only migration on the two engines that lack an implicit one. **MariaDB is implemented and is not a supported configuration**, by `RFC 021`'s own four conditions — CI exercises it on `peisear-storage --lib`, not the 35-target population PostgreSQL has, and `RFC 028` `§6` excludes the artefact, tag and getting-started path the other three conditions need; `§6.5` records the trigger that would open its own `Persistent state` entry, unfired. Of the release's other three units, `DOC-008` repaired `README.md`'s denial that PostgreSQL is supported — **false for 15 minor versions** while `NFR-CMP-007` read `Implemented` — and `SUP-005` made that class mechanical: no in-scope document may deny a backend's support while the register says `Implemented`, the rule reading the register's own governing word rather than a frozen answer. `DIA-005` renumbered **26 call sites in 9 files** so every production query's placeholders read strictly left to right, after `MDB-001`'s own probing found that MariaDB has no placeholder numbering at all and the obvious port would have bound the wrong value to the wrong column at 16 of them **without erroring** — a hazard that was never live, since both shipped backends address by number. |
