@@ -14,14 +14,19 @@ fixture-pool timeout and the `smoke.rs` flake. **Nothing else in that row is
 authorized, and none of this is the cut**, which is exit criterion 7 and the
 owner's alone.
 
-**Take `FIX-001` first. It is the only unit that may start today**; the other
-three say in their own files what they wait for.
+**`FIX-001` is accepted (`111ac5c`, reviewed 2026-12-12). Take `FIX-002`
+next, and read its `§1a` before anything else** — `FIX-001` changed the
+fixture's acquire timeout from 5 seconds to 30, so the configuration that
+produced the only observation of this failure is no longer in the tree, and
+that unit must plant the old one rather than measure the new one and call it
+the same thing. `FIX-003` may be taken in parallel; it shares no file with
+`FIX-002`.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`FIX-001`](FIX-001-a-fixture-that-owns-its-pool.md) | The test fixture configures its own pool and panics with a message that names what it could not do | — | **Open** |
-| [`FIX-002`](FIX-002-summon-the-pool-timeout.md) | Reproduce the pool-acquire timeout, or report honestly that it could not be summoned | `FIX-001` | Waiting |
-| [`FIX-003`](FIX-003-summon-the-smoke-flake.md) | Reproduce `smoke.rs`'s flake, or report honestly that it could not be summoned | — | Waiting on review capacity, not on `FIX-001` |
+| [`FIX-001`](FIX-001-a-fixture-that-owns-its-pool.md) | The test fixture configures its own pool and panics with a message that names what it could not do | — | **Accepted** `111ac5c`, with one architect amendment applied at review |
+| [`FIX-002`](FIX-002-summon-the-pool-timeout.md) | Reproduce the pool-acquire timeout, or report honestly that it could not be summoned | `FIX-001`, met | **Open — read its `§1a` first** |
+| [`FIX-003`](FIX-003-summon-the-smoke-flake.md) | Reproduce `smoke.rs`'s flake, or report honestly that it could not be summoned | — | **Open**, in parallel with `FIX-002` |
 | [`PIN-001`](PIN-001-what-the-pin-is-buying.md) | Measure what `--test-threads=1` actually buys, so `NFR-REL-004` moves on evidence or does not move | `FIX-003` | Waiting |
 
 ## The rule this series is built on, stated once

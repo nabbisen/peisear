@@ -17,6 +17,28 @@ was one boolean in a renderer. Re-running that job alone was green.
 whatever this is, **it is not test parallelism**, and a unit that starts by
 reducing concurrency is measuring the wrong thing.
 
+## §1a — Amendment, 2026-12-12: the ground moved under this unit
+
+**`FIX-001` landed at `111ac5c` and changed the number this failure is about.**
+The fixture no longer uses production's **5-second** acquire timeout; it uses
+sqlx's own **30-second** default, with its reason written beside it. That
+unit was right to make the change and right to refuse to call it a fix, and
+this amendment is the architect's, not a fault of theirs — **but it has a
+consequence this unit must not walk into.**
+
+1. **The configuration that produced the only observation there is no longer
+   exists in the tree.** Reproduce against the recorded condition — a
+   **5-second** acquire timeout — because that is what run `48912503405`
+   actually ran under. Plant it by file copy, as a condition, and restore.
+2. **Then measure the current configuration separately.** Whether a
+   30-second acquire timeout still admits the failure is a different question
+   with a different answer, and both answers are useful.
+3. **A green CI run after `111ac5c` is not evidence about the old
+   configuration**, and this unit's report must not offer one as if it were.
+   If the flake never recurs from here, we will not know from that fact alone
+   whether it was understood or merely made less likely — and `0.80.0`'s
+   changelog will have to say so in those words.
+
 ## §2 — The two leads, and what they are not
 
 Both are from the RFC's `§1`, and the RFC calls them leads deliberately:

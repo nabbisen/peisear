@@ -224,6 +224,17 @@ impl TestApp {
 /// operator-sized resource limit, so there is nothing to own separately
 /// about them.
 ///
+/// **One production setting is deliberately not carried**, which the
+/// paragraph above would otherwise imply: `optimize_on_close(true, None)`.
+/// `PERF-002` sets it so that each install's own data chooses its query
+/// plans, and `PRAGMA optimize` runs when sqlx *closes* a connection — so
+/// in a fixture it would write `sqlite_stat1` rows into a throwaway
+/// database moments before `TempDir` deletes it, and could never
+/// influence the queries of the test that created it. Carrying it would
+/// be work with no reader. *Added by the architect at review of
+/// `FIX-001`, 2026-12-12, because an undeclared difference from
+/// production is the kind a later reader finds and mistrusts.*
+///
 /// **This function does not change what `main.rs:247` connects with.**
 /// `pool::connect` itself is untouched; this fixture simply stops calling
 /// it.
