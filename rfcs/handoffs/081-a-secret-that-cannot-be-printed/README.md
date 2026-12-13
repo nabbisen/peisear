@@ -15,13 +15,21 @@ still live — `FIX-004` and `PIN-001` are open there. **The two series do not
 share a file.** `080` is barred from changing shipped behaviour; **this one
 is the leg that changes it.**
 
-**Take `RED-001` first.** `RED-002` needs it in place to have something to
-plant against, and `RED-003` records what the other two did.
+**`RED-001` is accepted (`4e76659`, reviewed 2026-12-14, no amendment). Take
+`RED-002` next.** Its `§3.2` is the part that matters: plant each rule
+separately and show that adding `Debug` to `DispatchContext` fires the type
+rule and **not** the name rule — that contrast is the argument for having two
+rules at all. `RED-003` records what the other two did.
+
+*`RED-001` corrected this series' own handoff: `RED-001 §1`'s line numbers
+pointed at each `#[derive]` line rather than the `struct` line, off by one in
+all four. Said plainly in the report rather than worked around — that is what
+the working rules ask for.*
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`RED-001`](RED-001-four-types-that-redact.md) | Hand-written `Debug` on the four secret-bearing types | — | **Open** |
-| [`RED-002`](RED-002-the-scan-is-the-deliverable.md) | The two scan rules and the type registry | `RED-001` | Waiting |
+| [`RED-001`](RED-001-four-types-that-redact.md) | Hand-written `Debug` on the four secret-bearing types | — | **Accepted** `4e76659`, no amendment |
+| [`RED-002`](RED-002-the-scan-is-the-deliverable.md) | The two scan rules and the type registry | `RED-001`, met | **Open** |
 | [`RED-003`](RED-003-the-requirement-this-leg-owes.md) | `NFR-SEC-009`, Appendix A, and the release's own documents | `RED-002` | Waiting |
 
 ## The one rule, stated once

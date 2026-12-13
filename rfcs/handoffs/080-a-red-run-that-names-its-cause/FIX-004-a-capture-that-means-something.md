@@ -110,3 +110,61 @@ exactly that.
 - **No change to `NFR-REL-004`** or to anything under
   `docs/specification/`.
 - **Nothing in `.github/`.** See `§5`.
+
+
+## §7 — Round 2, requested 2026-12-14
+
+**Round 1 (`be87555`) is right and nothing in it needs undoing.** The
+mechanism work is the best in this series: a callsite that does not exist
+yet cannot be reached by a rebuild, which is why the explicit
+`rebuild_interest_cache()` alone measured 12 failures in 100 runs and why the
+warm-up works. **Verified independently**: fixed tree, full `smoke` binary,
+default parallelism, **60 runs, 0 failures**.
+
+**And candidate 3 is closed, not open.** An always-interested layer is
+consulted only when a rebuild reaches a callsite, so it buys exactly what
+candidate 1 bought — nothing. Do not spend a round on it.
+
+### §7.1 — The sibling is exposed, and here is its reproduction
+
+`a_distinctive_new_password_never_reaches_storage_or_logs_and_is_argon2` was
+left untouched, correctly, because nobody had reproduced it failing. **The
+architect reproduced it at review.** On the repaired tree, running the
+`smoke` binary with the repaired test skipped:
+
+```
+--skip a_distinctive_password_never_reaches_storage_or_logs
+40 runs, 6 failures (15%), every one the population floor at 0 bytes
+```
+
+**Its green today is borrowed**: the repaired test's warm-up populates the
+registry first, and the sibling benefits. Any invocation that filters the
+first test out puts the second straight back at baseline.
+
+**`RFC 036 §4` is now satisfied for that test**, so the repair is licensed.
+
+### §7.2 — Two items, and the second is a design note
+
+1. **Apply the remedy to the sibling.** The bar: **100 runs with the
+   repaired test skipped, 0 failures**, counted by the runner. **Do not
+   re-measure the failing shape** — cite the 6/40 above; re-running a flake
+   to watch it fail again costs twenty minutes and proves what is already
+   recorded.
+2. **One helper, not two copies.** The mechanism paragraph and the warm-up
+   belong in one place — `tests/common/` or one function in `smoke.rs` —
+   called by both tests. **Two copies of an explanation is two things to keep
+   true**, and this one is 25 lines of dependency-internals reasoning that
+   will need updating the day `tracing-core` changes.
+
+### §7.3 — One sentence to add while you are there
+
+`Cargo.toml`'s `tracing-core = "0.1"` comment should say what breaks if it
+drifts: **if `tracing` ever depends on a `tracing-core 0.2`, this test would
+call `rebuild_interest_cache()` on a different registry from the one the
+macros read, and the repair would silently stop working.** One `Cargo.lock`
+entry today (`0.1.36`), unified — verified at review.
+
+### §7.4 — Bounds, unchanged
+
+Nothing in `.github/`. No new test target. No change to what either test
+asserts. No relaxing of the floor.
