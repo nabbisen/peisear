@@ -8,9 +8,12 @@ proposed, unamended:
   `§6` the only thing that may move `NFR-REL-004`, and `§7` what this series
   must not do.
 
-**Release**: `0.80.0`. Its row in `ROADMAP.md`'s *What ships next* was
-proposed 2026-12-12 and **its first leg authorized the same day** — the
-fixture-pool timeout and the `smoke.rs` flake. **Nothing else in that row is
+**Release**: `0.80.0`, as its **first** authorized leg — the fixture-pool
+timeout and the `smoke.rs` flake, authorized 2026-12-12. **A second leg was
+authorized 2026-12-13** and is carried by series
+[`081`](../081-a-secret-that-cannot-be-printed/README.md), governed by
+`RFC 037`; **the two series share no file**, and `081` is where shipped
+behaviour changes, because `RFC 036 §7` bars it here. **Nothing else in that row is
 authorized, and none of this is the cut**, which is exit criterion 7 and the
 owner's alone.
 

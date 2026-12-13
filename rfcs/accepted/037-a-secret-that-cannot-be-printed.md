@@ -1,18 +1,22 @@
 # RFC 037: A secret that cannot be printed
 
-**Status**: **Proposed** 2026-12-13 by the architect. Not accepted.
+**Status**: **Accepted** 2026-12-13 by the owner — *"Both accepted with your
+recommendations."* — on the document as proposed the same day, unamended, and
+**its leg is authorized into `0.80.0`** in the same breath. *Proposed
+2026-12-13 by the architect.*
 *Publication authorized by the owner the same day — "Yes. Authorized." — on
 the sequencing in `§7`: this document goes public as a proposal and **the fix
 lands in the same release**. It was drafted and held privately first,
 unpublished, because the timing of publishing it was his to decide and
 pushing it would have been the architect deciding it for him.*
-*Accepting it authorizes the rule in `§3`, the new requirement in `§5`, the
-scan in `§6`, and the application to the types named in `§2` — and it
-authorizes nothing about `0.80.0`'s scope, which is a separate decision.*
+*Its acceptance authorizes the rule in `§3`, the new requirement in `§5`, the
+scan in `§6`, and the application to the types named in `§2`. **It is not the
+cut** (exit criterion 7), which stays the owner's separately.*
+*Implemented by series [`081`](../handoffs/081-a-secret-that-cannot-be-printed/README.md).*
 
-**This RFC proposes a change to shipped behaviour**, which `RFC 036 §7`
-forbids inside series `080`. It is therefore **its own subject**, not an
-amendment to that one: if accepted, the work is a separate leg of the release.
+**This RFC changes shipped behaviour**, which `RFC 036 §7` forbids inside
+series `080`. It is therefore **its own subject and its own series**, not an
+amendment to that one: `080` keeps its bound, and `081` carries this work.
 
 ## Summary
 
