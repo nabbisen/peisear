@@ -223,3 +223,30 @@ fn from_values_assembles_every_field_from_its_own_named_parameter_not_a_transpos
     assert_eq!(config.tls_mode, TlsMode::Starttls);
     assert_eq!(config.from_name, Some("Example Sender".to_string()));
 }
+
+// ---------- `NFR-SEC-009`: `SmtpConfig`'s hand-written `Debug` redacts ----------
+
+#[test]
+fn smtp_config_debug_redacts_the_password() {
+    let config = SmtpConfig::from_values(
+        Some("mail.example.com"),
+        Some("the-username"),
+        Some("MARKER-3b8a1f44-NotRedacted"),
+        Some("sender@example.com"),
+        Some("587"),
+        Some("starttls"),
+        Some("Example Sender"),
+    )
+    .expect("all seven values are present and well-formed")
+    .expect("a fully configured channel must be Some");
+
+    let printed = format!("{config:?}");
+    assert!(
+        !printed.contains("MARKER-3b8a1f44-NotRedacted"),
+        "the password leaked into Debug output: {printed}"
+    );
+    assert!(
+        printed.contains("[redacted]"),
+        "no redaction marker in Debug output: {printed}"
+    );
+}

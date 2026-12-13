@@ -183,7 +183,7 @@ fn resolve_tls_mode(raw: Option<&str>, port: u16) -> Result<TlsMode, SmtpConfigE
 /// is missing; the caller treats `None` as "email channel
 /// unavailable" and logs accordingly. `Err(_)` if `SMTP_PORT` or
 /// `SMTP_TLS_MODE` was given a value this crate cannot use.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct SmtpConfig {
     pub host: String,
     pub port: u16,
@@ -192,6 +192,26 @@ pub struct SmtpConfig {
     pub password: String,
     pub from_address: String,
     pub from_name: Option<String>,
+}
+
+/// `NFR-SEC-009` (`RFC 037` §3): this type is `pub` in a crate published to
+/// crates.io, so a downstream `debug!("{config:?}")` must not leak the SMTP
+/// password. Redacting, not removing, the trait -- deleting `Debug` would
+/// be a breaking change for that same downstream consumer. Hand-written so
+/// a later field addition is a visible edit here rather than a silent
+/// omission, matching `peisear-web::config::Config`'s own shape.
+impl std::fmt::Debug for SmtpConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SmtpConfig")
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("tls_mode", &self.tls_mode)
+            .field("username", &self.username)
+            .field("password", &"[redacted]")
+            .field("from_address", &self.from_address)
+            .field("from_name", &self.from_name)
+            .finish()
+    }
 }
 
 impl SmtpConfig {

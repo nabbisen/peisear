@@ -15,7 +15,7 @@ use peisear_i18n::{IssueStatusLabel, PriorityLabel};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct User {
     pub id: String,
     pub email: String,
@@ -43,6 +43,55 @@ pub struct User {
     /// place that check is made.
     pub session_generation: i64,
     pub created_at: DateTime<Utc>,
+}
+
+/// `NFR-SEC-009` (`RFC 037` §3): `password_hash` is an Argon2 hash, not a
+/// plaintext password, but it is still offline-attackable material a log
+/// reader has no business with. Hand-written so a later field addition is
+/// a visible edit here rather than a silent omission -- the same shape as
+/// `peisear-web::config::Config`'s own redacting `Debug`.
+impl fmt::Debug for User {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("User")
+            .field("id", &self.id)
+            .field("email", &self.email)
+            .field("password_hash", &"[redacted]")
+            .field("display_name", &self.display_name)
+            .field("capacity_points", &self.capacity_points)
+            .field("wip_limit", &self.wip_limit)
+            .field("session_generation", &self.session_generation)
+            .field("created_at", &self.created_at)
+            .finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::User;
+    use chrono::Utc;
+
+    #[test]
+    fn users_debug_redacts_the_hash() {
+        let user = User {
+            id: "u1".to_string(),
+            email: "jamie@example.org".to_string(),
+            password_hash: "MARKER-7f1c9e02-NotRedacted".to_string(),
+            display_name: "Jamie".to_string(),
+            capacity_points: None,
+            wip_limit: None,
+            session_generation: 0,
+            created_at: Utc::now(),
+        };
+        let printed = format!("{user:?}");
+        assert!(
+            !printed.contains("MARKER-7f1c9e02-NotRedacted"),
+            "the hash leaked into Debug output: {printed}"
+        );
+        assert!(
+            printed.contains("[redacted]"),
+            "no redaction marker in Debug output: {printed}"
+        );
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]

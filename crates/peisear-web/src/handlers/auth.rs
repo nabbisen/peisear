@@ -57,7 +57,7 @@ pub(crate) fn validate_password_strength(password: &str) -> Result<(), validator
     }
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Deserialize, Validate)]
 pub struct RegisterForm {
     #[validate(email(message = "Please enter a valid email address."))]
     pub email: String,
@@ -69,6 +69,20 @@ pub struct RegisterForm {
     pub display_name: String,
     #[validate(custom(function = "validate_password_strength"))]
     pub password: String,
+}
+
+/// `NFR-SEC-009` (`RFC 037` §3): the request body's plaintext password,
+/// hand-redacted so one `{form:?}` can't print it. Hand-written so a later
+/// field addition is a visible edit here rather than a silent omission,
+/// matching `peisear-web::config::Config`'s own shape.
+impl std::fmt::Debug for RegisterForm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RegisterForm")
+            .field("email", &self.email)
+            .field("display_name", &self.display_name)
+            .field("password", &"[redacted]")
+            .finish()
+    }
 }
 
 pub async fn register_submit(
@@ -99,10 +113,21 @@ pub async fn register_submit(
     Ok((jar, Redirect::to("/projects")))
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 pub struct LoginForm {
     pub email: String,
     pub password: String,
+}
+
+/// `NFR-SEC-009` (`RFC 037` §3): same rule as `RegisterForm`'s own impl
+/// above.
+impl std::fmt::Debug for LoginForm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LoginForm")
+            .field("email", &self.email)
+            .field("password", &"[redacted]")
+            .finish()
+    }
 }
 
 pub async fn login_submit(
@@ -182,4 +207,46 @@ pub(crate) fn build_session_cookie(token: String, secure: bool) -> Cookie<'stati
     cookie.set_path("/");
     cookie.set_max_age(TimeDuration::seconds(jwt::SESSION_TTL_SECS));
     cookie
+}
+
+// ---------- `NFR-SEC-009`: redacting `Debug` on the two forms above ----------
+
+#[cfg(test)]
+mod redaction_tests {
+    use super::{LoginForm, RegisterForm};
+
+    #[test]
+    fn register_form_debug_redacts_the_password() {
+        let form = RegisterForm {
+            email: "jamie@example.org".to_string(),
+            display_name: "Jamie".to_string(),
+            password: "MARKER-5d2e8a63-NotRedacted".to_string(),
+        };
+        let printed = format!("{form:?}");
+        assert!(
+            !printed.contains("MARKER-5d2e8a63-NotRedacted"),
+            "the password leaked into Debug output: {printed}"
+        );
+        assert!(
+            printed.contains("[redacted]"),
+            "no redaction marker in Debug output: {printed}"
+        );
+    }
+
+    #[test]
+    fn login_form_debug_redacts_the_password() {
+        let form = LoginForm {
+            email: "jamie@example.org".to_string(),
+            password: "MARKER-6e3f9b74-NotRedacted".to_string(),
+        };
+        let printed = format!("{form:?}");
+        assert!(
+            !printed.contains("MARKER-6e3f9b74-NotRedacted"),
+            "the password leaked into Debug output: {printed}"
+        );
+        assert!(
+            printed.contains("[redacted]"),
+            "no redaction marker in Debug output: {printed}"
+        );
+    }
 }
