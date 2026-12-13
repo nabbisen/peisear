@@ -64,7 +64,11 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today.** `RFC 036` was proposed 2026-12-12 and accepted the same day,
+| ID | Title | Target |
+|---|---|---|
+| 037 | [A secret that cannot be printed](./proposed/037-a-secret-that-cannot-be-printed.md) — **proposed 2026-12-13** by the architect; publication authorized by the owner the same day on the sequencing in its `§7` (public as a proposal, **the fix in the same release**). **One rule**: a type that carries a secret implements `Debug` by hand and redacts it — the decision this project already made once for `Config`'s signing key at `0.50.0`, *"two hazards closed while neither was yet leaking"*, applied to the types it was never applied to. **Five of six credential-carrying structs derive `Debug` today**, including `SmtpConfig`, which is `pub` in a published crate, so a downstream consumer's `debug!("{config:?}")` leaks their own SMTP password. **`§1` measures that no path prints any of them today** — a hazard, not a leak — and `§6` is the deliverable: two scan rules, the second by type, because a field-name scan would never have seen `DispatchContext` holding the SMTP config one level deeper. **Does not retire the capture test** (`FIX-004`'s subject) — it makes it a backstop instead of the only defence. | `0.80.0` if authorized |
+
+**Previously none.** `RFC 036` was proposed 2026-12-12 and accepted the same day,
 and is listed below. `RFC 034` and `RFC 035` were both proposed 2026-12-10 and both
 accepted the same day, and are listed above; `RFC 030` was proposed 2026-12-05
 and accepted the same day, and is listed above too.
