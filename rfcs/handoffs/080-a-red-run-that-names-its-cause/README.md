@@ -16,9 +16,14 @@ owner's alone.
 
 **`FIX-001`, `FIX-002` and `FIX-003` are accepted (reviewed 2026-12-12 and
 2026-12-13). Take `FIX-004` next**, and `PIN-001` beside it — they share no
-file. `FIX-004` is the repair `FIX-003`'s reproduction now licenses, and
-`§4` of its handoff is the whole bar: **100 runs of the shape that fails
-today, and a demonstration that the shape still fails without the fix.**
+file. `FIX-004` is the repair `FIX-003`'s reproduction now licenses. **It was
+rewritten on 2026-12-13 before anyone started it** — the first version
+ranked its candidates cheapest-first, which is the wrong order here, and its
+`§3` now asks for three things together: **a mechanism stated at source, 100
+clean runs of the shape that fails today, and a demonstration that the shape
+still fails without the change.** Its `§5` is new and binding: if no remedy
+inside `smoke.rs` is sound, **stop and report** — do not touch `.github/` or
+add a test target.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
