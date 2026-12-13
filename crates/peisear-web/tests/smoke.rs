@@ -524,6 +524,46 @@ async fn a_distinctive_password_never_reaches_storage_or_logs() {
     let marker_password = "Mrk3r-9f3a7c21-PlaintextCanary!";
     let email = "plaintext-marker@example.org";
 
+    // `FIX-004`: a throwaway request through the *same* route, before any
+    // subscriber exists, so every callsite the real request below will hit
+    // is already registered in `tracing_core`'s global callsite registry.
+    //
+    // Why this is needed (`tracing-core-0.1.36`, read at source): a
+    // callsite's cached `Interest` is process-wide, not per-thread
+    // (`DefaultCallsite::interest` is a single `AtomicU8` on a `static`).
+    // The *first* time any thread anywhere in this process executes a given
+    // callsite, `callsite::register` calls `rebuild_callsite_interest`,
+    // which computes that callsite's interest *once*, from whichever
+    // dispatchers happen to be registered *at that exact moment*
+    // (`callsite.rs:490-505`) -- and a callsite that doesn't exist yet
+    // cannot be touched by a later `rebuild_interest_cache()`, which only
+    // re-walks callsites already in the registry (`callsite.rs:405-420`).
+    // Under this binary's default (unpinned) test-harness concurrency,
+    // dozens of ordinary tests are concurrently hitting callsites this
+    // request shares (`tower_http`'s span macros, `sqlx`'s own
+    // instrumentation) with no subscriber of their own; if one of those
+    // threads happens to be the *first* in the whole process to execute a
+    // callsite this request also needs, and does so in the narrow window
+    // before this test's own dispatcher is registered, that callsite is
+    // cached `Interest::never()` and stays that way -- no rebuild this test
+    // triggers afterwards can revive an entry that was never created.
+    // Running the identical request once, early, with no subscriber
+    // installed, creates every one of those entries on *this* thread before
+    // any subscriber exists to race against, so the `rebuild_interest_cache`
+    // call below (once this test's own dispatcher *is* registered) has a
+    // complete registry to re-interest, and the real request introduces no
+    // callsite that wasn't already warmed here.
+    let warmup = app
+        .server
+        .post("/register")
+        .form(&[
+            ("email", "warmup-9f3a7c21@example.org"),
+            ("password", "warmup-not-the-marker"),
+            ("display_name", "Warmup"),
+        ])
+        .await;
+    warmup.assert_status(StatusCode::SEE_OTHER);
+
     let buf = SharedBuf::default();
     let subscriber = tracing_subscriber::fmt()
         .with_writer(buf.clone())
@@ -537,6 +577,12 @@ async fn a_distinctive_password_never_reaches_storage_or_logs() {
     // since `#[tokio::test]` defaults to a current-thread runtime and the
     // guard stays live across the `.await` below without crossing threads.
     let _log_guard = tracing::subscriber::set_default(subscriber);
+    // `FIX-004`: force every already-registered callsite (the warm-up above
+    // made sure the ones this request needs are among them) to re-evaluate
+    // its interest now that this dispatcher is live, rather than relying on
+    // whatever `register()` happened to see at each callsite's own
+    // first-ever execution.
+    tracing_core::callsite::rebuild_interest_cache();
     let resp = app
         .server
         .post("/register")
