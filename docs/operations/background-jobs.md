@@ -157,14 +157,55 @@ above — open an issue with the use case.
 
 ### Multiple peisear instances
 
-Today peisear is a single-process deployment. If you run multiple
-instances against the same database, each instance will run its
-own snapshot loop independently. The result is duplicate snapshot
-rows at slightly different timestamps. Median-based trend math
-handles this fine (it just means `n` is bigger), but the database
-grows faster than necessary. The intended deployment is one
-process per database file; PostgreSQL multi-instance is a
-[scaling](scaling.md) topic.
+**Running more than one peisear process against the same database isn't
+something either backend supports today.** This is the one page that
+answers the question; [scaling.md](scaling.md) links here rather than
+answering it itself — moving to PostgreSQL does not change the answer
+below.
+
+**What duplicates, measured against a real PostgreSQL server, two
+processes started together** (the shape an orchestrator or a blue/green
+swap produces):
+
+- `metrics_snapshots` (project-level): duplicated every time — 3 of 3
+  trials.
+- `user_metrics_snapshots` (per-user, feeds the burnout streak below):
+  duplicated every time — 10 of 10 trials.
+- `notifications`, **measured with in-app delivery only, no SMTP
+  configured**: duplicated in 9 of 10 trials. The tenth was saved by a
+  24-hour per-`(user, kind)` cooldown that exists to stop a threshold
+  from flapping, not to guard against a second process — it happens to
+  help here most of the time, not always.
+- Email, under two instances: not described here. A separate finding
+  about the email channel surfaced while measuring this and is open with
+  the architect.
+
+This was not tested on SQLite or MariaDB. The duplication lives entirely
+in application code (the job loop above, the notification dispatcher),
+not in anything backend-specific, so there's no particular reason to
+expect a different result there — but that is unmeasured, not confirmed.
+
+**Duplicate rows are not equally harmless.** The HealthStrip trend chip
+is median-based and genuinely doesn't mind `n` being bigger. The
+burnout-overload streak is different: `consecutive_overload_days` counts
+a run of *rows*, not elapsed days, and its threshold is documented as
+"8 rows ≈ 2 days" on the assumption of one process writing four rows a
+day. **Two processes write eight, so the same threshold arrives in about
+one day instead of two** — a user can be told they're in a sustained
+overload streak at half the intended dwell time. The 14-day window this
+streak reads from doesn't help; it just holds twice as many rows.
+
+**The race above is measured for two processes started together.** Two
+processes that are each already running, started hours apart, tick on
+their own independent 6-hour schedules; the 24-hour notification cooldown
+then has hours, not milliseconds, to work with before either one would
+try to notify again, so it suppresses a repeat far more reliably in that
+shape. That is a real difference between a deployment and an accidental
+restart-time overlap — not a reason to treat either shape as supported.
+
+**If you want HA or blue/green today: run one process, and accept the
+restart window.** That's what this measurement actually supports; nothing
+above changes it.
 
 ## Future jobs
 

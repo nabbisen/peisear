@@ -100,12 +100,19 @@ contention is the next section.
 
 The headline signs:
 
-- Multiple peisear instances would be useful (HA deployment,
-  blue/green upgrades), but they can't share a SQLite file
-  reliably
 - The database file is over ~50 GB and queries are getting slow
 - You need point-in-time recovery, replication, or a managed
   backup story that SQLite can't satisfy
+
+(If what brought you here is wanting to run more than one peisear
+instance — HA, blue/green upgrades — that isn't one of the signs above,
+and moving to PostgreSQL doesn't change the answer: running more than one
+instance against one database isn't a supported configuration on either
+backend today. A SQLite file genuinely can't be shared across processes
+reliably, if that's specifically what you were weighing — but PostgreSQL
+doesn't make the deployment itself supported. See
+[background-jobs.md](background-jobs.md#multiple-peisear-instances) for
+what's measured and what to do instead.)
 
 **This is the PostgreSQL line, and as of 0.56.0 it is selectable at
 build time on `peisear` and `peisear-web`, not only on
