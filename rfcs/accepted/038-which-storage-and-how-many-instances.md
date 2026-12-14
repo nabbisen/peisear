@@ -1,12 +1,16 @@
 # RFC 038: Which storage, and how many instances
 
-**Status**: **Proposed** 2026-12-14 by the architect. Not accepted.
-*Accepting it authorizes the rule in `§3`, the single-owner rule in `§4`, the
-ordering in `§5`, and the refusals in `§7`. It authorizes no requirement and
-no code change.*
-*Release-cycle entry criterion 1 for `0.81.0`, whose **first leg** the owner
-authorized 2026-12-14 on the shape this document carries. **Accepting this is
-not the cut** (exit criterion 7).*
+**Status**: **Accepted** 2026-12-14 by the owner — *"Accepted."* — on the
+document as proposed the same day, unamended. *Proposed 2026-12-14 by the
+architect, from his own observation that `README.md` assumes SQLite while
+some readers need an RDBMS for a full-fledged service.*
+*Its acceptance authorizes the rule in `§3`, the single-owner rule in `§4`,
+the ordering in `§5`, and the refusals in `§7`. It authorizes no requirement
+and no code change.*
+*Implemented by series [`082`](../handoffs/082-which-storage-and-how-many-instances/README.md).*
+*Release-cycle entry criterion 1 for `0.81.0`, now **met**, whose **first
+leg** the owner authorized 2026-12-14 on the shape this document carries.
+**Accepting it was not the cut** (exit criterion 7).*
 
 ## Summary
 
