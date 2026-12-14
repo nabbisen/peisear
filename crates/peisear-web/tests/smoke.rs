@@ -474,6 +474,85 @@ async fn a_second_navigation_does_not_refetch_the_asset_body() {
     );
 }
 
+/// Shared by `a_distinctive_password_never_reaches_storage_or_logs` and
+/// `a_distinctive_new_password_never_reaches_storage_or_logs_and_is_argon2`
+/// -- both install a thread-local `tracing` subscriber to capture one
+/// request's own output, and both need the same protection against the
+/// same race. One copy of this reasoning, not two (`FIX-004` round 2).
+#[derive(Clone, Default)]
+struct SharedBuf(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for SharedBuf {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0
+            .lock()
+            .expect("log buffer lock")
+            .extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for SharedBuf {
+    type Writer = SharedBuf;
+    fn make_writer(&'a self) -> Self::Writer {
+        self.clone()
+    }
+}
+
+/// Installs a thread-local `tracing` subscriber (`debug` level) that
+/// captures into the returned [`SharedBuf`], after first running `warmup`
+/// with *no* subscriber installed at all.
+///
+/// Why the warm-up is needed (`tracing-core-0.1.36`, read at source): a
+/// callsite's cached `Interest` is process-wide, not per-thread
+/// (`DefaultCallsite::interest` is a single `AtomicU8` on a `static`). The
+/// *first* time any thread anywhere in this process executes a given
+/// callsite, `callsite::register` calls `rebuild_callsite_interest`, which
+/// computes that callsite's interest *once*, from whichever dispatchers
+/// happen to be registered *at that exact moment* (`callsite.rs:490-505`)
+/// -- and a callsite that doesn't exist yet cannot be touched by a later
+/// `rebuild_interest_cache()`, which only re-walks callsites already in
+/// the registry (`callsite.rs:405-420`). Under this binary's default
+/// (unpinned) test-harness concurrency, dozens of ordinary tests are
+/// concurrently hitting callsites a capturing test's own request shares
+/// (`tower_http`'s span macros, `sqlx`'s own instrumentation) with no
+/// subscriber of their own; if one of those threads happens to be the
+/// *first* in the whole process to execute a callsite the capturing
+/// request also needs, and does so in the narrow window before this
+/// test's own dispatcher is registered, that callsite is cached
+/// `Interest::never()` and stays that way -- no rebuild this test triggers
+/// afterwards can revive an entry that was never created. Running the
+/// caller's `warmup` once, early, with no subscriber installed, creates
+/// every one of those entries on *this* thread before any subscriber
+/// exists to race against, so the `rebuild_interest_cache` call below
+/// (once this test's own dispatcher *is* registered) has a complete
+/// registry to re-interest, and the real request the caller makes
+/// afterwards introduces no callsite that wasn't already warmed here.
+///
+/// An explicit `rebuild_interest_cache()` call with no warm-up ahead of it
+/// does **not** fix this (measured: 12 failures in 100 runs, no different
+/// from doing nothing) -- a rebuild only re-walks callsites that already
+/// exist, and the callsite this test is missing, by definition, does not
+/// exist yet when the rebuild runs.
+async fn install_debug_capture<F, Fut>(warmup: F) -> (SharedBuf, tracing::subscriber::DefaultGuard)
+where
+    F: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = ()>,
+{
+    warmup().await;
+    let buf = SharedBuf::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(buf.clone())
+        .with_env_filter("debug")
+        .finish();
+    let guard = tracing::subscriber::set_default(subscriber);
+    tracing_core::callsite::rebuild_interest_cache();
+    (buf, guard)
+}
+
 /// `FR-AUTH-001`'s second clause -- *"no plaintext password is
 /// persisted or logged"* -- had zero matches for `plaintext` anywhere
 /// in `tests/` or `peisear-auth` before `SES-001`/`RFC 024` §2: true,
@@ -497,92 +576,23 @@ async fn a_second_navigation_does_not_refetch_the_asset_body() {
 /// unchecked.
 #[tokio::test]
 async fn a_distinctive_password_never_reaches_storage_or_logs() {
-    #[derive(Clone, Default)]
-    struct SharedBuf(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
-
-    impl std::io::Write for SharedBuf {
-        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-            self.0
-                .lock()
-                .expect("log buffer lock")
-                .extend_from_slice(buf);
-            Ok(buf.len())
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-
-    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for SharedBuf {
-        type Writer = SharedBuf;
-        fn make_writer(&'a self) -> Self::Writer {
-            self.clone()
-        }
-    }
-
     let app = TestApp::spawn().await;
     let marker_password = "Mrk3r-9f3a7c21-PlaintextCanary!";
     let email = "plaintext-marker@example.org";
 
-    // `FIX-004`: a throwaway request through the *same* route, before any
-    // subscriber exists, so every callsite the real request below will hit
-    // is already registered in `tracing_core`'s global callsite registry.
-    //
-    // Why this is needed (`tracing-core-0.1.36`, read at source): a
-    // callsite's cached `Interest` is process-wide, not per-thread
-    // (`DefaultCallsite::interest` is a single `AtomicU8` on a `static`).
-    // The *first* time any thread anywhere in this process executes a given
-    // callsite, `callsite::register` calls `rebuild_callsite_interest`,
-    // which computes that callsite's interest *once*, from whichever
-    // dispatchers happen to be registered *at that exact moment*
-    // (`callsite.rs:490-505`) -- and a callsite that doesn't exist yet
-    // cannot be touched by a later `rebuild_interest_cache()`, which only
-    // re-walks callsites already in the registry (`callsite.rs:405-420`).
-    // Under this binary's default (unpinned) test-harness concurrency,
-    // dozens of ordinary tests are concurrently hitting callsites this
-    // request shares (`tower_http`'s span macros, `sqlx`'s own
-    // instrumentation) with no subscriber of their own; if one of those
-    // threads happens to be the *first* in the whole process to execute a
-    // callsite this request also needs, and does so in the narrow window
-    // before this test's own dispatcher is registered, that callsite is
-    // cached `Interest::never()` and stays that way -- no rebuild this test
-    // triggers afterwards can revive an entry that was never created.
-    // Running the identical request once, early, with no subscriber
-    // installed, creates every one of those entries on *this* thread before
-    // any subscriber exists to race against, so the `rebuild_interest_cache`
-    // call below (once this test's own dispatcher *is* registered) has a
-    // complete registry to re-interest, and the real request introduces no
-    // callsite that wasn't already warmed here.
-    let warmup = app
-        .server
-        .post("/register")
-        .form(&[
-            ("email", "warmup-9f3a7c21@example.org"),
-            ("password", "warmup-not-the-marker"),
-            ("display_name", "Warmup"),
-        ])
-        .await;
-    warmup.assert_status(StatusCode::SEE_OTHER);
-
-    let buf = SharedBuf::default();
-    let subscriber = tracing_subscriber::fmt()
-        .with_writer(buf.clone())
-        .with_env_filter("debug")
-        .finish();
-
-    // Thread-local, not process-global (`tracing::subscriber::set_default`,
-    // not `set_global_default`) -- `TestApp::spawn`'s own postgres path
-    // already installs a global one, and a second `try_init` there is a
-    // no-op; this reaches the request this test cares about either way,
-    // since `#[tokio::test]` defaults to a current-thread runtime and the
-    // guard stays live across the `.await` below without crossing threads.
-    let _log_guard = tracing::subscriber::set_default(subscriber);
-    // `FIX-004`: force every already-registered callsite (the warm-up above
-    // made sure the ones this request needs are among them) to re-evaluate
-    // its interest now that this dispatcher is live, rather than relying on
-    // whatever `register()` happened to see at each callsite's own
-    // first-ever execution.
-    tracing_core::callsite::rebuild_interest_cache();
+    let (buf, _log_guard) = install_debug_capture(|| async {
+        let warmup = app
+            .server
+            .post("/register")
+            .form(&[
+                ("email", "warmup-9f3a7c21@example.org"),
+                ("password", "warmup-not-the-marker"),
+                ("display_name", "Warmup"),
+            ])
+            .await;
+        warmup.assert_status(StatusCode::SEE_OTHER);
+    })
+    .await;
     let resp = app
         .server
         .post("/register")
@@ -892,29 +902,6 @@ async fn a_wrong_current_password_is_refused_and_changes_nothing() {
 /// **Plant**: as above -- 404s pre-`PWD-001`.
 #[tokio::test]
 async fn a_distinctive_new_password_never_reaches_storage_or_logs_and_is_argon2() {
-    #[derive(Clone, Default)]
-    struct SharedBuf(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
-
-    impl std::io::Write for SharedBuf {
-        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-            self.0
-                .lock()
-                .expect("log buffer lock")
-                .extend_from_slice(buf);
-            Ok(buf.len())
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-
-    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for SharedBuf {
-        type Writer = SharedBuf;
-        fn make_writer(&'a self) -> Self::Writer {
-            self.clone()
-        }
-    }
-
     let app = TestApp::spawn().await;
     let user = TestUser::new("kyle");
     let user_id = register_and_login(&app, &user).await;
@@ -926,17 +913,30 @@ async fn a_distinctive_new_password_never_reaches_storage_or_logs_and_is_argon2(
 
     let marker_password = "Mrk3r-change-7e21c9fa-PlaintextCanary!";
 
-    let buf = SharedBuf::default();
-    let subscriber = tracing_subscriber::fmt()
-        .with_writer(buf.clone())
-        .with_env_filter("debug")
-        .finish();
-    let _log_guard = tracing::subscriber::set_default(subscriber);
+    // `FIX-004` round 2: this test has the identical shape as
+    // `a_distinctive_password_never_reaches_storage_or_logs` and is exposed
+    // to the identical `tracing-core` race (see `install_debug_capture`'s
+    // own doc comment for the mechanism) -- reproduced by the architect at
+    // 6 failures in 40 runs once the other test's own warm-up was no longer
+    // there to warm this one's callsites for free.
+    let (buf, _log_guard) = install_debug_capture(|| async {
+        let warmup = app
+            .server
+            .post("/settings/password")
+            .form(&[
+                ("current_password", user.password.as_str()),
+                ("new_password", "warmup-7e21c9fa-not-the-marker"),
+                ("confirm_password", "warmup-7e21c9fa-not-the-marker"),
+            ])
+            .await;
+        warmup.assert_status(StatusCode::SEE_OTHER);
+    })
+    .await;
     let resp = app
         .server
         .post("/settings/password")
         .form(&[
-            ("current_password", user.password.as_str()),
+            ("current_password", "warmup-7e21c9fa-not-the-marker"),
             ("new_password", marker_password),
             ("confirm_password", marker_password),
         ])
