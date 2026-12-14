@@ -59,15 +59,18 @@ handoff:
    twice the rows inside it. **This is a threshold moving, not `n` getting
    bigger**, and it happens in the one subsystem this product exists to be
    gentle in. Correct the sentence; do not soften it.
-5. **The rate is a lower bound, and its scope is simultaneous starts.**
-   `STO-001`'s 9-of-10 was measured with **no SMTP configured**, and round 2
-   is measuring whether a configured email channel widens the window — the
-   dispatch path sends before it inserts. **Do not publish "9 of 10" as what
-   a reader with email enabled should expect**, and say which deployment the
-   number describes: two processes started together, which is exactly what
-   an orchestrator does. Two processes started hours apart tick hours apart
-   forever after, and the 24-hour cooldown then suppresses the second
-   cleanly.
+5. **The rate's scope is simultaneous starts with in-app delivery only.**
+   `STO-001` round 1's 9-of-10 was measured with **no SMTP configured**, and
+   **that qualifier is load-bearing** — round 2 found that the
+   email-configured case cannot be characterised from the same number, and
+   **a separate finding from it is open with the architect**. So: publish
+   the 9-of-10 **with its qualifier**, say which deployment it describes —
+   two processes started together, which is exactly what an orchestrator
+   does — and **describe nothing about email delivery under two instances.**
+   Two processes started hours apart tick hours apart forever after, and the
+   24-hour cooldown then suppresses the second cleanly; that is worth a
+   sentence, because it is the difference between a deployment and an
+   accident.
 6. **Nothing about SQLite versus PostgreSQL that `STO-001` did not
    measure.** If two instances duplicate notifications on PostgreSQL, that is
    not a PostgreSQL fault and the page must not read as though it were.
