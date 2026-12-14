@@ -65,7 +65,11 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today.** `RFC 037` was proposed 2026-12-13 and accepted the same day,
+| ID | Title | Target |
+|---|---|---|
+| 038 | [Which storage, and how many instances](./proposed/038-which-storage-and-how-many-instances.md) — **proposed 2026-12-14** by the architect, entry criterion 1 for `0.81.0`, whose **first leg** the owner authorized the same day. From his own observation that `README.md` assumes SQLite while some readers need an RDBMS for a full service. **Two decisions**: a reader is told at the front door that a storage choice exists, with the caveat that every published artefact is SQLite-only; and **the multi-instance question gets exactly one owning page whose answer is measured before it is written**. Today `scaling.md` calls wanting multiple instances *"the PostgreSQL line"* and `background-jobs.md` points back at `scaling.md`, so **neither answers it** — while `jobs::spawn_all` spawns two in-process loops per instance, the snapshot loop detects **edges** and submits notification candidates, and `notifications` has **no `UNIQUE` constraint**. So whether two instances send one notification or two turns on an unmeasured race. **A duplicate snapshot row is disk; a duplicate email is somebody's inbox.** Proposes no requirement and no code change; `§5` forbids writing the sentence before the measurement. | `0.81.0` |
+
+**Previously none.** `RFC 037` was proposed 2026-12-13 and accepted the same day,
 and is listed below. `RFC 036` was proposed 2026-12-12 and accepted the same day,
 and is listed below. `RFC 034` and `RFC 035` were both proposed 2026-12-10 and both
 accepted the same day, and are listed above; `RFC 030` was proposed 2026-12-05
