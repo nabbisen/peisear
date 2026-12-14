@@ -102,3 +102,52 @@ that bullet is in scope; rewriting the rest of `scaling.md` is not.**
   last paragraph.
 - **No new requirement.** If the measurement deserves one, that is the
   architect's call on `RFC 038 §6`.
+
+---
+
+## §6 — Round 2: close the contradiction this unit exposed
+
+**Round 1 is accepted.** The owning section meets all six requirements, the
+numbers carry their qualifiers, the email finding is named without its
+mechanism, and **the argument for choosing `background-jobs.md` is better
+than the architect's instinct was** — the answer needs vocabulary
+`scaling.md` does not have. Reporting the `docs_scan` false positive instead
+of quietly rewording around it is the habit this project keeps asking for.
+
+**You were right to leave `§6`'s findings alone** — the handoff licensed
+*"that bullet"*, singular and named. **Widening the bound is the architect's,
+and this is it.** Three edits, and nothing else:
+
+### §6.1 — `background-jobs.md` contradicts itself now
+
+The new section cites the dispatcher as live. Two headings later:
+
+- **`## What runs` opens *"One tokio task: `snapshot_loop`."*** `spawn_all`
+  spawns **two** — `dispatch_loop` and `snapshot_loop`. **One accurate
+  sentence naming both** is the whole fix here.
+- **`## Future jobs` lists *"Notification dispatch … Ships with the planned
+  notification surface work; see ROADMAP."*** It shipped. **Delete the
+  bullet.** The cleanup bullet beside it is still genuinely future and stays.
+
+**Do not rewrite `What runs` beyond naming the second loop.** Describing the
+dispatcher properly — channels, preferences, the cooldown — is a page subject
+of its own, and it is going to *Unscheduled work*, not into this leg.
+
+### §6.2 — `scaling.md` invites it twice, not once
+
+You named *"For multiple peisear processes against the same data: that needs
+the PostgreSQL story above."* **The sentence above it does the same thing**:
+a reverse proxy handles *"request distribution **if you do scale to multiple
+peisear processes**"*. **Both go**, redirected the same way you redirected the
+headline bullet. The proxy's real jobs — TLS, HTTP/2 — stay.
+
+### §6.3 — Bounds
+
+Unchanged: **no code change, no `README.md` change** (`STO-003`'s), no new
+requirement, **nothing about the email finding** beyond the one sentence
+already in the page. `install.md` still stays shut.
+
+**Proof:** `mdbook build docs/` with its real exit code, both hops walked in
+the rendered book again (the anchors move when headings do), and
+`cargo test -p peisear-web --lib`. Say whether the `docs_scan` rule that
+caught your first draft stayed quiet this time.
