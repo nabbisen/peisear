@@ -11,14 +11,20 @@ proposed, unamended:
 **Release**: `0.81.0`, its **first authorized leg** (2026-12-14). The rest of
 that release is unscoped and the cut is separate.
 
+**Round 1 of `STO-001` is accepted — take its `§6` next, then `STO-002`.**
+Round 1 found the mechanism this series' own handoff failed to name: the
+variance is not in edge detection but in the dispatch cooldown's
+check-then-act. **Working rule 18 caught the architect in the round that
+introduced it**, which is the rule working.
+
 **Take `STO-001` first, and do not start `STO-003` early.** `RFC 038 §5` is
 explicit: the measurement comes before the sentence, and the README section
 may not ship ahead of the answer it would send readers toward.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`STO-001`](STO-001-what-a-second-instance-does.md) | Measure what two instances against one database actually duplicate | — | **Open** |
-| [`STO-002`](STO-002-one-owning-page.md) | One page answers the multi-instance question; the others link to it | `STO-001` | Waiting |
+| [`STO-001`](STO-001-what-a-second-instance-does.md) | Measure what two instances against one database actually duplicate | — | **Round 1 accepted. Take `§6` — round 2, one question: does a configured email channel widen the window?** |
+| [`STO-002`](STO-002-one-owning-page.md) | One page answers the multi-instance question; the others link to it | `STO-001` round 2 | Waiting — **its `§3` now carries two findings from round 1's review; read them before you write a word** |
 | [`STO-003`](STO-003-which-storage-at-the-front-door.md) | `README.md` gains a storage choice | `STO-002` | Waiting |
 
 ## The rule this series is built on

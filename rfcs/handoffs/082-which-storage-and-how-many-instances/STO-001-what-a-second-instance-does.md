@@ -87,3 +87,63 @@ Yours to design; these save you time:
 - **No new CI job.**
 - Do not fold `STO-002` or `STO-003` into this round, however obvious the
   wording looks once you have the answer.
+
+---
+
+## §6 — Round 2: measure the window, not the mail
+
+**Round 1 is accepted.** The table is real, the seed was verified to produce
+the edge before being raced, and **you found the mechanism this handoff's
+`§2` failed to name** — the variance is not in edge detection, which both
+processes always win, but in the dispatch cooldown's own check-then-act.
+That is working rule 18 catching the architect in the round that introduced
+it, and it is reported as a measurement rather than dressed up as the
+hypothesis being right. Say so when you report round 2: that find is the
+unit's best work, not a footnote.
+
+**One question remains, and it decides a sentence `STO-002` will publish.**
+
+### §6.1 — Why the fourth row is not "unmeasured" but "worse"
+
+`process_event` **sends before it inserts**: the cooldown lookup is at
+`crates/peisear-notify/src/dispatch.rs:140`, `send_via_channel` for every
+channel — **email included** — runs at `:166`, and `notif_store::insert`
+only at `:191`, after that loop finishes.
+
+**So the row whose absence lets the second process notify is written after
+the first process's email round trip completes.** Your trials had no SMTP
+configured, so that gap was the two local statements you measured at 3.4 ms.
+**With SMTP configured it contains a TLS handshake and an SMTP dialogue.**
+
+**The architect's reading is therefore that your 9 of 10 is a floor, not a
+ceiling.** That reading is a code read, which by rule 18 makes it a
+hypothesis — **yours to measure, not to confirm.**
+
+### §6.2 — What to measure, and the lever
+
+**Does a configured-but-slow email channel widen the duplication window, and
+what is the rate then?**
+
+You do **not** need a trusted certificate or a real mail server. Point SMTP
+at a listener that accepts the TCP connection and never completes the
+handshake — the send fails after its own timeout, is logged and skipped
+(`dispatch.rs:167-186` treats both `Skipped` and `Err` as "carry on"), and
+the insert happens after it either way. **That measures the window rather
+than the mail**, which is the thing in question.
+
+- Report the rate over at least as many trials as round 1 (10), and say what
+  the listener did and what timeout you observed.
+- **If the rate does not move, say so plainly.** That falsifies the
+  architect's reading, and a falsified architect's reading is a good
+  outcome, reported in those words.
+- If you cannot make a hanging listener behave predictably, **say that and
+  stop** — do not substitute a real server, and do not touch this machine's
+  trust store for any reason.
+
+### §6.3 — Still bounded
+
+Unchanged from `§5`: **no code change, no documentation change, no new CI
+job, and `STO-002`/`STO-003` stay out of this round.** The dispatch
+ordering in `§6.1` is a fact about today's code, **not an invitation to
+reorder it** — if it should change, that is the architect's to decide on
+`RFC 038 §6`, after this series.

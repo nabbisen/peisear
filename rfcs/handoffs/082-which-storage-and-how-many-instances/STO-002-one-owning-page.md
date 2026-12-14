@@ -43,7 +43,32 @@ handoff:
    This is the sentence that makes the page useful rather than merely
    accurate — and if the honest answer is "run one process and accept the
    restart window", say that plainly.
-4. **Nothing about SQLite versus PostgreSQL that `STO-001` did not
+4. **The page's existing reassurance is false and must go.**
+   `background-jobs.md` today tells the reader that duplicate snapshot rows
+   are harmless — *"Median-based trend math handles this fine (it just means
+   `n` is bigger)."* **Measured in `STO-001` and verified at review, that is
+   not true of the burnout streak detector.**
+   `consecutive_overload_days` (`crates/peisear-storage/src/user_burnout.rs:96-111`)
+   counts a **run of rows**, newest-first — not elapsed days — and
+   `OVERLOAD_STREAK_WATCH = 8` is documented as *"At the default 6-hour
+   snapshot interval, 8 ≈ 2 days"* (`peisear-core/src/lib.rs:1770`) because
+   the tick writes four rows a day. **Two instances write eight, so the
+   watch threshold arrives in about one day instead of two** — a user is
+   told they are in a sustained overload streak at half the intended dwell
+   time. `STREAK_WINDOW_DAYS = 14` does not save it: a time window with
+   twice the rows inside it. **This is a threshold moving, not `n` getting
+   bigger**, and it happens in the one subsystem this product exists to be
+   gentle in. Correct the sentence; do not soften it.
+5. **The rate is a lower bound, and its scope is simultaneous starts.**
+   `STO-001`'s 9-of-10 was measured with **no SMTP configured**, and round 2
+   is measuring whether a configured email channel widens the window — the
+   dispatch path sends before it inserts. **Do not publish "9 of 10" as what
+   a reader with email enabled should expect**, and say which deployment the
+   number describes: two processes started together, which is exactly what
+   an orchestrator does. Two processes started hours apart tick hours apart
+   forever after, and the 24-hour cooldown then suppresses the second
+   cleanly.
+6. **Nothing about SQLite versus PostgreSQL that `STO-001` did not
    measure.** If two instances duplicate notifications on PostgreSQL, that is
    not a PostgreSQL fault and the page must not read as though it were.
 
