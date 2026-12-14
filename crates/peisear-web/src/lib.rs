@@ -52,6 +52,8 @@ mod prose_scan;
 #[cfg(test)]
 mod scan_support;
 #[cfg(test)]
+mod secret_debug_scan;
+#[cfg(test)]
 mod spec_scan;
 pub mod state;
 pub mod static_assets;
