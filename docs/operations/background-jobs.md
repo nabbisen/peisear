@@ -22,7 +22,12 @@ behaviour.
 
 ## What runs
 
-One tokio task: `snapshot_loop`. Each tick it does two passes:
+`jobs::spawn_all` spawns two tokio tasks: `snapshot_loop`, covered in full
+on this page, and `dispatch_loop` (in `peisear-notify`), which delivers
+notifications such as burnout-overload warnings — see
+[Multiple peisear instances](#multiple-peisear-instances) below for what's
+measured about it under more than one process. The rest of this section
+describes `snapshot_loop`; each tick it does two passes:
 
 1. **`capture_all`** — for every project that has at least one
    issue, compute the project-level health (the same numbers the
@@ -217,6 +222,3 @@ function. Already shaped to land here:
   beyond a configured retention window. See
   [data-retention.md](data-retention.md). Ships when retention
   policy is configurable.
-- **Notification dispatch** — pushing warnings out via email /
-  webhook so users see them without having to look at the page.
-  Ships with the planned notification surface work; see ROADMAP.

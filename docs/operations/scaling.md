@@ -219,12 +219,14 @@ axum + tokio handles thousands of in-flight requests on modest
 hardware. peisear's per-request cost is dominated by the
 database query (most pages render with one or two queries) and
 the Leptos render. We don't ship a load-balancer; the deployment
-expectation is that a reverse proxy in front (nginx, Caddy,
-Traefik) handles TLS, optionally HTTP/2, and request distribution
-if you do scale to multiple peisear processes.
+expectation is a reverse proxy in front (nginx, Caddy, Traefik)
+for TLS and optionally HTTP/2 — in front of a single peisear
+process, not distributing requests across more than one.
 
-For multiple peisear processes against the same data: that needs
-the PostgreSQL story above, since SQLite locking will fight you.
+Running more than one peisear process against the same data to
+share HTTP load isn't something either backend supports today —
+see [background-jobs.md](background-jobs.md#multiple-peisear-instances)
+for what's measured. PostgreSQL does not change that answer.
 
 ## The "just one binary" promise
 
