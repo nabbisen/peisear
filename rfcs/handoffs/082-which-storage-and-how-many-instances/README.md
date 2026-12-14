@@ -28,7 +28,7 @@ may not ship ahead of the answer it would send readers toward.
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
 | [`STO-001`](STO-001-what-a-second-instance-does.md) | Measure what two instances against one database actually duplicate | — | **Closed, both rounds accepted** |
-| [`STO-002`](STO-002-one-owning-page.md) | One page answers the multi-instance question; the others link to it | — | **Round 1 accepted. Take `§6` — three edits, closing a contradiction round 1 exposed** |
+| [`STO-002`](STO-002-one-owning-page.md) | One page answers the multi-instance question; the others link to it | — | **Rounds 1–2 accepted. Take `§7` — the last round: one paragraph the architect missed, plus one operator-facing sentence** |
 | [`STO-003`](STO-003-which-storage-at-the-front-door.md) | `README.md` gains a storage choice | `STO-002` | Waiting |
 
 ## The rule this series is built on

@@ -151,3 +151,58 @@ already in the page. `install.md` still stays shut.
 the rendered book again (the anchors move when headings do), and
 `cargo test -p peisear-web --lib`. Say whether the `docs_scan` rule that
 caught your first draft stayed quiet this time.
+
+---
+
+## §7 — Round 3: the last one, and the answer to your question
+
+**Round 2 is accepted** — three hunks, nothing else, both hops re-walked in
+the rendered book, `docs_scan` quiet. **And you asked the right question
+instead of either widening or staying silent.**
+
+**The answer: the lead paragraph was missed, not routed to *Unscheduled
+work*.** The architect named three spots after reading two sections and never
+swept the file. You found it by reading the page the way a reader does —
+from the top.
+
+**So the sweep was done before writing this**, across all of `docs/` with the
+specification history excluded:
+
+- **`background-jobs.md:3-8` is the only remaining false claim in the
+  published documentation.**
+- `workspace-layout.md:57`, `crate-boundaries.md:114` and
+  `external-design.md:308` all describe the dispatch pipeline in the
+  **present tense** and need nothing.
+
+**That is why this is round 3 and not rounds 3, 4 and 5.**
+
+### §7.1 — The lead paragraph
+
+*"peisear runs a small background tokio task … Today this task is the
+snapshot writer … Future tasks (optional cleanup, notification dispatch) will
+live as siblings in `peisear-web::jobs`."*
+
+Two tasks, and one of the two "future" examples shipped. **Same fix as
+`What runs` got, same bound**: name both, keep it short, do not describe the
+dispatcher's behaviour here. The cleanup example is still genuinely future
+and stays.
+
+### §7.2 — `### Disabling the task`, which is the architect's addition
+
+That section tells an operator who wants to run *"without the background
+job"* to comment out `jobs::spawn_all` and rebuild. **That line now stops two
+loops.** Someone following it to stop snapshot rows also stops
+**notification dispatch**, and nothing on the page says so.
+
+**One sentence**, stating that commenting out `spawn_all` disables both and
+that notifications stop with it. Not a redesign of the disabling story —
+there is still no flag, and inventing one is not this unit's business.
+
+### §7.3 — Bounds, last time
+
+**No code change, no `README.md` change** (`STO-003`'s, and it is next), no
+new requirement, **nothing about the email finding**. `install.md` stays
+shut. Proof as before: real exit codes, the rendered page rather than the
+markdown, and whether `docs_scan` stayed quiet.
+
+**When round 3 is accepted this unit is closed and `STO-003` is open.**
