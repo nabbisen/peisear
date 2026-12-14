@@ -15,11 +15,16 @@ still live — `FIX-004` and `PIN-001` are open there. **The two series do not
 share a file.** `080` is barred from changing shipped behaviour; **this one
 is the leg that changes it.**
 
-**`RED-001` is accepted (`4e76659`, reviewed 2026-12-14, no amendment). Take
-`RED-002` next.** Its `§3.2` is the part that matters: plant each rule
-separately and show that adding `Debug` to `DispatchContext` fires the type
-rule and **not** the name rule — that contrast is the argument for having two
-rules at all. `RED-003` records what the other two did.
+**`RED-001` and `RED-002` are accepted. Take `RED-004` next** — it is two
+things that are really one: redact `ChangePasswordForm`, the fifth type
+`RED-002`'s scan found, **and turn the scan's real-tree test into an actual
+assertion**, which it could not be while the tree was dirty. `RED-003` waits
+on it.
+
+**`RED-002` is the unit this series was written for.** It found what the
+architect's own enumeration missed — `RFC 037 §2a` records both the type and
+the one-character regex flaw that hid it — and it found a parser bug in
+itself by reading the real tree when every rule-logic test passed.
 
 *`RED-001` corrected this series' own handoff: `RED-001 §1`'s line numbers
 pointed at each `#[derive]` line rather than the `struct` line, off by one in
@@ -29,8 +34,9 @@ the working rules ask for.*
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
 | [`RED-001`](RED-001-four-types-that-redact.md) | Hand-written `Debug` on the four secret-bearing types | — | **Accepted** `4e76659`, no amendment |
-| [`RED-002`](RED-002-the-scan-is-the-deliverable.md) | The two scan rules and the type registry | `RED-001`, met | **Open** |
-| [`RED-003`](RED-003-the-requirement-this-leg-owes.md) | `NFR-SEC-009`, Appendix A, and the release's own documents | `RED-002` | Waiting |
+| [`RED-002`](RED-002-the-scan-is-the-deliverable.md) | The two scan rules and the type registry | `RED-001` | **Accepted** `976cde3` — and it found a fifth type the RFC's own enumeration missed |
+| [`RED-004`](RED-004-the-fifth-type-and-the-assertion.md) | `ChangePasswordForm`, and turning the scan's real-tree test into an assertion | `RED-002`, met | **Open** |
+| [`RED-003`](RED-003-the-requirement-this-leg-owes.md) | `NFR-SEC-009`, Appendix A, and the release's own documents | **`RED-004`** | Waiting — `NFR-SEC-009` cannot be recorded `Implemented` while a fifth type is unredacted and the check is a no-op |
 
 ## The one rule, stated once
 

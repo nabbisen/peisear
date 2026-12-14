@@ -168,3 +168,78 @@ entry today (`0.1.36`), unified — verified at review.
 
 Nothing in `.github/`. No new test target. No change to what either test
 asserts. No relaxing of the floor.
+
+
+## §8 — Round 3, requested 2026-12-14, with a remedy already measured
+
+**Round 2 (`43d5a88`) is accepted.** One helper, the drift sentence, and the
+sibling from 15% to ≈2.3% — and the bar was missed and **said so in the
+first line of `§7.3`** rather than re-run until a clean batch appeared. That
+is worth more here than a clean number.
+
+**Your Poisson note is now project policy for this file**: round 1's 0 in
+360 was never proof of zero, only of much lower. Both tests are treated as
+having an unmeasured residual until something structural removes it.
+
+### §8.1 — The remedy, measured by the architect at review
+
+**A `Dispatch` registered for the process's lifetime, that is never anyone's
+default.** Created once in `TestApp::spawn` before any request is made, every
+callsite registered from then on computes its interest with a claimant
+present — so `Interest::never()` **is never cached in the first place**,
+rather than being repaired after the fact. It receives no events, because
+events go to the current thread's default, which it never is.
+
+Planted into all three `spawn` bodies, **with your warm-up left in place**:
+
+| Tree | Sibling batch, repaired test skipped | Failures |
+|---|---|---|
+| `43d5a88` as committed | 350 runs (your four batches) | **8 (≈2.3%)** |
+| **plus the registered dispatcher** | **250 runs (architect's)** | **0** |
+
+P(0 in 250 at 2.3%) ≈ 0.3%. The shape measured was
+`std::mem::forget(tracing::Dispatch::new(fmt().with_writer(std::io::sink)
+.with_env_filter("debug").finish()))` behind a `OnceLock`, planted by file
+copy and restored by file copy.
+
+**`tests/common/server.rs` was out of your scope to decide. It was the
+architect's, and it is decided: put it there.** Prefer a
+`static KEEPALIVE: OnceLock<tracing::Dispatch>` that *holds* the dispatch to
+`mem::forget` — same effect, and a reader can see what keeps it alive.
+
+### §8.2 — The experiment that is still open, and one of mine that was invalid
+
+**Can the warm-ups go away once the dispatcher is registered?** If they can,
+this file loses two warm-up requests, a `rebuild_interest_cache()` call, and
+the `tracing-core` dependency — a much smaller thing to maintain.
+
+**My attempt to answer it was invalid and I am telling you so**: removing the
+warm-up gave 100 failures in 100 runs, but the failure was *"400 Bad Request
+— Current password is incorrect"* at `smoke.rs:947`. **The sibling's warm-up
+changes the password**, so removing it breaks the test's premise, and the
+result says nothing about the race.
+
+**Answer it on the first test**, whose warm-up only registers another user
+and mutates nothing the assertions depend on: registered dispatcher in place,
+that test's warm-up and rebuild removed, **150 runs of the full binary**. If
+it is clean, propose removing both warm-ups and the dependency — and **say so
+as a proposal**, because dropping the sibling's warm-up needs its own
+thinking (it is load-bearing state, not just a warming call).
+
+### §8.3 — The bar
+
+1. The dispatcher in `tests/common/server.rs`, with the mechanism comment
+   **there** and `smoke.rs`'s comment reduced to a pointer rather than a
+   second copy.
+2. **200 runs with the repaired test skipped, 0 failures**, and **150 runs of
+   the full binary, 0 failures** — counted by the runner. Larger than before
+   on purpose: 100 runs cannot distinguish 0% from 1%.
+3. `§8.2`'s experiment, with its result either way.
+4. **Do not re-measure the 2.3% residual.** It is recorded here.
+
+### §8.4 — Bounds
+
+Nothing in `.github/`. No new test target. No change to what either test
+asserts, and no relaxing of the floor. **`connect_test_pool` and the pool
+values stay exactly as `FIX-001` left them** — this adds one registration to
+`spawn`, nothing else.

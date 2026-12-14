@@ -71,6 +71,30 @@ found it**: the secret is one type deeper. Adding `Debug` to it at any point
 in the future would reintroduce the hazard silently, and `§6` is written the
 way it is because of this one find.
 
+## 2a — Correction, 2026-12-14: the enumeration was incomplete
+
+**`RED-002`'s scan found a fifth type the table above missed**, on the day it
+was built — which is the argument for `§6` making itself, one day after this
+document was accepted.
+
+`crates/peisear-web/src/handlers/settings.rs:172` **`ChangePasswordForm`**
+derives `Debug` over **three** plaintext password fields —
+`current_password`, `new_password`, `confirm_password` — in the handler whose
+whole purpose is changing a password. **In scope**, and repaired by
+`RED-004`.
+
+**Why `§2` missed it**: the architect's enumerating regex anchored
+`\b(password|secret|token|credential)` with a word boundary, which an
+underscore does not provide, so `password` and `password_hash` matched while
+`current_password` did not. **One character.** `§8` said a third blind spot
+of the same family might exist and this document would not know; it did, and
+a check is how it became known rather than a guess.
+
+**`§1`'s measurement is unaffected** and was re-verified: nothing prints any
+of these types. `ChangePasswordForm` has no `{:?}` call site and no
+`#[instrument]` — the hazard was latent in this one exactly as in the other
+four.
+
 ## 3 — The decision
 
 **A type that can carry a secret implements `Debug` by hand, printing

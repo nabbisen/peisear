@@ -19,10 +19,12 @@ owner's alone.
 
 **`FIX-001`, `FIX-002` and `FIX-003` are accepted (reviewed 2026-12-12 and
 2026-12-13). Take `FIX-004` next**, and `PIN-001` beside it — they share no
-file. **`FIX-004` is in round 2** — its `§7`, added 2026-12-14, is the whole
-request: apply the proven remedy to the sibling test (reproduced failing at
-6 of 40), put the mechanism comment in one helper instead of two copies, and
-do **not** re-measure the failing shape. Round 1 is correct and stays.
+file. **`FIX-004` is in round 3** — its `§8`, added 2026-12-14, carries a remedy
+the architect measured at review: **a `Dispatch` registered for the
+process's lifetime, created in `TestApp::spawn` before any request**, which
+took the sibling's residual from ≈2.3% to **0 in 250 runs**. That file was
+out of the unit's scope to decide and the decision has been made. Rounds 1
+and 2 are accepted and stay.
 *(It had already been rewritten on 2026-12-13 before anyone started it* — the first version
 ranked its candidates cheapest-first, which is the wrong order here, and its
 `§3` now asks for three things together: **a mechanism stated at source, 100
@@ -36,7 +38,7 @@ test target.*
 | [`FIX-001`](FIX-001-a-fixture-that-owns-its-pool.md) | The test fixture configures its own pool and panics with a message that names what it could not do | — | **Accepted** `111ac5c`, with one architect amendment applied at review |
 | [`FIX-002`](FIX-002-summon-the-pool-timeout.md) | Reproduce the pool-acquire timeout, or report honestly that it could not be summoned | `FIX-001` | **Accepted** 2026-12-13, no commit — a mechanism reproduced under synthetic load; **the single-threaded CI condition is still unreproduced** |
 | [`FIX-003`](FIX-003-summon-the-smoke-flake.md) | Reproduce `smoke.rs`'s flake, or report honestly that it could not be summoned | — | **Accepted** 2026-12-13, no commit — reproduced at 9.1% over 55 architect runs; always the population floor, always 0 bytes |
-| [`FIX-004`](FIX-004-a-capture-that-means-something.md) | Repair the capture, verified against `FIX-003`'s reproduction | `FIX-003` | **Round 2** — round 1 (`be87555`) verified correct at 60/60; the untouched sibling is exposed, reproduced by the architect at **6 of 40**, and its repair is now licensed. See the handoff's `§7` |
+| [`FIX-004`](FIX-004-a-capture-that-means-something.md) | Repair the capture, verified against `FIX-003`'s reproduction | `FIX-003` | **Round 3** — rounds 1–2 accepted (`be87555`, `43d5a88`); the sibling is at ≈2.3% and the architect measured a structural remedy at **0 in 250**. See the handoff's `§8` |
 | [`PIN-001`](PIN-001-what-the-pin-is-buying.md) | Measure what `--test-threads=1` actually buys, so `NFR-REL-004` moves on evidence or does not move | `FIX-003`, met | **Open**, in parallel with `FIX-004` — but read `FIX-003`'s finding first: at default parallelism the `smoke` target fails ~9% of the time *today*, so measure it last or measure it knowing that |
 
 ## The rule this series is built on, stated once
