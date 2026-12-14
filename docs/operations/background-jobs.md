@@ -1,11 +1,11 @@
 # Background jobs
 
-peisear runs a small background tokio task alongside the web server,
-co-located in the same process. Today this task is the **snapshot
-writer**, which feeds the trend chip on `<HealthStrip>` and the
-sustainability panel at `/me`. Future tasks (optional cleanup,
-notification dispatch) will live as siblings in
-`peisear-web::jobs`.
+peisear runs two background tokio tasks alongside the web server,
+co-located in the same process: the **snapshot writer**, which feeds
+the trend chip on `<HealthStrip>` and the sustainability panel at
+`/me`, and the **notification dispatcher**, which delivers warnings
+such as burnout-overload notices. A future task (optional cleanup)
+will live as a sibling in `peisear-web::jobs`.
 
 This document is for operators who want to understand:
 
@@ -157,8 +157,10 @@ For a short-lived test or migration scenario, you may want to run
 peisear without the background job. There is no flag for this
 today; the supported workaround is to comment out the
 `jobs::spawn_all` line in `crates/peisear/src/main.rs` and
-rebuild. For a permanent disabling story, see the same advice as
-above — open an issue with the use case.
+rebuild — **this stops both tasks together**, snapshots and
+notification dispatch alike, not just one. For a permanent
+disabling story, see the same advice as above — open an issue with
+the use case.
 
 ### Multiple peisear instances
 
