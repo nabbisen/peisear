@@ -80,3 +80,22 @@ draft, which you may improve — **say so if you do**:
 - **No new feature flag, no change to what the published artefacts build.**
   The caveat describes today's reality; changing that reality is a release
   decision and the owner's.
+
+---
+
+## §6 — Two things that changed while you were in `STO-002`
+
+**`STO-002` is closed, so the page you link to exists.**
+`docs/operations/background-jobs.md#multiple-peisear-instances` is now the
+one owning answer to the multi-instance question, and `scaling.md` redirects
+to it from two places. **If the README's new section needs to gesture at
+"how many instances", it links there and says nothing itself.**
+
+**And the README matters more than when this unit was written.** The
+published documentation site has not deployed since 2026-11-18 — 27 days,
+measured in `ISSUE-008`, and not this series' to fix. `README.md` is read
+from `main` and from crates.io, **both of which are current by
+construction**, so it is the one front door that works today. That is not a
+reason to widen this unit; it is a reason to get its three details in `§3`
+exactly right, and to re-verify the published-artefact caveat rather than
+inherit it, as `§3.2` already says.

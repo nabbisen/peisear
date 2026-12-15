@@ -11,7 +11,12 @@ proposed, unamended:
 **Release**: `0.81.0`, its **first authorized leg** (2026-12-14). The rest of
 that release is unscoped and the cut is separate.
 
-**`STO-001` is closed, both rounds accepted — take `STO-002` next.**
+**`STO-001` and `STO-002` are both closed — take `STO-003`, the last unit.**
+`STO-002` ran three rounds, and the two findings that mattered most in it
+came from the unit rather than the architect: `scaling.md`'s second
+invitation to run multiple instances, and the lead paragraph that still
+called the notification dispatcher future work. **Both were found by reading
+the page the way a reader does, from the top.**
 Round 1 found the mechanism this series' own handoff failed to name: the
 variance is not in edge detection but in the dispatch cooldown's
 check-then-act. **Round 2 then falsified the architect's follow-up reading
@@ -28,8 +33,8 @@ may not ship ahead of the answer it would send readers toward.
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
 | [`STO-001`](STO-001-what-a-second-instance-does.md) | Measure what two instances against one database actually duplicate | — | **Closed, both rounds accepted** |
-| [`STO-002`](STO-002-one-owning-page.md) | One page answers the multi-instance question; the others link to it | — | **Rounds 1–2 accepted. Take `§7` — the last round: one paragraph the architect missed, plus one operator-facing sentence** |
-| [`STO-003`](STO-003-which-storage-at-the-front-door.md) | `README.md` gains a storage choice | `STO-002` | Waiting |
+| [`STO-002`](STO-002-one-owning-page.md) | One page answers the multi-instance question; the others link to it | — | **Closed, three rounds accepted** |
+| [`STO-003`](STO-003-which-storage-at-the-front-door.md) | `README.md` gains a storage choice | — | **Open — take it. It is this leg's actual deliverable, and `§5` of its own file is now shorter than it was: the owning page exists, so you may link to it** |
 
 ## The rule this series is built on
 
