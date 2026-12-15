@@ -58,3 +58,52 @@ Also required: every existing test in `peisear-notify`'s and
 - Anything found outside this unit's own scope while implementing it — a
   defect, a gap, a gate — is reported, not silently fixed or silently
   routed around.
+
+---
+
+## §6 — Round 2: make the rule a property, not a list
+
+**Round 1 is accepted.** The order is right, the timeout is a `const` mapped
+onto the existing error with no new variant, and **`dispatched_via` is
+stricter than the architect's own leaning** — an email-only user's row
+inserts **empty** rather than naming a channel that has not sent. The
+10-second bound is argued rather than guessed, and the argument is better
+than the 30 seconds the withdrawn draft mentioned. **Nothing in round 1 is
+being changed.**
+
+**One durability point, and it is about the next developer, not this code.**
+
+`dispatch.rs` splits the channels with `.filter(|c| **c != channel_id::EMAIL)`
+and its own comment says *"every other channel today is synchronous and
+infallible"* — **true, and the comment knows the word *today* is doing the
+work.** Meanwhile `channel.rs`'s webhook arm returns `Ok(())` from inside
+that pre-insert loop, and its comment says the real implementation
+*"POSTs"*.
+
+**So the next network channel arrives on the wrong side of the insert**, and
+the defect `RFC 039` just fixed comes back for webhook users — reintroduced
+by someone doing exactly what the stub's comment tells them to do.
+
+### §6.1 — What to change
+
+**Name the rule as a property of the channel**: a small
+`is_network(channel) -> bool` beside the channel ids, used for the split in
+`dispatch.rs`, and the webhook stub pointing at it — *"when this becomes a
+real POST, it belongs on the network side of `is_network`."*
+
+Then adding the real webhook is **one line in the file the developer already
+has open**, instead of a thing they have to remember about another file.
+
+### §6.2 — Bounds
+
+- **No behaviour change today.** `is_network` is true for `email` and false
+  for `in_app` and `webhook`-as-a-stub; the split behaves exactly as it does
+  now.
+- **One test** that the predicate classifies today's three ids. Nothing else.
+- **Not a rewrite**, not a new error variant, no change to the timeout, the
+  ordering, or `dispatched_via`.
+- **Nothing about `ISSUE-009`** — that is a separate subject with the
+  architect and the owner, and it is **not** this unit's to fix even though
+  it lands in the same file.
+
+**When round 2 is accepted this unit is closed.**
