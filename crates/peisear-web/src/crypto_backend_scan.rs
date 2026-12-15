@@ -20,6 +20,18 @@
 //! Follows [`crate::entry_criterion_scan`]'s split: a pure
 //! [`violations`] over an [`Input`], and a thin [`real`] that reads
 //! the filesystem.
+//!
+//! **That split is load-bearing, not stylistic, for this particular
+//! scan**: a lockfile check cannot be proven non-vacuous by planting a
+//! second backend into the repository's own `Cargo.lock` and watching
+//! the live test go red. Cargo rewrites `Cargo.lock` before a test
+//! binary runs, dropping any package nothing in the dependency graph
+//! actually pulls -- a planted entry disappears before [`real`] ever
+//! reads it, and the live test stays green regardless of whether
+//! [`violations`] works. The only way to prove it is a planted *text*
+//! passed through [`Input`], which is what the four tests beside this
+//! one do; [`real`] exists only to feed the actual lockfile through
+//! the same already-proven function once, not to be planted into.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -78,8 +90,16 @@ pub(crate) fn violations(input: &Input) -> Vec<String> {
     }
 }
 
+/// Reads the repository's real `Cargo.lock`. Fails loudly rather than
+/// returning an empty string on any read error: `violations("")` is
+/// empty, so a silent fallback here would make the one test that
+/// guards the real lockfile pass while examining nothing, the moment
+/// this path stops resolving (a crate rename, a directory move, a
+/// packaged build without the workspace's `../../Cargo.lock`).
 pub(crate) fn real() -> String {
-    fs::read_to_string(repo_root().join("Cargo.lock")).unwrap_or_default()
+    let path = repo_root().join("Cargo.lock");
+    fs::read_to_string(&path)
+        .unwrap_or_else(|err| panic!("crypto_backend_scan: could not read {path:?}: {err}"))
 }
 
 #[cfg(test)]
