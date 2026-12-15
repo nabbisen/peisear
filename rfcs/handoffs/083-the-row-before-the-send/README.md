@@ -21,7 +21,7 @@ formalized rather than invented.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`ROW-001`](ROW-001-the-row-before-the-send.md) | Insert the notification row before attempting email; bound the email send with a timeout | — | **Round 1 accepted. Take `§6` — round 2, one durability edit: name the network/non-network rule as a property so the real webhook cannot land on the wrong side of the insert** |
+| [`ROW-001`](ROW-001-the-row-before-the-send.md) | Insert the notification row before attempting email; bound the email send with a timeout | — | **Round 2 accepted. Take `§7` — round 3, correcting a bound the architect drew wrong: the post-insert block must read `is_network` too, or flipping it silently drops a channel** |
 
 ## What this series must not do
 

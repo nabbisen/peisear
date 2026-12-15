@@ -20,7 +20,7 @@ after a defect the dev team found incidentally (not sought) while building
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`TLS-001`](TLS-001-one-crypto-backend.md) | Pin `peisear-notify`'s SMTP transport to the one `rustls` crypto-provider backend `peisear-storage` already requires; add a standing `Cargo.lock` check; add the implicit-TLS regression test | — | **Implemented, gates green** |
+| [`TLS-001`](TLS-001-one-crypto-backend.md) | Pin `peisear-notify`'s SMTP transport to the one `rustls` crypto-provider backend `peisear-storage` already requires; add a standing `Cargo.lock` check; add the implicit-TLS regression test | — | **Round 1 accepted. Take `§6` — round 2, one assertion: the live lockfile check has no floor, so it passes while examining nothing if the path ever stops resolving** |
 
 ## What this series must not do
 

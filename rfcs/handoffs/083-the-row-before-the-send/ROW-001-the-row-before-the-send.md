@@ -107,3 +107,53 @@ has open**, instead of a thing they have to remember about another file.
   it lands in the same file.
 
 **When round 2 is accepted this unit is closed.**
+
+---
+
+## §7 — Round 3: the architect's bound was wrong, and this corrects it
+
+**Round 2 is accepted** — `is_network` is where it should be, the webhook
+stub points at it, behaviour is identical, one test. **You obeyed `§6.2`'s
+"not a rewrite" exactly, and you reported the limit it left behind.** That
+report is why this round exists.
+
+### §7.1 — What the bound left behind
+
+`is_network` governs only **exclusion** from the pre-insert loop. The
+post-insert block still names `channel_id::EMAIL` literally.
+
+**So trace the next developer.** The stub tells them a real POST *"belongs on
+the network side of `is_network`"*. They flip it. Webhook leaves the
+pre-insert loop — **and nothing sends it, because the post-insert block only
+sends email.**
+
+**Before round 2 a real webhook would at least have been attempted**, on the
+wrong side of the insert — a latency defect. **After round 2, flipping the
+one predicate the comment invites them to flip silently drops delivery
+entirely**: a user who configured a notification receives nothing, and no
+error is logged anywhere. **That is a worse failure than the one round 2
+closed, and it is the architect's bound that put it there.**
+
+### §7.2 — The edit, which removes a concept rather than adding one
+
+Replace `if channels.contains(&channel_id::EMAIL)` with a loop over
+`channels.iter().filter(|c| is_network(c))` — collect the successes, and run
+**one** `update_dispatched_via` if any succeeded.
+
+**Count the concepts**: today it is one loop, one predicate and one hardcoded
+branch; after, it is two loops and one predicate. **Fewer, not more** — and
+the flip the stub invites becomes genuinely one line.
+
+### §7.3 — Bounds
+
+- **Behaviour must be identical today**, while `is_network` is only email.
+  Say how you confirmed that, not just that you did.
+- **No change** to the ordering, the timeout, `dispatched_via`'s rule, or
+  `is_network` itself.
+- **One test** is enough if the existing ones already cover the email path:
+  say which test proves a network channel is still attempted after the
+  insert.
+- Nothing about `ISSUE-009` / `RFC 040` — different series.
+
+**This time round 3 closes the unit, and the reason the closing line moved is
+recorded above rather than quietly.**
