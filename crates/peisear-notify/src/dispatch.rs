@@ -197,25 +197,28 @@ async fn process_event(
     )
     .await?;
 
-    // Email, if wanted, is attempted only now — after the row the
-    // in-app inbox reads already exists. A stuck or failed send no
-    // longer changes the fact that the user was already notified; on
-    // success the row is updated so the audit trail names a delivery
-    // that actually happened, never one that hasn't.
-    if channels.contains(&channel_id::EMAIL) {
-        let result = send_via_channel(
-            channel_id::EMAIL,
-            event,
-            ctx.smtp.as_ref(),
-            user_email.as_deref(),
-        )
-        .await;
-        log_send_result(channel_id::EMAIL, event, &result);
+    // Network channels (today, only email), if wanted, are attempted
+    // only now — after the row the in-app inbox reads already exists.
+    // A stuck or failed send no longer changes the fact that the user
+    // was already notified; if any succeeded, the row is updated once
+    // so the audit trail names deliveries that actually happened,
+    // never ones that haven't (`ROW-001` round 3: a loop over
+    // `is_network`, not a hard-coded branch on `EMAIL` — the branch
+    // round 2 left here meant flipping `is_network` for a real webhook
+    // would have excluded it from *both* loops, dropping delivery
+    // entirely with no error anywhere).
+    let mut network_delivered: Vec<String> = Vec::new();
+    for chan in channels.iter().filter(|c| is_network(c)) {
+        let result = send_via_channel(chan, event, ctx.smtp.as_ref(), user_email.as_deref()).await;
+        log_send_result(chan, event, &result);
         if result.is_ok() {
-            delivered.push(channel_id::EMAIL.to_string());
-            let delivered_refs: Vec<&str> = delivered.iter().map(|s| s.as_str()).collect();
-            notif_store::update_dispatched_via(&ctx.db, &id, &delivered_refs).await?;
+            network_delivered.push((*chan).to_string());
         }
+    }
+    if !network_delivered.is_empty() {
+        delivered.extend(network_delivered);
+        let delivered_refs: Vec<&str> = delivered.iter().map(|s| s.as_str()).collect();
+        notif_store::update_dispatched_via(&ctx.db, &id, &delivered_refs).await?;
     }
 
     Ok(DispatchOutcome {
