@@ -91,3 +91,18 @@ async fn email_send_against_a_silent_listener_fails_within_the_bound() {
          plus generous CI slack — it must not hang indefinitely"
     );
 }
+
+/// `ROW-001` round 2: `is_network` classifies today's three channel
+/// ids correctly. Not exhaustive over a type (these are `&str`
+/// constants, not an enum — the same reason
+/// `peisear-core::notifications::enumeration_guard` exists one crate
+/// over), so this is a tripwire on the three known values, not a
+/// proof the function can never be wrong about a fourth.
+#[test]
+fn is_network_classifies_the_three_known_channels() {
+    use peisear_core::notifications::channel;
+
+    assert!(is_network(channel::EMAIL), "email is the network channel");
+    assert!(!is_network(channel::IN_APP), "in_app is a local no-op");
+    assert!(!is_network(channel::WEBHOOK), "webhook is still a log stub");
+}

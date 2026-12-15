@@ -13,7 +13,12 @@
 //!   [`ChannelSendError::Send`] with the upstream error
 //!   wrapped if the SMTP exchange itself fails.
 //! - **`webhook`**: still a log stub. Real implementation is a
-//!   separate piece of work (Phase 2).
+//!   separate piece of work (Phase 2) -- see [`is_network`]'s own
+//!   doc comment for what that implementation must also do.
+//!
+//! [`is_network`] names which channels `dispatch::process_event`
+//! must send *after* the notification row exists (`RFC 039 §3`):
+//! today, exactly `email`.
 
 use std::time::Duration;
 
@@ -22,6 +27,21 @@ use peisear_core::notifications::channel as channel_id;
 use crate::config::SmtpConfig;
 use crate::dispatch::DispatchEvent;
 use crate::email::EmailError;
+
+/// Whether sending via `channel` can block on a network round trip
+/// whose outcome isn't known locally -- the property `dispatch.rs`'s
+/// insert-before-send split (`RFC 039 §3`) actually needs, named as a
+/// property of the channel rather than left as a one-off inequality
+/// against `EMAIL` (`ROW-001` round 2). `email` is the only one today;
+/// `in_app` is a no-op and `webhook` is still a log stub. **When
+/// `webhook` becomes a real POST, flipping it to `true` here is the
+/// whole change** -- `dispatch.rs`'s loop reads this function, not a
+/// hard-coded list, so a second network channel cannot land on the
+/// wrong side of the insert by someone forgetting a second place to
+/// edit.
+pub fn is_network(channel: &str) -> bool {
+    channel == channel_id::EMAIL
+}
 
 /// How long one email send (connect, login, send, quit — the whole
 /// of [`crate::email::send_email`]) may run before `RFC 039` calls it
@@ -127,7 +147,11 @@ pub async fn send_via_channel(
             // Stub. Real impl reads a per-user webhook URL
             // from preferences (column to be added) and POSTs.
             // Today we log and succeed; webhook configuration
-            // UI will land alongside this in a follow-up.
+            // UI will land alongside this in a follow-up. When
+            // the POST is real, it belongs on the network side
+            // of `is_network` above -- that flip is the whole
+            // change dispatch.rs's insert-before-send ordering
+            // needs to keep covering webhook too.
             tracing::info!(
                 user_id = %event.user_id,
                 kind = %event.kind,

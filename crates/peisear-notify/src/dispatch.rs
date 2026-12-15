@@ -10,7 +10,7 @@ use peisear_core::notifications::{Severity, channel as channel_id};
 use peisear_storage::{Pool, notifications as notif_store, subjects::SubjectId};
 use tokio::sync::mpsc;
 
-use crate::channel::{ChannelSendError, send_via_channel};
+use crate::channel::{ChannelSendError, is_network, send_via_channel};
 
 /// One thing to potentially notify about. Built by callers
 /// (typically a snapshot/jobs loop in `peisear-web`); consumed
@@ -161,18 +161,20 @@ async fn process_event(
         None
     };
 
-    // `RFC 039`: email is the one channel whose outcome isn't known
-    // without a network round trip — bounded by `channel::send_via_channel`'s
-    // own timeout, but still unbounded relative to a local insert. Every
-    // other channel today is synchronous and infallible (`in_app` is a
-    // no-op; the audit row insert below *is* the in-app artefact, per
-    // `channel.rs`'s own doc comment — `webhook` is a log stub), so they
-    // are sent first and the row is inserted with their real result
-    // before email is attempted at all. The in-app notification — the
-    // channel every user has by default — is then never held hostage by
-    // a mail host that accepts a connection and goes quiet.
+    // `RFC 039`: a channel `is_network` (today, only email) isn't
+    // known to have succeeded or failed without a network round trip —
+    // bounded by `channel::send_via_channel`'s own timeout, but still
+    // unbounded relative to a local insert. Every other channel is
+    // sent first and the row is inserted with their real result before
+    // any network channel is attempted at all (`ROW-001` round 2: the
+    // split reads `is_network`, not a hard-coded inequality, so a
+    // second network channel cannot land on the wrong side of the
+    // insert without that function changing too). The in-app
+    // notification — the channel every user has by default — is then
+    // never held hostage by a mail host that accepts a connection and
+    // goes quiet.
     let mut delivered: Vec<String> = Vec::with_capacity(channels.len());
-    for chan in channels.iter().filter(|c| **c != channel_id::EMAIL) {
+    for chan in channels.iter().filter(|c| !is_network(c)) {
         let result = send_via_channel(chan, event, ctx.smtp.as_ref(), user_email.as_deref()).await;
         log_send_result(chan, event, &result);
         if result.is_ok() {
