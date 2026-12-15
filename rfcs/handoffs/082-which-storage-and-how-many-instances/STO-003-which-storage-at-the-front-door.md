@@ -94,8 +94,12 @@ to it from two places. **If the README's new section needs to gesture at
 **And the README matters more than when this unit was written.** The
 published documentation site has not deployed since 2026-11-18 — 27 days,
 measured in `ISSUE-008`, and not this series' to fix. `README.md` is read
-from `main` and from crates.io, **both of which are current by
-construction**, so it is the one front door that works today. That is not a
+from `main` and from crates.io. **`main` is current by construction;
+crates.io is not** — `crates/peisear/Cargo.toml:4` sets `readme =
+"../../README.md"`, so the root README is the crate's front page there,
+rendered from the **last published version**. **Corrected 2026-12-15**: an
+earlier draft of this paragraph called both current, which is wrong about
+crates.io and was the architect's error, not this unit's. That is not a
 reason to widen this unit; it is a reason to get its three details in `§3`
 exactly right, and to re-verify the published-artefact caveat rather than
 inherit it, as `§3.2` already says.
