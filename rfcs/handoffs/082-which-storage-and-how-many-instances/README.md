@@ -11,7 +11,18 @@ proposed, unamended:
 **Release**: `0.81.0`, its **first authorized leg** (2026-12-14). The rest of
 that release is unscoped and the cut is separate.
 
-**`STO-001` and `STO-002` are both closed — take `STO-003`, the last unit.**
+**Series `082` is closed. All three units are accepted; nothing here is open,
+and no further round is coming.** Do not start work in this series again
+without a new handoff.
+
+**What it delivered** (`0.81.0`'s first leg): a visitor is told at the front
+door that a storage choice exists and what the downloads contain;
+`background-jobs.md` owns the multi-instance answer, measured; `scaling.md`
+redirects to it from both places it used to invite the deployment; and a
+published reassurance that was **false** — *"median-based trend math handles
+this fine"* — is corrected.
+
+**Previously:**
 `STO-002` ran three rounds, and the two findings that mattered most in it
 came from the unit rather than the architect: `scaling.md`'s second
 invitation to run multiple instances, and the lead paragraph that still
@@ -34,7 +45,7 @@ may not ship ahead of the answer it would send readers toward.
 |---|---|---|---|
 | [`STO-001`](STO-001-what-a-second-instance-does.md) | Measure what two instances against one database actually duplicate | — | **Closed, both rounds accepted** |
 | [`STO-002`](STO-002-one-owning-page.md) | One page answers the multi-instance question; the others link to it | — | **Closed, three rounds accepted** |
-| [`STO-003`](STO-003-which-storage-at-the-front-door.md) | `README.md` gains a storage choice | — | **Open — take it. It is this leg's actual deliverable, and `§5` of its own file is now shorter than it was: the owning page exists, so you may link to it** |
+| [`STO-003`](STO-003-which-storage-at-the-front-door.md) | `README.md` gains a storage choice | — | **Closed, accepted first round** |
 
 ## The rule this series is built on
 
