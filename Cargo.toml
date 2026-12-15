@@ -78,8 +78,22 @@ rand_core                   = { version = "0.6", features = ["std"] }
 # pass-through feature on wasm-smtp-tokio gives us
 # `SmtpClient::send_message`, which takes a
 # `mail_builder::MessageBuilder` directly.
+#
+# `RFC 040`: `wasm-smtp-tokio`'s own default features pull `rustls`
+# with the `aws-lc-rs` crypto-provider backend, while `sqlx`'s
+# `runtime-tokio-rustls` (below) pulls the same `rustls` with `ring`.
+# Cargo unifies both features onto one `rustls`, and nothing in this
+# workspace calls `CryptoProvider::install_default()`, so the first
+# real TLS handshake panicked (`ISSUE-009`). `default-features =
+# false` drops `aws-lc-rs` entirely; `native-roots` is re-added
+# explicitly because it was the other half of the crate's own
+# `default = ["native-roots", "aws-lc-rs"]`, and `ring` replaces
+# `aws-lc-rs` with the backend `sqlx` already requires, so the binary
+# carries one crypto stack instead of two.
+# `crypto_backend_scan` (`peisear-web`) fails if a second one ever
+# comes back.
 wasm-smtp                   = "0.9"
-wasm-smtp-tokio             = { version = "0.9", features = ["mail-builder"] }
+wasm-smtp-tokio             = { version = "0.9", default-features = false, features = ["mail-builder", "native-roots", "ring"] }
 wasm-smtp-cloudflare        = "0.9"
 mail-builder                = "0.4"
 
