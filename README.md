@@ -86,6 +86,27 @@ board. [Install](https://github.com/nabbisen/peisear/blob/main/docs/getting-star
 covers all three paths in full, including PostgreSQL and MariaDB; the
 rest of the guide is in [`docs/getting-started/`](https://github.com/nabbisen/peisear/blob/main/docs/getting-started/README.md).
 
+## Which storage?
+
+peisear runs on **SQLite**, **PostgreSQL** or **MariaDB** — one choice,
+made when you build or install, not something you switch later.
+
+- **SQLite (the default).** One file, no server to operate, `cp` to back
+  up. Right for a team on one machine. Every published binary, the
+  container image, and a bare `cargo install peisear` are this.
+- **PostgreSQL or MariaDB.** Right when the database is already someone's
+  job: managed backups, point-in-time recovery, replication, or a
+  database your organisation already runs. Installed with `cargo install
+  peisear --no-default-features --features postgres` (or `mariadb`) —
+  **the prebuilt downloads do not contain them** — and both are proven
+  against a real server in CI. See
+  [install.md](https://github.com/nabbisen/peisear/blob/main/docs/getting-started/install.md#running-against-postgresql-instead)
+  for how to run either.
+
+[Scaling](https://github.com/nabbisen/peisear/blob/main/docs/operations/scaling.md)
+is the longer answer, including the signs that SQLite has stopped being
+enough.
+
 ## Build from source
 
 **To read or change the source** you will need `git` and Rust:
