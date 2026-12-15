@@ -85,6 +85,39 @@ pub async fn insert(
     Ok(id)
 }
 
+/// Update a notification row's `dispatched_via` to a new, complete
+/// set of channels. Used by the dispatch loop (`RFC 039`) after an
+/// email send that finishes *after* the row was already inserted
+/// with whatever delivered synchronously — the row never claims a
+/// delivery that had not happened yet, and this is how it catches up
+/// once one has.
+///
+/// Takes the full new value rather than appending inside the query:
+/// string concatenation isn't part of this crate's dialect seam
+/// (`dialect.rs`'s own list of what stays unabstracted, since every
+/// production query here is a runtime string with no `||`/`CONCAT`
+/// precedent to pick a dialect for), and the only caller already has
+/// the pre-update list in hand from its own `insert` call.
+pub async fn update_dispatched_via(
+    pool: &Pool,
+    id: &str,
+    dispatched_via: &[&str],
+) -> StorageResult<()> {
+    let dispatched_str = dispatched_via.join(",");
+    sqlx::query(&crate::dialect::sql(
+        r#"
+        UPDATE notifications
+        SET dispatched_via = ?
+        WHERE id = ?
+        "#,
+    ))
+    .bind(&dispatched_str)
+    .bind(id)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// Raw `notifications` row as returned by sqlx. Kept private —
 /// the public API returns [`Notification`], which parses
 /// `severity` and splits `dispatched_via` into a `Vec`.
@@ -508,3 +541,6 @@ pub async fn global_preference(
 ) -> StorageResult<Option<Preference>> {
     preference_for_user_kind(pool, user_id, peisear_core::notifications::kind::GLOBAL).await
 }
+
+#[cfg(test)]
+mod tests;

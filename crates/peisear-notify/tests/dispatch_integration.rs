@@ -287,3 +287,92 @@ async fn cooldown_suppresses_second_dispatch_within_window() {
         rows.len()
     );
 }
+
+/// `RFC 039`: before this fix, `process_event` sent via every channel
+/// *before* inserting the audit row -- so a mail host that accepted the
+/// TCP connection and then went quiet stalled the row the in-app inbox
+/// reads, indefinitely, for this process's entire dispatch pipeline
+/// (`024-a-send-that-never-returns.md`, found while measuring `STO-001`).
+/// This test reproduces that exact shape and checks both halves of the
+/// fix: the in-app row no longer waits on email at all, and email's own
+/// bounded timeout means a send that never gets a reply is never
+/// recorded as having succeeded.
+#[tokio::test]
+async fn stalled_email_send_does_not_block_in_app_delivery_and_never_claims_delivery_that_did_not_happen()
+ {
+    let (pool, _guard) = fresh_pool().await;
+    let user_id = create_user_subscribed_to_email(&pool).await;
+
+    // A listener that accepts the TCP connection and never writes
+    // anything back. `Starttls`, not `Implicit`: the plaintext
+    // transport never touches rustls until the protocol actually
+    // negotiates the upgrade, and this listener never sends the
+    // greeting line that negotiation needs -- so the hang happens in
+    // the plaintext read, the same "whole send never returns" shape,
+    // without this test depending on a process-wide rustls
+    // `CryptoProvider` default this workspace doesn't install anywhere
+    // (a separate, pre-existing gap this test is not the one to fix).
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let _accept_loop = tokio::spawn(async move {
+        // Accept and hold every connection; never read or write.
+        // Dropped with the task when this test's own runtime shuts
+        // down at the end of the function.
+        let mut held = Vec::new();
+        while let Ok((socket, _)) = listener.accept().await {
+            held.push(socket);
+        }
+    });
+
+    let stalling = SmtpConfig {
+        host: "127.0.0.1".to_string(),
+        port: addr.port(),
+        tls_mode: TlsMode::Starttls,
+        username: "test@example.com".to_string(),
+        password: "x".to_string(),
+        from_address: "test@example.com".to_string(),
+        from_name: None,
+    };
+
+    let ctx = DispatchContext {
+        db: pool.clone(),
+        smtp: Some(stalling),
+    };
+    let tx = spawn_dispatch(ctx);
+
+    let sent_at = std::time::Instant::now();
+    tx.send(make_event(&user_id)).await.unwrap();
+
+    // The core regression this RFC fixes: the in-app row must appear
+    // well before any email timeout could possibly have elapsed.
+    // Before the fix, the row was inserted *after* the (here,
+    // indefinitely stalled) email attempt, so this would never return
+    // at all -- `wait_for_notification`'s own 10s deadline would panic
+    // the test, not report a slow pass.
+    let row = wait_for_notification(&pool, &user_id).await;
+    assert!(
+        sent_at.elapsed() < Duration::from_secs(5),
+        "in-app delivery took {:?}; it must not wait on the email send",
+        sent_at.elapsed()
+    );
+    assert_eq!(
+        row.dispatched_via,
+        vec!["in_app".to_string()],
+        "email hasn't resolved yet; the row must not claim it did"
+    );
+
+    // Now wait past email's own bounded send timeout and confirm the
+    // row was never upgraded to claim email delivery: a send that
+    // never gets a reply must fail, not hang forever, and must never
+    // be recorded as having succeeded.
+    tokio::time::sleep(Duration::from_secs(12)).await;
+    let rows = notif_store::recent_for_user(&pool, &test_requester_id(&user_id), 10)
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 1, "expected exactly one row, got {rows:?}");
+    assert_eq!(
+        rows[0].dispatched_via,
+        vec!["in_app".to_string()],
+        "a send that never got a reply must never be recorded as delivered"
+    );
+}
