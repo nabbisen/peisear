@@ -293,15 +293,16 @@ fn the_real_tree_has_a_non_empty_population() {
     );
 }
 
-/// Deliberately not an assertion that the real tree is clean -- see the
-/// unit's own report: it is not, today. This only confirms the scan
-/// runs over the whole real tree without panicking; the actual result
-/// is read and reported by hand, not asserted here, because asserting
-/// it would either hide a real finding behind a loosened check or fail
-/// the gate this unit's own instructions require to pass.
+/// Once deliberately not an assertion that the real tree is clean --
+/// `RED-002`'s own report found it was not, at the time: a fifth type,
+/// `ChangePasswordForm`, still derived `Debug` over three plaintext
+/// password fields, missed by the architect's own enumeration.
+/// `RED-004` redacted it, so the reason this test was only a panic
+/// check, not an assertion, is gone.
 #[test]
-fn the_real_tree_scan_runs_without_panicking() {
-    let _ = violations(&real());
+fn the_real_tree_has_no_violations() {
+    let found = violations(&real());
+    assert!(found.is_empty(), "{found:?}");
 }
 
 /// A `#[derive(...)]` on its own line directly above `pub struct Foo {`

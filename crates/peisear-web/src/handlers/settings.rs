@@ -169,12 +169,27 @@ pub async fn update_wip_limit(
 /// like any other wrong value, which is also why `§4` item 4's "a
 /// wrong current password changes nothing" holds for an empty
 /// submission too, with no special case.
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Deserialize, Validate)]
 pub struct ChangePasswordForm {
     pub current_password: String,
     #[validate(custom(function = "validate_password_strength"))]
     pub new_password: String,
     pub confirm_password: String,
+}
+
+/// `NFR-SEC-009` (`RFC 037` §3): all three fields hold a plaintext
+/// password at some point in this request's life, so all three are
+/// redacted — hand-written so a later field addition is a visible edit
+/// here rather than a silent omission, the same rule `RegisterForm`'s
+/// and `LoginForm`'s own impls in `handlers::auth` apply.
+impl std::fmt::Debug for ChangePasswordForm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ChangePasswordForm")
+            .field("current_password", &"[redacted]")
+            .field("new_password", &"[redacted]")
+            .field("confirm_password", &"[redacted]")
+            .finish()
+    }
 }
 
 /// `PWD-001` (`RFC 025` §4.1, `§3` of the handoff): the first handler
@@ -434,4 +449,41 @@ pub async fn close_capacity(
     )?;
     let flash = super::percent_encode_query(&Locale::English.render(MessageKey::RowClosedFlash));
     Ok(Redirect::to(&format!("/settings?flash={flash}")))
+}
+
+// ---------- `NFR-SEC-009`: redacting `Debug` on `ChangePasswordForm` ----------
+
+#[cfg(test)]
+mod redaction_tests {
+    use super::ChangePasswordForm;
+
+    /// `RED-004 §1`: three distinct markers, one per field — a test
+    /// that only proves one of the three is redacted would pass while
+    /// two leaked.
+    #[test]
+    fn change_password_form_debug_redacts_all_three_fields() {
+        let form = ChangePasswordForm {
+            current_password: "MARKER-1a2b3c4d-NotRedacted".to_string(),
+            new_password: "MARKER-5e6f7a8b-NotRedacted".to_string(),
+            confirm_password: "MARKER-9c0d1e2f-NotRedacted".to_string(),
+        };
+        let printed = format!("{form:?}");
+        assert!(
+            !printed.contains("MARKER-1a2b3c4d-NotRedacted"),
+            "current_password leaked into Debug output: {printed}"
+        );
+        assert!(
+            !printed.contains("MARKER-5e6f7a8b-NotRedacted"),
+            "new_password leaked into Debug output: {printed}"
+        );
+        assert!(
+            !printed.contains("MARKER-9c0d1e2f-NotRedacted"),
+            "confirm_password leaked into Debug output: {printed}"
+        );
+        assert_eq!(
+            printed.matches("[redacted]").count(),
+            3,
+            "expected all three fields redacted, got: {printed}"
+        );
+    }
 }
