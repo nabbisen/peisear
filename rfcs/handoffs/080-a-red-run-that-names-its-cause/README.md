@@ -17,6 +17,23 @@ behaviour changes, because `RFC 036 §7` bars it here. **Nothing else in that ro
 authorized, and none of this is the cut**, which is exit criterion 7 and the
 owner's alone.
 
+**Read this first, 2026-12-16.** Series `082`, `083` and `084` are closed and
+this series is the oldest thing still open. **`0.80.0` cannot cut until its
+two legs close, and `0.81.0` — which carries a notification subsystem that
+could not deliver at all until `084` fixed it — cannot cut before `0.80.0`.
+This series is the queue.**
+
+**The order across both of `0.80.0`'s legs**, since units in two series were
+left open while three later series ran:
+
+1. **`RED-004`** (series `081`) — it carries **both** of this release's
+   cut-blockers.
+2. **`RED-003`** (series `081`) — waits on `RED-004`.
+3. **`FIX-004` round 3** (here).
+4. **`PIN-001`** (here) — **and the architect has recommended to the owner
+   that this one be deferred out of `0.80.0`**; do not start it until that
+   is answered.
+
 **`FIX-001`, `FIX-002` and `FIX-003` are accepted (reviewed 2026-12-12 and
 2026-12-13). Take `FIX-004` next**, and `PIN-001` beside it — they share no
 file. **`FIX-004` is in round 3** — its `§8`, added 2026-12-14, carries a remedy

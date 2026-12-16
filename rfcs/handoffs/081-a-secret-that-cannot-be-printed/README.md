@@ -15,6 +15,12 @@ still live — `FIX-004` and `PIN-001` are open there. **The two series do not
 share a file.** `080` is barred from changing shipped behaviour; **this one
 is the leg that changes it.**
 
+**Read this first, 2026-12-16: `RED-004` is the single highest-priority unit
+open in this repository.** It carries both of `0.80.0`'s cut-blockers, and
+`0.80.0` is what `0.81.0` — which fixes a notification subsystem that could
+not deliver to any real mail server — is queued behind. Series `082`, `083`
+and `084` are closed; nothing else competes with this.
+
 **`RED-001` and `RED-002` are accepted. Take `RED-004` next** — it is two
 things that are really one: redact `ChangePasswordForm`, the fifth type
 `RED-002`'s scan found, **and turn the scan's real-tree test into an actual
