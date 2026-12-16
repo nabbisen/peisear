@@ -21,7 +21,7 @@ formalized rather than invented.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`ROW-001`](ROW-001-the-row-before-the-send.md) | Insert the notification row before attempting email; bound the email send with a timeout | — | **Round 2 accepted. Take `§7` — round 3, correcting a bound the architect drew wrong: the post-insert block must read `is_network` too, or flipping it silently drops a channel** |
+| [`ROW-001`](ROW-001-the-row-before-the-send.md) | Insert the notification row before attempting email; bound the email send with a timeout | — | **Closed, three rounds accepted** |
 
 ## What this series must not do
 
