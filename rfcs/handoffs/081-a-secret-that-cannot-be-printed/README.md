@@ -15,11 +15,12 @@ still live — `FIX-004` and `PIN-001` are open there. **The two series do not
 share a file.** `080` is barred from changing shipped behaviour; **this one
 is the leg that changes it.**
 
-**Read this first, 2026-12-16: `RED-004` is the single highest-priority unit
-open in this repository.** It carries both of `0.80.0`'s cut-blockers, and
-`0.80.0` is what `0.81.0` — which fixes a notification subsystem that could
-not deliver to any real mail server — is queued behind. Series `082`, `083`
-and `084` are closed; nothing else competes with this.
+**Read this first, 2026-12-16: `RED-004` is accepted and both of `0.80.0`'s
+cut-blockers are closed. Take `RED-003` — it is the last unit in front of
+the release cut**, and nothing else in this repository is open. The
+architect ran his own plant on `RED-004`'s assertion: with the derive put
+back, `the_real_tree_has_no_violations` fails naming all three fields, and
+the tree restored byte-identical.
 
 **`RED-001` and `RED-002` are accepted. Take `RED-004` next** — it is two
 things that are really one: redact `ChangePasswordForm`, the fifth type
@@ -41,8 +42,8 @@ the working rules ask for.*
 |---|---|---|---|
 | [`RED-001`](RED-001-four-types-that-redact.md) | Hand-written `Debug` on the four secret-bearing types | — | **Accepted** `4e76659`, no amendment |
 | [`RED-002`](RED-002-the-scan-is-the-deliverable.md) | The two scan rules and the type registry | `RED-001` | **Accepted** `976cde3` — and it found a fifth type the RFC's own enumeration missed |
-| [`RED-004`](RED-004-the-fifth-type-and-the-assertion.md) | `ChangePasswordForm`, and turning the scan's real-tree test into an assertion | `RED-002`, met | **Open** |
-| [`RED-003`](RED-003-the-requirement-this-leg-owes.md) | `NFR-SEC-009`, Appendix A, and the release's own documents | **`RED-004`** | Waiting — `NFR-SEC-009` cannot be recorded `Implemented` while a fifth type is unredacted and the check is a no-op |
+| [`RED-004`](RED-004-the-fifth-type-and-the-assertion.md) | `ChangePasswordForm`, and turning the scan's real-tree test into an assertion | `RED-002`, met | **Accepted first round** `8242a53` — the architect's own plant reproduced the failure and the restore was byte-identical |
+| [`RED-003`](RED-003-the-requirement-this-leg-owes.md) | `NFR-SEC-009`, Appendix A, and the release's own documents | **`RED-004`, met** | **Open — take it. The condition that held it is gone**: the fifth type is redacted and the check asserts, so `NFR-SEC-009` can now be recorded on what is actually true |
 
 ## The one rule, stated once
 
