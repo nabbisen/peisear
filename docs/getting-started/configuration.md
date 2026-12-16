@@ -102,6 +102,17 @@ startup. If `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` or
 in-app delivery keeps working, and a later send attempt through email
 fails at the channel layer rather than at startup.
 
+**When SMTP *is* set and the mail host misbehaves**, two things hold, both
+new in this series. The in-app notification is written **before** any send
+is attempted, so a slow or unreachable mail host never delays or withholds
+the notification every user has by default — the bell does not wait on the
+mail. And one send is given **10 seconds** for the whole exchange (connect,
+authenticate, send, quit); past that it is abandoned, logged at `warn` with
+the host's silence named, and the notification stands as delivered in-app.
+A mail host that accepts a TCP connection and then goes quiet — a firewall
+`DROP`, a hung server — used to stall every notification for every user on
+that process indefinitely, because nothing in the path had a timeout at all.
+
 | Variable | Required | Default | Notes |
 |---|---|---|---|
 | `SMTP_HOST` | for the email channel | — | SMTP server hostname, e.g. `smtp.example.com`. |

@@ -29,10 +29,15 @@ left open while three later series ran:
 1. **`RED-004`** (series `081`) — it carries **both** of this release's
    cut-blockers.
 2. **`RED-003`** (series `081`) — waits on `RED-004`.
-3. **`FIX-004` round 3** (here).
-4. **`PIN-001`** (here) — **and the architect has recommended to the owner
-   that this one be deferred out of `0.80.0`**; do not start it until that
-   is answered.
+3. ~~**`FIX-004` round 3**~~ — **deferred out of this release by the owner,
+   2026-12-16. Do not start it.** Rounds 1 and 2 shipped and stay; this
+   leg closes having repaired the capture and not having closed the
+   sibling's ≈2.3% residual, which is what `NFR-REL-004` may claim.
+4. ~~**`PIN-001`**~~ — **deferred out of this release by the owner,
+   2026-12-16. Do not start it.**
+
+**So nothing in series `080` is open.** The two units above return in a later
+release; neither is cancelled.
 
 **`FIX-001`, `FIX-002` and `FIX-003` are accepted (reviewed 2026-12-12 and
 2026-12-13). Take `FIX-004` next**, and `PIN-001` beside it — they share no
