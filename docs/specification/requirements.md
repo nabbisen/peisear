@@ -3876,6 +3876,29 @@ the password-less one asserts on the environment rather than on
 `argv`, because for that shape `argv` is clean either way.
 *Priority*: P2.
 
+**NFR-SEC-009 — Secrets are not printable**
+A type that holds a credential in plaintext, or a hash of one, MUST NOT
+expose it through `Debug` or `Display`. Where such a type is printable
+at all, the implementation MUST be written by hand and MUST print a
+redaction marker in place of the value.
+*Source*: `RFC 037`. *Status*: **Implemented** — `RED-001` hand-wrote a
+redacting `Debug` for `Config` (`jwt_secret`), `SmtpConfig` (`password`),
+`User` (`password_hash`), `RegisterForm` and `LoginForm` (`password`
+each); `RED-004` closed the fifth type the architect's own enumeration
+had missed, `ChangePasswordForm` (`current_password`, `new_password`,
+`confirm_password`, all three) — and `secret_debug_scan` (`RED-002`)
+now asserts, over the whole real tree, that no sixth exists:
+`secret_debug_scan::tests::the_real_tree_has_no_violations`. Six tests
+assert the redaction itself, one per type, named rather than left to
+"at least one automated test" alone: `peisear-web`'s
+`config::tests::debug_never_prints_the_jwt_secret_or_the_dsn_password`,
+`handlers::auth::redaction_tests::register_form_debug_redacts_the_password`,
+`handlers::auth::redaction_tests::login_form_debug_redacts_the_password`,
+and `handlers::settings::redaction_tests::change_password_form_debug_redacts_all_three_fields`;
+`peisear-notify`'s `config::tests::smtp_config_debug_redacts_the_password`;
+and `peisear-core`'s `tests::users_debug_redacts_the_hash`.
+*Priority*: P1.
+
 ### 5.6 Performance and scale — `NFR-PERF`
 
 **NFR-PERF-001 — Target scale**
@@ -11481,15 +11504,27 @@ untouched**: this release adds no notification channel, by its own
 | Concurrency | 9 | 9 | — | — | — | — |
 | Accessibility | 12 | 9 | — | — | 1 | 2 (residual, unguarded) |
 | Language | 5 | 2 | 1 | — | 1 | 1 |
-| Security | 8 | 8 | — | — | — | — |
+| Security | 9 | 9 | — | — | — | — |
 | Performance | 4 | 4 | — | — | — | — |
 | Maintainability | 10 | 9 | 1 | — | — | — |
 | Release | 13 | 10 | 2 | — | — | 1 undefined |
 | Compatibility | 8 | 8 | — | — | — | — |
-| **Non-functional total** | **77** | **67** | **4** | **0** | **2** | **4** |
+| **Non-functional total** | **78** | **68** | **4** | **0** | **2** | **4** |
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.80.0 (series `081`), one row and the total: Security,
+on `NFR-SEC-009` being added** (`RED-003`, the owner's 2026-12-13
+acceptance of `RFC 037` on the document as proposed). Re-summed from
+each entry's own governing `*Status*` line rather than incremented by
+the delta, per `DEC-028`'s own standing instruction: all **nine**
+`NFR-SEC` entries read `Implemented`, so the row is `9 | 9 | — | — | —
+| —`, and the non-functional total re-sums across its nine rows to
+`68+4+0+2+4 = 78` — the column sums being
+`8+9+9+2+9+4+9+10+8 = 68` Implemented and
+`8+9+12+5+9+4+10+13+8 = 78` in total, against `spec_scan`'s own
+182-entry population assertion.
 
 **Re-derived at 0.79.0 (series `079`), a new row and the total: Issue
 conversation, on `FR-COM-001`/`-002` being added** (`COM-004`, the

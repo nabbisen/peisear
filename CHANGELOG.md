@@ -9,6 +9,26 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- **Six types stopped being one careless `{:?}` away from a log line.**
+  None was leaking today; closing a hazard while it is still cheap is the
+  point, the same reasoning `0.50.0` applied to the database URL and the
+  session-signing key. `Config` (`jwt_secret`), `SmtpConfig` (`password`),
+  `User` (`password_hash`), `RegisterForm`, `LoginForm` and
+  `ChangePasswordForm` (`password` fields) no longer derive `Debug` — each
+  now hand-writes it, printing `[redacted]` in the credential's place.
+  `SmtpConfig` is `pub` in a crate this project publishes: a downstream
+  consumer's own `tracing::debug!(?config)` would have printed an
+  operator's SMTP password, and can no longer. A standing check now fails
+  the suite if a seventh such type ever derives `Debug` again, by field
+  name or by holding one of these types directly. **What this does not
+  change**: a handler that formats a raw `String` it was handed is
+  outside what a type's own `Debug` can prevent — the capture test that
+  already watches for exactly that stays in place, unretired.
+
 ## [0.79.0] — 2026-12-12
 
 **Two things ship together, and the smaller one is the one to act on first.**
