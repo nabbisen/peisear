@@ -1,6 +1,10 @@
 # RFC 041: A claim nobody reads
 
-**Status**: **Proposed** 2026-12-19 by the architect, from the owner's own
+**Status**: **Accepted** 2026-12-19 by the owner, *"Accepted."*, proposed the
+same day and **unamended** — the second RFC in a row accepted as written,
+after the verification he ordered had already reversed three of its author's
+answers before it was published.
+*Proposed 2026-12-19 by the architect, from the owner's own
 subject — he raised both halves on 2026-12-16, *before* the two instances in
 `§1.1` were found, and authorized `0.81.0`'s row on 2026-12-19 with the
 instruction to verify each item against his fundamental philosophy. **That
@@ -10,6 +14,7 @@ is written on the corrected basis rather than the proposed one (`§2`).
 audit procedure in `§6`, and the proof in `§7`. It authorizes no product
 behaviour change, no new check, no edit to `.github/SECURITY.md`'s policy
 content, and nothing about the Pages deployment — `§8`.*
+*Implemented by series [`085`](../handoffs/085-a-claim-nobody-reads/README.md).*
 *`0.81.0`'s first leg.*
 
 ## Summary

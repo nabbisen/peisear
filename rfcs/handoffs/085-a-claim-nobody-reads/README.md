@@ -1,0 +1,72 @@
+# Series 085 — A claim nobody reads
+
+**Read this first: take `CLM-001`. Nothing else in this repository is open.**
+Series `080` through `084` are all closed, and the two units deferred out of
+`0.80.0` (`PIN-001`, `FIX-004` round 3) are **do-not-start** until a new
+handoff says otherwise.
+
+**Governing RFC**, accepted by the owner 2026-12-19, *"Accepted."*, proposed
+the same day and unamended:
+
+- [`rfcs/accepted/041-a-claim-nobody-reads.md`](../../accepted/041-a-claim-nobody-reads.md)
+  — `§2` the rule and the three answers it reversed, `§3` the field that is
+  deleted rather than read, `§4` the version number in the security policy,
+  `§5` the ROADMAP cell (**the architect's own, not this series'**), `§6` the
+  audit's bounds, `§7` the proof required, `§8` the refusals, `§9` the
+  bounds.
+
+**Release**: `0.81.0`'s first leg. **Nothing here is urgent** — `§9` says so
+plainly. No instance is a live exploit, a failing gate, or a user-visible
+defect, and if the owner schedules a product subject ahead of this leg, this
+series waits rather than racing it.
+
+**The rule every unit here applies**, from `§2`:
+
+> A claim about this repository is read by a check, or it is **removed** —
+> and removal is the first answer, not the fallback.
+
+**It was applied to the architect first.** Three of his own answers to these
+same instances were *"add a reader"*, and all three were reversed before the
+RFC was written (`§2`'s table). **If a unit here finds that a removal this
+series proposes is wrong, say so** — that is the fourth instance of the same
+service, not a contradiction of the RFC.
+
+| Unit | What it does | Depends on | State |
+|---|---|---|---|
+| [`CLM-001`](CLM-001-the-field-and-its-chain.md) | Verify Appendix C carries every amendment in the `Amended` chain, then delete the field, its chain, and the sentences promising its discipline — from **both** specifications; correct `spec_scan`'s doc comment, which describes a field that will no longer exist | — | **Open — take it** |
+| [`CLM-002`](CLM-002-the-version-in-the-security-policy.md) | Measure `.github/SECURITY.md`'s stale *Supported versions* table and **draft** its removal in the review package. **Write nothing into that file** | `CLM-001` accepted | Waiting |
+| [`CLM-003`](CLM-003-the-audit-and-its-population.md) | Audit the documentation over a counted population with a stated remainder: repair a false statement, **report** anything structural | `CLM-002` accepted | Waiting |
+
+## What this series must not do
+
+From `RFC 041 §8`, and these are refusals rather than preferences:
+
+- **No product behaviour changes.** Not one line under `crates/` changes
+  behaviour. The only code edit this series may make is to a **doc comment**
+  that describes a field being removed.
+- **No new check.** Not for `Amended`, which is being deleted, and not for
+  `SECURITY.md`.
+- **No edit to `.github/SECURITY.md`.** It is the owner's file. `CLM-002`
+  proposes; he decides and writes.
+- **Nothing about the Pages deployment.** The repository setting is the
+  owner's.
+- **No Appendix C row removed or shortened** — those rows are what makes
+  `CLM-001` safe.
+- **No documentation reorganisation.** `CLM-003` repairs false statements and
+  reports structure; it does not restructure.
+- **No touching `ROADMAP.md`'s cells** — `§5` is the architect's own pass.
+- **Nothing about `sprints::assign_issue`, `issue_comments::list_for_issue`
+  or `TestDatabase`'s `Drop`.** They are measured, they are real, and they
+  belong to a different subject and a later row.
+
+## The one habit this series needs most
+
+**A claim is removed only when something else already carries it, and that
+something is named.** Removal is not deletion of a fact. Every unit here
+states, for each thing it removes, where the information now lives — and
+**stops and reports rather than removing** when it cannot.
+
+## Reporting
+
+One package per unit, under `.git-exclude/review-request/<unit>/README.md`,
+with `README.md` as its entry point.
