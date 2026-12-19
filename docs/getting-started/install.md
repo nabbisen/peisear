@@ -100,7 +100,7 @@ not something you can convert to afterward.
 **Only Option C reaches it.** The five archives in Option A and the
 container image in Option B are all built against SQLite only — the
 same way `cargo install peisear` above is, by default. PostgreSQL is
-a real, proven backend — `peisear-storage`'s own suite and all 35
+a real, proven backend — `peisear-storage`'s own suite and all 38
 `peisear-web` integration binaries run against a real server in CI,
 unfiltered; see [Scaling](../operations/scaling.md) for when you'd
 reach for it — reached today by building from source with the feature
@@ -146,7 +146,7 @@ installation to.
 **Only Option C reaches it, the same way as PostgreSQL.** The five
 archives in Option A and the container image in Option B are built
 against SQLite only. MariaDB is a real, proven backend —
-`peisear-storage`'s own suite and all 35 `peisear-web` integration
+`peisear-storage`'s own suite and all 38 `peisear-web` integration
 binaries run against a real server in CI, unfiltered — reached by
 building from source with the feature named instead of the default:
 

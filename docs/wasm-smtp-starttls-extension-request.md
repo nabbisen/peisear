@@ -1,5 +1,12 @@
 # wasm-smtp 拡張依頼: STARTTLS support
 
+**Resolved — implemented upstream, Option A below.** `wasm-smtp` 0.9.3
+ships the `StartTlsCapable` trait and `SmtpClient::connect_starttls`
+exactly as proposed in Option A; `peisear-notify`'s own `email.rs`
+already calls it (`SmtpClient::connect_starttls(transport,
+EHLO_IDENTIFIER)`). The rest of this page is kept as the request filed
+when the crate supported only implicit TLS (port 465).
+
 ## Title
 
 Add STARTTLS support for SMTP submission (port 587) connection model

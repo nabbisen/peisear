@@ -160,7 +160,7 @@ name it from. Owns `[[bin]] name = "peisear"`
 so that `cargo install peisear` ships the runnable server.
 
 The rule: **the facade is the public face on crates.io; it does not
-own logic.** `main.rs` is a fifteen-line bootstrap that calls into
+own logic.** `main.rs` is a thin bootstrap that calls into
 `peisear::web::build_router`. Implementation details remain in the
 named crates and may evolve independently; the facade can pin
 compatible versions of each at publish time.

@@ -16,9 +16,9 @@ This document is for operators who want to understand:
 - when (and how) to tune it
 
 If you are looking for what a task *is*, the source-of-truth is
-`crates/peisear-web/src/jobs.rs` — it is small (~150 lines) and
-heavily commented. This document explains the operator-visible
-behaviour.
+`crates/peisear-web/src/jobs.rs` — it is not large (273 lines at this
+writing, counted with `wc -l`) and heavily commented. This document
+explains the operator-visible behaviour.
 
 ## What runs
 

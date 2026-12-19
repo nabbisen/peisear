@@ -1,14 +1,17 @@
 # Migrations
 
-Two directories, one schema history: `crates/peisear-storage/migrations/`
-(SQLite) and `crates/peisear-storage/migrations-postgres/` (PostgreSQL,
-`DIA-002`/`PG-002`). Both are embedded and run by `sqlx::migrate!` on
-startup. [`migration_drift`](https://github.com/nabbisen/peisear/blob/main/crates/peisear-storage/src/migration_drift.rs)
-checks the two directories carry the same filenames — a version number
-and a description, both encoded in the filename — every `cargo test`,
-regardless of which backend feature is active. It does not read SQL;
-the two files behind a matching name can still disagree in content, and
-nothing here checks that mechanically.
+Three directories, one schema history: `crates/peisear-storage/migrations/`
+(SQLite), `crates/peisear-storage/migrations-postgres/` (PostgreSQL,
+`DIA-002`/`PG-002`), and `crates/peisear-storage/migrations-mariadb/`
+(MariaDB, `MDB-001`). All three are embedded and run by `sqlx::migrate!`
+on startup. [`migration_drift`](https://github.com/nabbisen/peisear/blob/main/crates/peisear-storage/src/migration_drift.rs)
+checks SQLite's filenames against each ported directory in turn — a
+version number and a description, both encoded in the filename — every
+`cargo test`, regardless of which backend feature is active, with a
+named exception list per backend for a file that legitimately exists on
+only one side (`POSTGRES_ONLY`, one file; `MARIADB_ONLY`, two files). It
+does not read SQL; two files behind a matching name can still disagree
+in content, and nothing here checks that mechanically.
 
 ## `migrations/` is append-only, for one measured reason
 

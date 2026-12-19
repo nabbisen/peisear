@@ -8,7 +8,7 @@ can read and reason about the whole thing.
 
 | Layer | Choice |
 |---|---|
-| Language | Rust 1.85+ (Edition 2024) |
+| Language | Rust 1.88+ (Edition 2024) |
 | Web | `axum` 0.8 |
 | Async | `tokio` |
 | Storage | `sqlx` 0.8 + SQLite (WAL, FKs on) |
