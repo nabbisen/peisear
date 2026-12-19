@@ -1,7 +1,8 @@
 # Series 085 — A claim nobody reads
 
-**Read this first, 2026-12-19: `CLM-001` is accepted. Take `CLM-002`.**
-Nothing else in this repository is open.
+**Read this first, 2026-12-19: `CLM-001` and `CLM-002` are both accepted.
+Take `CLM-004` — it is new, it is small, and it exists because `CLM-001`
+found it.** Nothing else in this repository is open.
 Series `080` through `084` are all closed, and the two units deferred out of
 `0.80.0` (`PIN-001`, `FIX-004` round 3) are **do-not-start** until a new
 handoff says otherwise.
@@ -35,8 +36,9 @@ service, not a contradiction of the RFC.
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
 | [`CLM-001`](CLM-001-the-field-and-its-chain.md) | Verify Appendix C carries every amendment in the `Amended` chain, then delete the field, its chain, and the sentences promising its discipline — from **both** specifications; correct `spec_scan`'s doc comment, which describes a field that will no longer exist | — | **Accepted first round** `26c04b2` — and its `§8` found a third instance of the same missed cut step, which the architect's own walk had missed |
-| [`CLM-002`](CLM-002-the-version-in-the-security-policy.md) | Measure `.github/SECURITY.md`'s stale *Supported versions* table and **draft** its removal in the review package. **Write nothing into that file** | `CLM-001`, met | **Open — take it** |
-| [`CLM-003`](CLM-003-the-audit-and-its-population.md) | Audit the documentation over a counted population with a stated remainder: repair a false statement, **report** anything structural | `CLM-002` accepted | Waiting |
+| [`CLM-002`](CLM-002-the-version-in-the-security-policy.md) | Measure `.github/SECURITY.md`'s stale *Supported versions* table and **draft** its removal in the review package. **Write nothing into that file** | `CLM-001`, met | **Accepted first round** — no commit, correctly: the deliverable is the package, and `.github/SECURITY.md` is untouched |
+| [`CLM-004`](CLM-004-the-baseline-marker.md) | Appendix C's `(this baseline)` marker, **two releases stale in both specifications** and frozen at the same cut that froze `Amended`. Remove the parenthetical — **one row label per document and nothing else** — after answering `§3`'s question about what *baseline* means | `CLM-002`, met | **Open — take it** |
+| [`CLM-003`](CLM-003-the-audit-and-its-population.md) | Audit the documentation over a counted population with a stated remainder: repair a false statement, **report** anything structural | `CLM-004` accepted | Waiting |
 
 ## What this series must not do
 
