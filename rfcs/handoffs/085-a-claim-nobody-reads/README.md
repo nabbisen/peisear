@@ -1,6 +1,7 @@
 # Series 085 — A claim nobody reads
 
-**Read this first: take `CLM-001`. Nothing else in this repository is open.**
+**Read this first, 2026-12-19: `CLM-001` is accepted. Take `CLM-002`.**
+Nothing else in this repository is open.
 Series `080` through `084` are all closed, and the two units deferred out of
 `0.80.0` (`PIN-001`, `FIX-004` round 3) are **do-not-start** until a new
 handoff says otherwise.
@@ -33,8 +34,8 @@ service, not a contradiction of the RFC.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`CLM-001`](CLM-001-the-field-and-its-chain.md) | Verify Appendix C carries every amendment in the `Amended` chain, then delete the field, its chain, and the sentences promising its discipline — from **both** specifications; correct `spec_scan`'s doc comment, which describes a field that will no longer exist | — | **Open — take it** |
-| [`CLM-002`](CLM-002-the-version-in-the-security-policy.md) | Measure `.github/SECURITY.md`'s stale *Supported versions* table and **draft** its removal in the review package. **Write nothing into that file** | `CLM-001` accepted | Waiting |
+| [`CLM-001`](CLM-001-the-field-and-its-chain.md) | Verify Appendix C carries every amendment in the `Amended` chain, then delete the field, its chain, and the sentences promising its discipline — from **both** specifications; correct `spec_scan`'s doc comment, which describes a field that will no longer exist | — | **Accepted first round** `26c04b2` — and its `§8` found a third instance of the same missed cut step, which the architect's own walk had missed |
+| [`CLM-002`](CLM-002-the-version-in-the-security-policy.md) | Measure `.github/SECURITY.md`'s stale *Supported versions* table and **draft** its removal in the review package. **Write nothing into that file** | `CLM-001`, met | **Open — take it** |
 | [`CLM-003`](CLM-003-the-audit-and-its-population.md) | Audit the documentation over a counted population with a stated remainder: repair a false statement, **report** anything structural | `CLM-002` accepted | Waiting |
 
 ## What this series must not do
