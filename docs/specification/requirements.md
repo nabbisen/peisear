@@ -20,12 +20,7 @@ a pin, and `PIN-001`, the unit that would have measured that, is deferred
 out of this release. **Two units are deferred rather than delivered** and
 both are named in the changelog, so the release does not read as covering
 them: `PIN-001`, and `FIX-004` round 3, whose subject is a sibling test's
-≈2.3% residual flake. **This field's neighbour was one release stale going
-into this cut**: `Amended` read `0.78.0` while `0.79.0` amended this
-document by 70 insertions in its own release commit — and said so, in the
-sentence below promising the field moves when something is amended.
-Corrected here, with `0.79.0`'s own amendments named in the chain rather
-than skipped over.)
+≈2.3% residual flake.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**
@@ -46,9 +41,7 @@ two behind the Appendix C rows below. Unlike the same field in
 it does now, and that is the whole repair. **And from `0.76.0` the
 discipline is no longer only a sentence**: `spec_scan` rule 4 reads this
 field and fails the suite when it disagrees with the workspace version, so
-the two-release drift described here cannot recur silently. The neighbouring
-*Amended* field moves only when something is amended, which at this cut it
-is.
+the two-release drift described here cannot recur silently.
 
 **Earlier releases' own summaries are not repeated here.** This field described `0.66.0` through `0.72.0` in a chain that grew at each cut; that is Appendix C's job, and every release named in it has its own row there. Removed at `REL-0.75.0`, deliberately and recorded, so the removal is a decision a reader can see rather than a gap)
 **Supersedes**: [`history/peisear-0.20.0-requirements-en.md`](https://github.com/nabbisen/peisear/blob/main/docs/specification/history/peisear-0.20.0-requirements-en.md)
@@ -58,48 +51,13 @@ and through it
 (on GitHub; excluded from this book, see `docs/README.md`).
 Both retained unedited as the record of their releases
 **Language**: English (normative)
-**Prepared**: 2026-07-27 · **Amended**: 2026-12-19 (0.80.0 — `NFR-SEC-009`
-new; Appendix A's Security row and the non-functional total re-summed from
-each entry's own governing status; `spec_scan`'s population guard
-`181 → 182`. **And the field itself is repaired here**: it read
-`2026-12-10 (0.78.0)` going into this cut, one release stale, while
-`0.79.0` had amended this document — which that release's own header
-asserted, in the sentence promising this field moves when something is
-amended. `external-design.md`'s field was stale in the same way and by the
-same release, so this was one missed step at one cut, not a typo.
-Previously 2026-12-12 (0.79.0 — `FR-COM-001` and `FR-COM-002` new in a new
-`§4.17`; `FR-TEAM-002` moved `Implemented` → `Met since 0.79.0`; `§10.68`
-opened and closed in the one release; five amendments from `RFC 034 §7.2`;
-Appendix A's new *Issue conversation* row and functional total `102 → 104`;
-and `§10.25`'s own row corrected. Recorded at `0.80.0`'s cut, because
-`0.79.0`'s did not record it. Previously 2026-12-10 (0.78.0 — `NFR-CONC-008`,
-`NFR-CONC-009`, `NFR-SEC-008` and `NFR-REL-013` new; Appendix A's
-Concurrency, Security and Release rows and the non-functional total
-re-summed; and **four corrections this cut's own sweep found, none of them
-written by the units**: `§9.4`'s first verification limit, false since the
-browser gates landed and naming two requirements that now read
-`Implemented`; `NFR-REL-004`'s status, which rested on it; `§9.4`'s second
-limit, true but narrower than the truth; and `NFR-MNT-004`'s figures,
-re-measured five releases on, where the share of files over 500 effective
-lines moved `12.1% → 13.9%` and reversed the direction that entry's `P3`
-was argued from. Previously 2026-12-08 (0.77.0 — `NFR-CMP-008` new,
-`NFR-CMP-004`'s `§6.5` note, `NFR-REL-011`'s dated `MDB-010` note, and
-Appendix A's Compatibility row and non-functional total re-summed; previously
-2026-12-05, 0.76.0 — `§10.34`'s own
-closure note; previously 2026-12-04, 0.75.0 — `NFR-CMP-004`'s
-migration range and per-backend sequences, and two statements in `§6.5`: the
-`0023` note, now true of two backends rather than one, and the directory
-counts. All four were stale measured figures, not new claims. Previously
-2026-11-28 (0.72.0 —
-`FR-AUTH-006` and `FR-AUTH-007` added on the owner's acceptance of
-`RFC 025` (2026-11-27) and `FR-AUTH-006` moved `Specified` →
-`Implemented` at this cut; its acceptance citation **renamed and its
-claim corrected** — the old name asserted a distinct second session the
-product cannot mint inside one second; `§10.36` gains instances 14 and 15, both found
-by this cut's own sweep and both in this document: its evidence field, and
-a table cell that had been rendering torn in the published book while
-`mdbook build` printed the warning and exited `0`. Before it,
-2026-11-27 (0.71.0 — `FR-AUTH-003`'s acceptance replaced (verified the credential itself, not that the client forgot it) and `FR-AUTH-001`'s second clause given its first real test; `§10.66` opened and closed, `§10.36` gains instances 10, 11 and 12 — the last two both found at the cut, and 12 in my own candidate's criterion-2 evidence row. **Two corrections at review, both the architect's**: this field and `Covers release` above had moved to `0.71.0` while the release did not exist — reverted for the cycle and moved here, at the cut, with Appendix C's row and the other specification (`DEC-028`); and `FR-AUTH-003` claimed a `Divergent` status the document never carried, replaced by the stated reason it was not carried. Before it, 2026-11-26 (0.70.0 — `NFR-A11Y-005` widened a fourth time and `NFR-A11Y-010` a third, to the browser-rendered check covering both at once; `§10.65` opened and closed; and at that release's own cut, **`§10.36` gains instance 9** — three rules whose only evidence is a person following them (a release tag's own message, a relative link that a `DEC-055` archive move relocates, a doc link written on a private item), all three the architect's, none fixed at the cut and all three measured — together with two stale counts inside that entry, one of them its own. Before it, 2026-11-25 (0.69.0 — the register's own reading rule (last `*Status*:` line governs) stated in `§0.6` for the first time; three multi-status entries marked; `§10.64` opened and closed. Before it, 2026-11-24 (0.68.0 — `NFR-A11Y-010`'s acceptance widened to the other half of its own first sentence, the boundaries of interactive controls, unmeasured since 0.42.0; `§10.63` opened and closed. Before it, 2026-11-23 (0.67.0 — `NFR-A11Y-005`'s acceptance widened a second time, to a third mechanism covering colours no component class writes at all; `§10.62` opened and closed. Before it, 2026-11-22 (0.66.0 — the same entry's acceptance widened to all four token families, `§10.61` opened and closed); before that, 2026-11-12 (0.62.0); `0.63.0`, `0.64.0` and `0.65.0` amend no entry. This field read `2026-11-01 (0.60.0)` through three cuts, which is the drift `§10.36` instance 7 asked each sweep to check and instances 7 and 8 both record — checked again at that cut, and it moved, two cuts running))))))))
+**Prepared**: 2026-07-27. This header no longer carries a separate
+`Amended` field: nothing in `crates/` ever read it, it had gone stale twice
+on its own (six releases, found and corrected at `0.49.0`; one release
+again, found and corrected going into `0.80.0`'s own cut), and Appendix C
+below already carries the same information, release by release, in more
+detail and reliably — a reader asking what changed, and when, reads
+Appendix C (`RFC 041` §3, `CLM-001`).
 **Location**: `docs/specification/requirements.md`. **This document is the
 normative source of truth** — English only, placed 2026-09-24 (`DEC-020`,
 closed). See [the directory README](./README.md) for how its citations

@@ -47,46 +47,17 @@ is, this box gains a third one** — recorded here as this document's own
 trigger rather than left for a later cut to rediscover. `RFC 026` `§7` still
 names the one thing that **would** otherwise reach this document — a version
 line in the authenticated interface — and `RFC 027` `§7` restates that it is
-not proposed. **This field is updated at every cut, amendment or not, and
-the neighbouring *Amended* field only when something is amended**; `0.76.0`
-and `0.77.0` each moved **this field only**, leaving *Amended* at `0.75.0`
-because nothing here was amended — which is the distinction the two fields
-exist to carry, and those were the first cuts to exercise it while a check
-watches this one. **`0.78.0` moves both**, for the first time since that
-check landed, and the distinction earns itself in the opposite direction:
-the *Amended* field moving is what tells a reader this document's contract
-changed, where two cuts of it standing still told them the opposite,
-truthfully)
+not proposed. **This field is updated at every cut, amendment or not.**)
 **Supersedes**: [`history/peisear-0.19.1-external-design-en.md`](https://github.com/nabbisen/peisear/blob/main/docs/specification/history/peisear-0.19.1-external-design-en.md)
 (on GitHub; excluded from this book, see `docs/README.md`),
 retained unedited as the record of that release
 **Language**: English (normative)
-**Prepared**: 2026-10-07 · **Amended**: 2026-12-12 (0.79.0 — `SCR-33`, the
-comment-removal confirmation; `SCR-11`'s *Conversation* section; `§4.2`'s
-route table gaining both comment routes; and the write controls no longer
-rendered to an actor the server would refuse. **Recorded at `0.80.0`'s cut,
-because `0.79.0`'s did not record it** — this field read `0.78.0` going into
-that cut while the release had amended this document, and `requirements.md`'s
-own field was stale in the same way and by the same release. **`0.80.0`
-itself amends nothing here**, so this field stops at `0.79.0` by its own
-stated discipline rather than being advanced to match the release.
-Previously 2026-12-10 (0.78.0 — `§8.4` gains
-the `service_unavailable` error body, `§9` the contention row (`503` with
-`Retry-After`, citing `NFR-CONC-009`), and `§10.3` the contention message
-as a fixed text beside **Concurrency conflict**. All three are `ISO-003`'s
-one decision reaching the three places this document states a contract,
-and **all three were found at the cut rather than written by the unit** —
-the release that made the change touched `requirements.md` and not this
-file. Previously 2026-12-04 (0.75.0 — `§1.1`'s
-backend count, *“between the two backends”* to *“between any of the three”*,
-the substance re-checked and unchanged; MariaDB deliberately not added to
-the system-context box, on the condition stated in **Covers release**
-above). Previously 2026-11-28 (0.72.0 — `SCR-22` gains
-a fifth section (change password), its own behaviour paragraph stating the
-sign-out scope and the re-issue, `§8` the route and form rows, and the
-screen-to-requirement table `FR-AUTH-006`; **no new `§9` row and no second
-use of `§5.3`'s session notice**, both deliberate and both recorded in
-`RFC 025` `§5`. Before it, 2026-11-27 (0.71.0 — `§9` gains two rows (a credential that verifies and is refused, HTML and API), `§5.3` a fourth flash kind, `SCR-02` a fourth state and a fourth entry, `§3.1`'s diagram one line, `§4.2`'s `/logout` row its real reach; **and two pre-existing claims corrected to what ships** — `§5.3`'s `Role` column and `§3.1`'s flash-region obligation both named `role="status"` for a carrier neither renderer has ever carried, and no check reads either row. Before it, 2026-11-12 (0.62.0 — `§5.10` added, `§3.1`/`§3.2`/`SCR-04` renamed to `Me`); `0.63.0` through `0.70.0` amend nothing in this document, each checked at its own cut rather than assumed. This field read `2026-11-01 (0.60.0)` through three cuts — `§10.36` instance 8)))
+**Prepared**: 2026-10-07. This header no longer carries a separate
+`Amended` field: nothing in `crates/` ever read it, it had gone stale once
+on its own (frozen through three cuts, found and corrected by `SPEC-006`),
+and Appendix C below already carries the same information, release by
+release, in more detail and reliably — a reader asking what changed, and
+when, reads Appendix C (`RFC 041` §3, `CLM-001`).
 **Location**: `docs/specification/external-design.md`. **Normative**, English
 only, placed 2026-09-24 (`DEC-020`, closed). See
 [the directory README](./README.md) for how its citations resolve

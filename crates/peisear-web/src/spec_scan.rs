@@ -232,10 +232,7 @@
 //! [`covers_release`]'s own doc comment.** Rule 4 reads one header field
 //! and nothing else. It says nothing about whether either document's
 //! *body* is current -- that is still a person's job, same as before
-//! this rule existed. `Amended` is a different field making a different
-//! claim ("this was touched", not "this document covers release X") and
-//! stays out of scope (`RFC 029` §4 item 3, revisitable later, not
-//! inside this rule). **Appendix C's per-release row is out of scope on
+//! this rule existed. **Appendix C's per-release row is out of scope on
 //! purpose, not by oversight**: measured across `0.71.0`-`0.75.0`, both
 //! specifications hold a row for the workspace version at every single
 //! tag -- a check with a zero-catch record over 69 releases is cost with
@@ -542,9 +539,9 @@ fn covers_release(text: &str) -> Option<&str> {
 }
 
 /// Rule 4: `path`'s `Covers release` field must read `workspace_version`,
-/// exactly. Reads one header field and nothing else -- not `Amended`, not
-/// Appendix C's per-release row, both out of scope for the reasons in this
-/// module's own doc comment above.
+/// exactly. Reads one header field and nothing else -- not Appendix C's
+/// per-release row, out of scope for the reasons in this module's own doc
+/// comment above.
 fn covers_release_violations(path: &str, text: &str, workspace_version: &str) -> Vec<String> {
     match covers_release(text) {
         None => vec![format!("rule 4: {path} has no Covers release field")],
