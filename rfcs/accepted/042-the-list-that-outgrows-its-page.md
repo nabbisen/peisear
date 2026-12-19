@@ -1,22 +1,24 @@
 # RFC 042: The list that outgrows its page
 
-**Status**: **Proposed** 2026-12-20 by the architect, from a candidate the
-architect himself carried wrongly.
-*The owner authorized `0.82.0`'s row on 2026-12-20 with the instruction to
-verify each item against his fundamental philosophy. **That verification
-reversed five things in the proposed scope, all of them the architect's**,
-and this RFC is written on the corrected basis rather than the proposed one
-(`§3`). Nothing in it starts until the owner accepts it.*
-*Its acceptance would authorize the rule in `§2`, the measurement in `§4`,
-and the two corrections in `§5`. It authorizes **no pagination
-implementation**, no new check, no specification amendment, and no change to
-any user-visible surface — `§7`.*
-*To be implemented by series `086`, which is **drafted and deliberately not
-in the tree**: entry criterion 1 — the owner's rule of 2026-11-26, now read by
-`entry_criterion_scan` — says a series directory may not exist until its
-`README.md` names an RFC under `rfcs/accepted/`. **The check failed on this
-RFC's own author the moment he created the directory**, which is the rule
-working. The series opens when this RFC is accepted, not before.*
+**Status**: **Accepted** 2026-12-20 by the owner, *"Accepted."*, proposed the
+same day and **unamended** — the third RFC in a row accepted as written, and
+the second where the verification he ordered had already reversed its author's
+own answers before it was published. **Five, this time.**
+*Proposed 2026-12-20 by the architect, from a candidate the architect himself
+carried wrongly: the owner authorized `0.82.0`'s row the same day with the
+instruction to verify each item against his fundamental philosophy, and that
+verification reversed five things in the proposed scope — **all five the
+architect's own** (`§3`). This RFC is written on the corrected basis.*
+*Its acceptance authorizes the rule in `§2`, the measurement in `§4`, and the
+two corrections in `§5`. It authorizes **no pagination implementation**, no
+new check, no specification amendment, and no change to any user-visible
+surface — `§7`.*
+*Implemented by series [`086`](../handoffs/086-the-list-that-outgrows-its-page/README.md),
+which could not exist until this moment: `entry_criterion_scan` reads the
+owner's rule of 2026-11-26 — a series directory may not exist until its
+`README.md` names an RFC under `rfcs/accepted/` — and **it failed on this
+RFC's own author the moment he created the directory early**, which is the
+rule working.*
 *`0.82.0`'s first and only leg.*
 
 ## Summary
