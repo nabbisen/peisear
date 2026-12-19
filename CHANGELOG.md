@@ -9,6 +9,91 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.81.0] — 2026-12-19
+
+**Nothing in this release changes the product.** It is a release about
+whether this repository's own documents say what is true — and the four
+things it found were all found by someone *reading* a document, never by a
+check. If you run peisear, the only part that reaches you is the
+documentation: eight false statements in the published guides are corrected,
+including one page whose entire premise had expired.
+
+### Documentation
+
+- **Eight false statements repaired, across a population read in full.** All
+  **32** pages under `docs/` outside the specification history were read top
+  to bottom, not grepped. The corrections: the architecture overview said
+  **Rust 1.85+** where the workspace requires **1.88** — a reader installing
+  1.85 off that table got a toolchain that cannot build; one page counted
+  five implementation crates where there are six; `main.rs` was described as
+  *"a fifteen-line bootstrap"* and is **432** lines; the migrations guide
+  named two migration directories and there are **three**; a background-jobs
+  page sent readers to a *"~150 line"* file that is **273**; and the
+  integration-suite count read **35** in three places where the mechanism CI
+  itself uses reports **38**.
+- **One page had expired entirely.** `wasm-smtp-starttls-extension-request.md`
+  presented STARTTLS as a gap in an upstream crate, with two proposed
+  designs. **Upstream shipped the first design nearly verbatim, and peisear
+  already calls it** — a reader today would have filed a duplicate request or
+  concluded peisear cannot use port 587. The page keeps its original text as
+  the record of what was asked and why, with a status note at the top.
+
+### Changed
+
+- **The specifications stopped carrying a claim nothing read.** Both
+  documents had an `Amended` header field with a long chain of past
+  amendments. **It is removed, not corrected.** Nothing in the codebase ever
+  read it; it had gone stale twice on its own, by six releases and then by
+  one; and each document's Appendix C already records the same information
+  release by release, in more detail, because writing that row is part of
+  every release cut. **Where two claims overlap and only one is maintained,
+  this project now removes the other rather than building something to watch
+  it.**
+- **Appendix C's "(this baseline)" marker is removed** on the same rule, and
+  **both tables are newest-first again** — two releases' rows had been
+  inserted below the newest row instead of above it. A duplicate row created
+  by that confusion is removed too, and **its premise was false**: it
+  recorded an omission that never happened.
+- **`external-design.md §17.6` no longer defers behind something that
+  already exists.** It said closing its testing gap *"means a headless
+  browser in CI"*; one has run **since `0.33.0`**, and two gates have driven
+  behaviour from that section's own column since `0.44.0` and `0.47.0`. The
+  entry now reads *partially closed with a named remainder*, and names it.
+- **`ROADMAP.md` is readable as a plan again** — **151,251 characters of
+  table down to 121,355**, with one release row's state cell going from
+  **23,811** characters to **5,452**. Every reversal, finding and
+  decision-bearing measurement is kept; authorization bookkeeping and
+  round-by-round review detail are not, because the commits and the
+  changelog already hold them. **One row was deliberately left long**: it
+  records a `P0` reproduction and its four-way verification, and the rule
+  removes sediment rather than substance.
+
+### Fixed
+
+- **The documentation site publishes again.** A GitHub Pages deployment had
+  been stuck since 2026-11-18, so the published site served a 31-day-old
+  build — including, for the last four days, a sentence this project had
+  already measured to be false. **It cleared on its own**: the run holding
+  the lock finally terminated, and the site is current again as of
+  2026-12-19. **No change in this repository fixed it**, and nothing
+  prevents a recurrence; the setting that would is named in the roadmap.
+
+### What this release does not do
+
+- **It does not change `.github/SECURITY.md`.** Its *Supported versions*
+  table still names `0.2.x` against a published `0.80.x`, which is false and
+  is the most consequential stale claim this release found — the reader it
+  misleads is someone deciding whether to report a vulnerability. **The
+  replacement text is drafted and the decision is the maintainer's**, because
+  which versions receive security fixes is a policy statement, not a
+  documentation repair.
+- **It adds no check.** Two of the four stale claims were removed instead,
+  and a reader asking why will find the reasoning in `RFC 041` rather than in
+  a new rule.
+- **It does not read `§10`'s compliance register cover to cover.** At 11,832
+  lines that document is larger than the other 31 pages combined, and the
+  audit said so rather than implying coverage it did not have.
+
 ## [0.80.0] — 2026-12-19
 
 **Two defects here were found by measuring something the code appeared to
