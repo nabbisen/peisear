@@ -2442,7 +2442,7 @@ behind, and the deferral was additionally incoherent: the strip iterates
 whatever the query returns, so "make the two queries agree" and "do not widen
 the consumers" could not both hold.
 
-### 17.6 The enhanced path is executed by no test — open
+### 17.6 The enhanced path is executed by no test — **partially closed with a named remainder**, 0.81.0
 
 *Added at 0.26.0.* §5.8's left-hand column — type-ahead, drag, in-place status
 change, the undo toast, the client's `409` handling — lives in `static/*.js`,
@@ -2457,7 +2457,41 @@ files degrades to asserted behaviour rather than to nothing.
 **Recorded here rather than left implicit** because this document's readers
 infer coverage from the absence of a caveat, and 0.26.0 is the first release
 where user-visible behaviour ships in code no gate executes. Requirements
-baseline `§10.15`. Not scheduled: closing it means a headless browser in CI.
+baseline `§10.15`.
+
+***Amended at 0.81.0 (`CLM-003`, series `085`), and the sentence it replaces
+had been false for far longer than the audit that found it supposed.*** This
+entry read *"Not scheduled: closing it means a headless browser in CI"* —
+**a headless browser has run in CI since `0.33.0`** (`browser-checks/cdp.mjs`,
+added 2026-09-10; six gates are wired at
+`.github/workflows/test.yml:157-162`), and **two of those gates have executed
+behaviour from this very column since `0.44.0` and `0.47.0`** — each measured
+by the first tag containing the commit that added it, not inferred from the
+audit's own dates:
+
+- **the undo toast** — `browser-checks/undo-mousedown-trap.mjs`, which drives
+  a real `mousedown`-plus-movement on the Undo control across the draggable
+  surfaces (`board.js`, `plan.js`, `calendar.js`), the browser's own
+  drag-versus-click decision being the thing no text scan can observe;
+- **drag** — `browser-checks/drag-outcome-gate.mjs`, which drives one real
+  drop per surface on `calendar.js` and `plan.js` and reads back the live
+  region's outcome text, the stored drop effect and post-undo focus. **That
+  gate cites `§10.15` itself**, so the gap this entry records was already
+  being closed by name.
+
+**So the deferral survived thirty-six releases after the thing it waited for
+arrived, and thirteen after the first gate executed this column's own
+behaviour.** The audit reported *"roughly two months"*; measured against the
+release history it is nearer four, and the longer figure is the one that
+matters — this entry is in the document a reader consults to learn what is
+covered.
+
+**The remainder, named rather than left as "every behaviour"**: type-ahead,
+in-place status change, and the client's own `409` handling. Those three are
+still verified by reading and by hand, and that is what this entry now
+claims. **It was found by a documentation audit reading the page, not by any
+check** — and the deferral it removed was of a thing that had already
+arrived.
 
 ---
 
