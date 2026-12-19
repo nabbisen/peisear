@@ -1,25 +1,31 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.79.0` (**the conversation, and the permission that
-should have been there to govern it.** Two series — `078`'s two units
-(`PERM-001`, `PERM-002`) and `079`'s six (`FEAT-001`, `COM-001`–`COM-004`,
-`GATE-001`); `RFC 034`, `RFC 035`. **Two requirements are new**:
-`FR-COM-001 — Issue conversation` and `FR-COM-002 — A comment is removed by
-its author, with current write access, and confirmed first`, both
-`Implemented`, in a new area segment — `§4.17`, the first functional area
-this document has gained since its baseline. **`FR-TEAM-002` moves from
-`Implemented` to `Met since 0.79.0`**, and **`§10.68` opens and closes** in
-the same release: role was enforced nowhere on the issue write paths, which
-`RFC 034`'s own delegation rule uncovered by asserting a permission table
-nobody had measured. **Five amendments** from `RFC 034` `§7.2`: `§6.2`'s
-subject and its stale cross-reference, `§6.4`'s limits, the *Comments* row
-leaving `§11`, and the structural rows (`§6.1`, `§6.5`, `§7.1`, `§9.1`,
-Appendices A and B). **Appendix A changes**: a new *Issue conversation* row
-`2 | 2`, functional total `102 → 104`, re-summed across all seventeen rows
-rather than incremented, and re-derived a second time at this cut. **`§10.25`'s
-own row is corrected** — it carried two present-tense claims inside a row
-closed at `0.33.0`, and both had moved.)
+**Covers release**: `0.80.0` (**a secret that cannot be printed, and a
+notification that no longer waits on the mail.** Five legs and five RFCs —
+`RFC 036` (series `080`, four units, `FIX-001`–`FIX-004`), `RFC 037` (`081`,
+four, `RED-001`–`RED-004`), `RFC 038` (`082`, three, `STO-001`–`STO-003`),
+`RFC 039` (`083`, `ROW-001`) and `RFC 040` (`084`, `TLS-001`). **One
+requirement is new**: `NFR-SEC-009 — Secrets are not printable`,
+`Implemented` on six named tests, one per redacted type, and backed by a
+scan that fails the suite if a seventh type ever derives `Debug` — the scan
+found the fifth type the architect's own enumeration had missed. **Appendix
+A changes**: Security `8 → 9` and the non-functional total `77 → 78`,
+re-summed from each entry's own governing status rather than incremented and
+re-derived at this cut; `spec_scan`'s own population guard moves
+`181 → 182`. **`NFR-REL-004` stays `Partial`, and its reason is restated
+rather than closed** — `RFC 036 §6` lets it move only when the command a
+reader is told to run and the command CI runs are the same and green without
+a pin, and `PIN-001`, the unit that would have measured that, is deferred
+out of this release. **Two units are deferred rather than delivered** and
+both are named in the changelog, so the release does not read as covering
+them: `PIN-001`, and `FIX-004` round 3, whose subject is a sibling test's
+≈2.3% residual flake. **This field's neighbour was one release stale going
+into this cut**: `Amended` read `0.78.0` while `0.79.0` amended this
+document by 70 insertions in its own release commit — and said so, in the
+sentence below promising the field moves when something is amended.
+Corrected here, with `0.79.0`'s own amendments named in the chain rather
+than skipped over.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**
@@ -52,7 +58,21 @@ and through it
 (on GitHub; excluded from this book, see `docs/README.md`).
 Both retained unedited as the record of their releases
 **Language**: English (normative)
-**Prepared**: 2026-07-27 · **Amended**: 2026-12-10 (0.78.0 — `NFR-CONC-008`,
+**Prepared**: 2026-07-27 · **Amended**: 2026-12-19 (0.80.0 — `NFR-SEC-009`
+new; Appendix A's Security row and the non-functional total re-summed from
+each entry's own governing status; `spec_scan`'s population guard
+`181 → 182`. **And the field itself is repaired here**: it read
+`2026-12-10 (0.78.0)` going into this cut, one release stale, while
+`0.79.0` had amended this document — which that release's own header
+asserted, in the sentence promising this field moves when something is
+amended. `external-design.md`'s field was stale in the same way and by the
+same release, so this was one missed step at one cut, not a typo.
+Previously 2026-12-12 (0.79.0 — `FR-COM-001` and `FR-COM-002` new in a new
+`§4.17`; `FR-TEAM-002` moved `Implemented` → `Met since 0.79.0`; `§10.68`
+opened and closed in the one release; five amendments from `RFC 034 §7.2`;
+Appendix A's new *Issue conversation* row and functional total `102 → 104`;
+and `§10.25`'s own row corrected. Recorded at `0.80.0`'s cut, because
+`0.79.0`'s did not record it. Previously 2026-12-10 (0.78.0 — `NFR-CONC-008`,
 `NFR-CONC-009`, `NFR-SEC-008` and `NFR-REL-013` new; Appendix A's
 Concurrency, Security and Release rows and the non-functional total
 re-summed; and **four corrections this cut's own sweep found, none of them
@@ -11790,6 +11810,7 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 | 0.19.1 baseline | Consolidation into English normative requirements; identifiers assigned; §10 compliance gaps recorded |
 | 0.20.0 | Compliance pass. Nine recorded statuses corrected — five of them P0 or P1 requirements annotated as satisfied while the code did the opposite. `NFR-PRIV-002` scoped (`DEC-019`); `NFR-CMP-001` extended with the toolchain/MSRV distinction (`DEC-044`/`DEC-045`); `NFR-LANG-005` rescheduled to 0.21.0 (`DEC-022`). §10 gains a state table and six new entries, five of which close in this release. Test inventory 65 → 82 active, 0 disabled. `RSK-001` closed |
 | **0.78.0 (this baseline)** | **Contention, answered once instead of three ways.** Two series — `076`, **six units** (`ISO-001`–`ISO-003`, `BAK-001`–`BAK-003`) and `077`, **one** (`API-001`); `RFC 031`, `RFC 032`, `RFC 033`. **Four requirements are new**: `NFR-CONC-008` (one stated isolation level, `READ COMMITTED`, set explicitly on both backends that have one — MariaDB's own default plus `innodb_snapshot_isolation` had been letting a real collision raise a raw `1020`), `NFR-CONC-009` (contention answers `503` with `Retry-After` on all three backends instead of an opaque `500`; `SQLITE_BUSY` had been mapped nowhere at all), `NFR-SEC-008` (no credential in `argv` in any documented procedure — confirmed by `strace -e trace=execve` against a real server, for two `DATABASE_URL` shapes, not inferred from the script) and `NFR-REL-013` (**`Partial`** — every documented backup procedure proved, with the one `rsync` line it does not cover named in its own status rather than claimed closed). **`API-001` deletes a public function and adds no requirement**, by decision: `RFC 033` `§3` records that the property is about shape of use, not text a rule can read. Appendix A: Concurrency `7 → 9`, Security `7 → 8`, Release `12 → 13`, non-functional total `73 → 77` — re-summed from each entry's governing status by the units, then **re-derived independently at this cut**, which reproduced the table cell for cell at a population of 179. **This release's own `DEC-028` sweep found seven things and so `§10.34` does not close**, and four of them were nobody's unit: `§9.4`'s first verification limit, false for fifty-eight releases while a **P1** rested on it; `NFR-REL-004`'s status, re-read and carried on one limit instead of two; `NFR-MNT-004`'s figures, five releases stale with the proportion its `P3` was argued from reversed `12.1% → 13.9%`, measured against the `0.73.0` tree with the same instrument to prove the delta was the tree and not the count; and **three amendments owed to `external-design.md`**, which this release had not touched at all — the exact shape `§10.36` instance 7 records. **No migration. No screen, route, template, asset or copy on a screen changed** — measured, which is why the documentation screenshots were not regenerated |
+| 0.80.0 | **A secret that cannot be printed, and a notification that no longer waits on the mail.** Five legs — `080` (`FIX-001`–`FIX-004`), `081` (`RED-001`–`RED-004`), `082` (`STO-001`–`STO-003`), `083` (`ROW-001`), `084` (`TLS-001`); `RFC 036`–`RFC 040`. **One requirement is new**: `NFR-SEC-009`, `Implemented` on six named tests and a standing scan — and **the scan is what found the fifth credential-carrying type**, which the architect's own enumeration had missed. **Appendix A**: Security `8 → 9`, non-functional total `77 → 78`, re-summed from each entry's governing status and re-derived at this cut; population `181 → 182`. **`NFR-REL-004` stays `Partial`** with its reason restated, because `PIN-001` — the unit that would have measured the pin — is **deferred out of this release**, as is `FIX-004` round 3. **Two defects here were found by measurement that contradicted a reading of the code**: a notification that never completed at all against a mail host which accepts a connection and goes quiet (nothing in the path had any timeout), and a rustls panic that fires on **both** TLS modes rather than only one. **No requirement changed status other than the new one. No migration.** |
 | 0.79.0 | **The conversation, and the permission that should have been there to govern it.** Two series — `078`'s two units (`PERM-001`, `PERM-002`) and `079`'s six (`FEAT-001`, `COM-001`–`COM-004`, `GATE-001`); `RFC 034`, `RFC 035`. **`§4.17` is new** — the first functional area this document has gained since its baseline — carrying `FR-COM-001` and `FR-COM-002`, both `Implemented`, and recording that `FR-COM-003`'s identifier stays unspent because it was withdrawn before acceptance. **`FR-TEAM-002` moves `Implemented` → `Met since 0.79.0`** and **`§10.68` opens and closes**: role was enforced nowhere on the issue write paths, found while writing `RFC 034`'s own delegation rule, measured by probe before it was reported. **Five amendments** (`§6.2` twice, `§6.4`, `§11`, the structural rows). **Appendix A** gains an *Issue conversation* row and the functional total re-sums `102 → 104`. **`§10.25`'s row is corrected**: two present-tense claims inside a row closed at `0.33.0`, both of which had moved, and one of which was cited as current authority before being checked |
 | 0.78.0 | **Added at `0.79.0`'s cut, because `0.78.0` did not add it.** That release made four requirements new (`NFR-CONC-008`, `NFR-CONC-009`, `NFR-SEC-008`, `NFR-REL-013`), re-summed Appendix A's non-functional total `73 → 77`, and amended this document's *Covers release* — and left this table unmoved. The omission is recorded here rather than back-dated silently; nothing in the row below it was edited to accommodate it |
 | 0.77.0 | **A backend an operator cannot find is not a backend.** Series `075`, **ten units** (`SUP-006`, `MDB-002`–`MDB-010`); `RFC 030`, `RFC 028` `§7`, `RFC 021` `§3`. **`NFR-CMP-008` is new** — persistent state on the MariaDB backend, on the trigger `NFR-CMP-004` set for itself and `MDB-002` fired, in the sibling-entry shape `NFR-CMP-007` established for PostgreSQL. `NFR-CMP-004`'s `§6.5` note amended. **`NFR-REL-011` carries a dated note and does not move**: this release documented a fifth install path and for eight commits nothing walked it, which `DEC-028` pass 2 found and `MDB-010` closed before the cut — nothing in that entry's text was wrong, its subject had changed. Appendix A: Compatibility `7 → 8`, non-functional total `72 → 73`, both re-summed from the entries' own governing status rather than incremented. **Eleven pre-existing production defects fixed**, every one shipped at `0.75.0` and invisible until `RFC 030` made CI derive the test population instead of reading a hand-written list. |

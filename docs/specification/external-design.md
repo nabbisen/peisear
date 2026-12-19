@@ -2,21 +2,21 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.79.0` (**one new screen, one new section, and two new
-routes — this document is amended because the product's surface moved, not
-because a sweep caught it late.** Two series — `078`'s two units
-(`PERM-001`, `PERM-002`) and `079`'s six; `RFC 034`, `RFC 035`. **`SCR-33`**
-is the comment-removal confirmation, the fourth screen of a shape this
-document already describes (`SCR-29`–`SCR-31`) and reached for the same
-reason: the action is not reversible through the interface. **`SCR-11` gains
-a *Conversation* section**, and `§4.2`'s route table gains both comment
-routes — the `POST` that writes one and the `GET`/`POST` pair that confirms
-and performs a removal. **The permission change is visible here too**: write
-controls are no longer rendered to an actor the server would refuse, so a
-viewer's issue list, board and detail screens carry the content and none of
-the controls. **One screenshot is regenerated**, `issue_detail.png`, and the
-other five are deliberately left alone — they drift on date-anchored content
-alone, and a feature release is not the place to change six images.)
+**Covers release**: `0.80.0` (**nothing in this document is amended, and
+the reason is worth stating rather than leaving to inference.** Five legs —
+`080` (`FIX-001`–`FIX-004`), `081` (`RED-001`–`RED-004`), `082`
+(`STO-001`–`STO-003`), `083` (`ROW-001`), `084` (`TLS-001`); `RFC 036`
+through `RFC 040`. **No screen, route, form field, API response, HTTP
+status or user-visible string changed**, measured rather than assumed: the
+release's subjects are a `Debug` impl's output, a background dispatcher's
+ordering, a TLS backend's resolution, and three documentation pages — none
+of which this document's `§0.4` scope reaches. **The notification ordering
+change is the one a reader might expect here and it does not belong**: the
+in-app notification is a row this product's interface already renders, and
+the row's *content* did not change — only the point in the dispatcher at
+which it is written. **No screenshot is regenerated**, and the reason is
+the same as `0.78.0`'s: nothing in this release changed a screen, so there
+is nothing for an image to show differently.)
 
 **What did change is that this document is read by something.** Until
 `0.76.0` **nothing in `crates/` referenced it at all** — measured
@@ -61,7 +61,16 @@ truthfully)
 (on GitHub; excluded from this book, see `docs/README.md`),
 retained unedited as the record of that release
 **Language**: English (normative)
-**Prepared**: 2026-10-07 · **Amended**: 2026-12-10 (0.78.0 — `§8.4` gains
+**Prepared**: 2026-10-07 · **Amended**: 2026-12-12 (0.79.0 — `SCR-33`, the
+comment-removal confirmation; `SCR-11`'s *Conversation* section; `§4.2`'s
+route table gaining both comment routes; and the write controls no longer
+rendered to an actor the server would refuse. **Recorded at `0.80.0`'s cut,
+because `0.79.0`'s did not record it** — this field read `0.78.0` going into
+that cut while the release had amended this document, and `requirements.md`'s
+own field was stale in the same way and by the same release. **`0.80.0`
+itself amends nothing here**, so this field stops at `0.79.0` by its own
+stated discipline rather than being advanced to match the release.
+Previously 2026-12-10 (0.78.0 — `§8.4` gains
 the `service_unavailable` error body, `§9` the contention row (`503` with
 `Retry-After`, citing `NFR-CONC-009`), and `§10.3` the contention message
 as a fixed text beside **Concurrency conflict**. All three are `ISO-003`'s
@@ -2733,6 +2742,7 @@ entries about what is executed by nothing.
 |---|---|
 | GUI v0.1 | Original GUI external specification, based on `0.16.0` |
 | **0.78.0 (this baseline)** | **The first 5xx this product returns deliberately — and the release that caused it never opened this file.** Two series — `076`'s six units and `077`'s one; `RFC 031`, `RFC 032`, `RFC 033`. `ISO-003` gave contention one answer on all three backends, **`503` with `Retry-After: 2`**, where a lock, busy or `innodb_lock_wait` timeout had reached the caller as an opaque `500` and `SQLITE_BUSY` was classified nowhere at all. **Three amendments, all of them one decision arriving in the three places this document states a contract**: `§8.4` gains the `service_unavailable` error body — flat, not structured like `conflict`, because contention has nothing to reconcile and one thing to say; `§9` gains its row, argued against the `500` below it rather than beside the `409` above it, and no row above it moved; `§10.3` gains the message beside **Concurrency conflict**, **claiming no *MUST NOT be paraphrased* status** because no byte-identity test exists for it — the vocabulary guard covers its tone over every `MessageKey::all()` entry, and that is all, which this entry says rather than leaves to be inferred. Its wording is deliberately **not** copied into this document, which is the lesson of the two drifted normative strings §10.3 already records, applied to itself. **All three were found at the cut by the `DEC-028` sweep's pass 2, not written by any unit** — the release amended `requirements.md` alone and would have tagged that way, which is `requirements.md` `§10.36` instance 7's exact shape, caught this time by the procedure written for it instead of by a reader afterwards. **No screen, route, template, asset or copy rendered on a screen changed** — measured, not assumed, and the reason the documentation screenshots were not regenerated |
+| 0.80.0 | **Nothing in this document is amended** — no screen, route, form field, API response, HTTP status or user-visible string changed, measured rather than assumed. Five legs (`080`–`084`; `RFC 036`–`RFC 040`), whose subjects are a `Debug` impl's output, a background dispatcher's ordering, a TLS backend's resolution and three documentation pages. **The one change a reader might expect to land here does not**: the in-app notification is a row this interface already renders, and only the point at which the dispatcher writes it moved, not its content. **No screenshot regenerated**, for the same reason as `0.78.0`: nothing changed a screen. |
 | 0.79.0 | **One new screen, one new section, two new routes.** `SCR-33` — the comment-removal confirmation, the fourth screen of a shape this document already describes (`SCR-29`–`SCR-31`), reached for the same reason: the action is not reversible through the interface. `SCR-11` gains a *Conversation* section, and `§4.2`'s route table gains the comment `POST` and the removal `GET`/`POST` pair. **The permission change is visible here too**: write controls are no longer rendered to an actor the server would refuse, so a viewer's list, board and detail screens carry the content and none of the controls. One screenshot regenerated (`issue_detail.png`); the other five deliberately left, since they drift on date-anchored content alone |
 | 0.78.0 | **Added at `0.79.0`'s cut, because `0.78.0` did not add it.** That release amended this document three times — `§8.4`'s `service_unavailable` error body, `§9`'s row, and `§10.3`'s fixed text beside *Concurrency conflict* — and recorded those amendments in its own *Covers release* field while leaving this table unmoved. `RFC 029` `§3.2` declined a machine check for this table on the measurement that it *"would have caught nothing in 69 releases"*; that measurement now has an instance against it, which is a reason to re-decide and not a reason to pretend the row was always here |
 | 0.77.0 | **Nothing in this document is amended, and one change deserves saying so explicitly.** Series `075`, ten units. `MDB-007` changed what a losing concurrent write receives on the MariaDB backend — a conflict where it had been answered a `500` — but that is this document's contract being **honoured** rather than altered: the conflict response was already specified, and MariaDB alone failed to produce it, because error `1020` was translated nowhere. No screen, route, status code, copy string or API contract specified here changes. |
