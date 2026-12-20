@@ -626,20 +626,12 @@ pub async fn assign_issue(
     let project =
         peisear_storage::projects::find_accessible(&state.db, &project_id, &user.id).await?;
 
-    // Phase C PR1 (peisear-feature-spec-v2.1 §8.5): sub-issues
-    // follow the parent's sprint. Reject explicit sprint
-    // assignment on a sub-issue — the only correct flow is to
-    // change the parent's sprint, which propagates via
-    // `sprint_for_issue`.
-    let issue = peisear_storage::issues::find(&state.db, &issue_id, &project_id).await?;
-    if issue.is_sub_issue() {
-        return Err(AppError::Validation(t(
-            MessageKey::SubIssueFollowsParentSprintMessage,
-        )));
-    }
-
     // Personal projects (team_id None) can't have sprints
-    // assigned, since sprints are team-scoped.
+    // assigned, since sprints are team-scoped. This stays ahead
+    // of the role check below: a personal project has no team
+    // role to read, and `Validation` is the correct answer here
+    // regardless of write capability, since only the project's
+    // owner reaches this branch at all (`find_accessible`).
     let team_id = project
         .team_id
         .clone()
@@ -651,6 +643,20 @@ pub async fn assign_issue(
     };
     if !role.can_write() {
         return Err(AppError::Forbidden);
+    }
+
+    // Phase C PR1 (peisear-feature-spec-v2.1 §8.5): sub-issues
+    // follow the parent's sprint. Reject explicit sprint
+    // assignment on a sub-issue — the only correct flow is to
+    // change the parent's sprint, which propagates via
+    // `sprint_for_issue`. Checked only after authorization: the
+    // "change the parent's sprint" advice is for a writer, and a
+    // read-only actor must be refused before being told it.
+    let issue = peisear_storage::issues::find(&state.db, &issue_id, &project_id).await?;
+    if issue.is_sub_issue() {
+        return Err(AppError::Validation(t(
+            MessageKey::SubIssueFollowsParentSprintMessage,
+        )));
     }
 
     // Optimistic-lock note: this endpoint mutates the

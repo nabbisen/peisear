@@ -18,6 +18,10 @@
 //! 6. The sprint-assignment endpoint refuses to assign a
 //!    sprint directly to a sub-issue (POST returns 400 with
 //!    "follow the parent's sprint" message).
+//! 7. `CLR-001`: that same endpoint refuses a read-only member
+//!    with 403 before it ever reaches the sub-issue check
+//!    above — authorization runs ahead of resource-state
+//!    validation, not behind it.
 //!
 //! These together establish that sub-issues exist, are
 //! reachable through the right URLs, and can't be made to
@@ -29,6 +33,8 @@ use axum::http::StatusCode;
 use common::auth::{TestUser, register_and_login};
 use common::fixture::{create_issue, create_personal_project};
 use common::server::TestApp;
+use peisear_core::teams::TeamRole;
+use peisear_storage::teams;
 
 /// Insert a sub-issue under an existing parent via storage.
 /// Returns the new sub-issue's id. Used by tests that need a
@@ -459,6 +465,50 @@ async fn cannot_assign_sprint_directly_to_sub_issue() {
         StatusCode::BAD_REQUEST,
         "direct sprint assignment to sub-issue should be 400; got {}",
         resp.status_code()
+    );
+}
+
+#[tokio::test]
+async fn viewer_assigning_a_sprint_to_a_sub_issue_is_forbidden_not_validation() {
+    // `CLR-001`: `assign_issue` must authorize before it
+    // validates resource state. A read-only member posting to
+    // this endpoint on a sub-issue must get `403 Forbidden` --
+    // not the sub-issue's "change the parent's sprint" message,
+    // which is advice for something they also may not do.
+    let app = TestApp::spawn().await;
+    let admin = TestUser::new("alice");
+    let admin_id = register_and_login(&app, &admin).await;
+
+    let team_id = common::fixture::create_team_with_admin(&app.db, &admin_id, "Eng").await;
+    let sprint_id = common::fixture::create_planned_sprint(&app.db, &team_id, "S1").await;
+
+    let project_id = uuid::Uuid::new_v4().to_string();
+    peisear_storage::projects::insert(&app.db, &project_id, &admin_id, "TP", "tp", Some(&team_id))
+        .await
+        .expect("project insert");
+
+    let parent_id = create_issue(&app.db, &project_id, &admin_id, "P").await;
+    let sub_id = insert_sub_issue_via_storage(&app, &project_id, &parent_id, &admin_id, "C").await;
+
+    let viewer = TestUser::new("viewer");
+    let viewer_id = register_and_login(&app, &viewer).await;
+    teams::add_member(&app.db, &team_id, &viewer_id, TeamRole::Viewer)
+        .await
+        .expect("add viewer");
+
+    let url = format!("/projects/{project_id}/issues/{sub_id}/sprint");
+    let resp = app
+        .server
+        .post(&url)
+        .form(&[("sprint_id", sprint_id.as_str())])
+        .await;
+    assert_eq!(
+        resp.status_code(),
+        StatusCode::FORBIDDEN,
+        "a read-only member must be refused before being told to change \
+         the parent's sprint; got {} with body {}",
+        resp.status_code(),
+        resp.text()
     );
 }
 
