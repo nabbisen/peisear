@@ -83,11 +83,19 @@ pub enum SearchHit {
 /// matches the literal `%` rather than acting as a wildcard.
 /// Caller should pass `q.trim()` so leading/trailing whitespace
 /// doesn't shift matches.
+///
+/// `offset` pages the query itself (`SRC-001`): the caller asks
+/// for exactly the rows of the page it renders, plus whatever
+/// sentinel it wants to see past the page, via `limit`. `limit` is
+/// still clamped to [`MAX_LIMIT`] — that bound is a per-page cap,
+/// not a total-results cap, and paging in SQL rather than fetching
+/// one ever-growing vector is what keeps the two from colliding.
 pub async fn projects_by_name(
     pool: &Pool,
     user_id: &str,
     q: &str,
     limit: i64,
+    offset: i64,
 ) -> StorageResult<Vec<SearchHit>> {
     let pattern = format!("%{}%", escape_like_meta(q));
     let limit = limit.min(MAX_LIMIT);
@@ -105,7 +113,7 @@ pub async fn projects_by_name(
             )
           )
         ORDER BY p.updated_at DESC, p.rowid DESC
-        LIMIT ?
+        LIMIT ? OFFSET ?
         "#,
         crate::dialect::like_escape()
     );
@@ -114,6 +122,7 @@ pub async fn projects_by_name(
         .bind(user_id)
         .bind(user_id)
         .bind(limit)
+        .bind(offset)
         .fetch_all(pool)
         .await?;
 
@@ -142,11 +151,17 @@ pub async fn projects_by_name(
 /// parent ids. A `LEFT JOIN` cannot drop a row: a top-level issue
 /// (`parent_issue_id IS NULL`) still matches, with `parent_title`
 /// simply `NULL`.
+///
+/// `offset` pages the query itself (`SRC-001`), the same way as
+/// [`projects_by_name`] — see its doc comment for why `limit`
+/// stays clamped to [`MAX_LIMIT`] without that becoming a
+/// total-results cap.
 pub async fn open_issues_by_title(
     pool: &Pool,
     user_id: &str,
     q: &str,
     limit: i64,
+    offset: i64,
 ) -> StorageResult<Vec<SearchHit>> {
     let pattern = format!("%{}%", escape_like_meta(q));
     let limit = limit.min(MAX_LIMIT);
@@ -168,7 +183,7 @@ pub async fn open_issues_by_title(
             )
           )
         ORDER BY i.updated_at DESC, i.rowid DESC
-        LIMIT ?
+        LIMIT ? OFFSET ?
         "#,
         crate::dialect::like_escape()
     );
@@ -178,6 +193,7 @@ pub async fn open_issues_by_title(
             .bind(user_id)
             .bind(user_id)
             .bind(limit)
+            .bind(offset)
             .fetch_all(pool)
             .await?;
 

@@ -1,23 +1,10 @@
 # Series 086 — The list that outgrows its page
 
-**`BND-001` is in its second round — read its own file's *Round 2* section and do only what it lists.** The first package is accepted except for one claim: four of the six reads it reported as having no route have routes, and `GET /me` — which renders two account-lifetime aggregates — was never laddered. **Its search finding is real and confirmed at source**, with one correction that makes it worse, and **the fix is not this series' work.**
+**`BND-001` and `SRC-001` are both accepted and closed. `CLR-001` is next — start there.** `CLR-002` follows it.
 
-**`SRC-001` is open now and does not wait for `BND-001`** — a **rider the owner authorized 2026-12-20** on `BND-001`'s finding: search's *Next* link stops at 200 results and reports that nothing more exists. **It is the only code change in this series**, and `RFC 042 §2`'s *never silently cut* is exactly what it repairs.
+**`BND-001` closed in two rounds, and its second round corrected the architect twice** — `handlers/projects.rs:48` is `new_page`'s route, not rung E's, and it proved that with a rendered control rather than an argument; and `/me` is a `308` to `/today`, so the page the architect named does not exist. **Eleven surfaces are now measured and every one is linear with no cap**, one of them a 21 MB response and one a scan-cost surface whose wall time grows 50× while its bytes stay flat. **That distinction is the unit's own and it is the most useful thing in either round.**
 
-**After `BND-001` closes:** The governing RFC was **accepted by the owner
-2026-12-20**, *"Accepted."*, unamended. `BND-001` is open; `CLR-001` and
-`CLR-002` follow it in order. **Nothing in `crates/` changes in `BND-001` at
-all** — it is a measurement unit, and its deliverable is numbers.
-
-**This series could not exist until the RFC was accepted, and a check
-enforced that.** The architect created this directory early and
-`entry_criterion_scan` failed on him: entry criterion 1, the owner's rule of
-2026-11-26, says a series directory may not exist until its `README.md` names
-an RFC under `rfcs/accepted/`. **The rule used to be met by hand by the
-architect, who is the same person it constrains**; it is read by a check now,
-and the check caught him. Mentioning it here because the same discipline
-applies to you: **the gate is the authority, not the person who wrote the
-handoff.**
+**`SRC-001` is accepted and its fix is committed.** Search pages in SQL now, and the type-ahead and both `FR-SCH-002` access-scoping tests pass unchanged. **One corner it leaves, and the architect is routing it to the owner rather than folding it in**: at the last navigable page with more than 10,000 matches, `has_more` draws a `Next →` whose target clamps back to the same page. The unit's own two assertions prove it — `contains("Next →")` and `assert_eq!(page_201_body, page_200_body)` — which is why no new measurement was needed. **`has_more` is not a statement about rows; it is the thing that draws a control**, and that is the lesson to carry into `CLR-001`: ask what the reader sees, not what the value means.
 
 **What this series is for**: this project has 23 unbounded list reads and has
 measured **nothing** about any of them — no row count, no rendered page, no
@@ -63,8 +50,8 @@ instance of the same service, not a contradiction of the RFC.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`BND-001`](BND-001-the-reads-nobody-has-measured.md) | Classify all **36** `fetch_all` reads by what grows them, then **measure** a seeded ladder — 100 / 1,000 / 10,000 rows — by **rendering** the user-grown surfaces, and report whether any is already past `NFR-PERF-001`'s declared 5–30-user scale. **No code changes, no specification edits, no `LIMIT`** | — | **Second round, 2026-12-20** — Part A, the B.A–B.I rungs, the search ladder and the gates are **accepted and must not be redone**; the round is bounded to the four reads whose routes it missed and the `/me`, `/settings`, `/teams` rungs |
-| [`SRC-001`](SRC-001-the-next-link-that-lies.md) | **The rider.** Page search in SQL so the handler asks for the page it renders plus one sentinel, instead of asking for `page × 50 + 1` rows and having storage silently clamp it to 200. **Measure `peisear-storage`'s reverse dependencies before changing the signature** — it is a published crate — and **stop and report** if any dependent outside this workspace exists | — | **Open — authorized rider, 2026-12-20** |
+| [`BND-001`](BND-001-the-reads-nobody-has-measured.md) | Classify all **36** `fetch_all` reads by what grows them, then **measure** a seeded ladder — 100 / 1,000 / 10,000 rows — by **rendering** the user-grown surfaces, and report whether any is already past `NFR-PERF-001`'s declared 5–30-user scale. **No code changes, no specification edits, no `LIMIT`** | — | **Accepted, closed in two rounds** — 11 surfaces measured, all linear, `GET /settings` at **21.2 MB** / 10,000 rows; corrected the architect twice |
+| [`SRC-001`](SRC-001-the-next-link-that-lies.md) | **The rider.** Page search in SQL so the handler asks for the page it renders plus one sentinel, instead of asking for `page × 50 + 1` rows and having storage silently clamp it to 200. **Measure `peisear-storage`'s reverse dependencies before changing the signature** — it is a published crate — and **stop and report** if any dependent outside this workspace exists | — | **Accepted** — paged in SQL, 13 search tests green including all four type-ahead/scoping tests; one `MAX_PAGE` corner routed to the owner |
 | [`CLR-001`](CLR-001-the-refusal-in-the-wrong-order.md) | `sprints::assign_issue`: authorize before validating resource state, so a read-only member gets `Forbidden` rather than advice for something they also may not do. One block move, one new test | `BND-001` | **Not started** |
 | [`CLR-002`](CLR-002-two-sessions-the-product-cannot-guarantee.md) | `smoke.rs`'s test name **and** doc comment, which claim two distinguishable sessions the product cannot guarantee inside one second | `CLR-001` | **Not started** |
 

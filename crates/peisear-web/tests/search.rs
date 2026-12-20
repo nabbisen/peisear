@@ -275,6 +275,209 @@ async fn typeahead_does_not_leak_other_users_issues() {
     );
 }
 
+/// Bulk-inserts `n` open issues titled `"{prefix} {i}"`, `i` from
+/// `0` to `n - 1`, in chunks — the per-row overhead of
+/// `create_issue` would cost real time at the row counts `SRC-001`
+/// needs (210, and separately 10,050) for no correctness these
+/// tests depend on.
+async fn bulk_create_issues(
+    db: &peisear_storage::Pool,
+    project_id: &str,
+    author_id: &str,
+    prefix: &str,
+    n: i64,
+) {
+    const CHUNK: i64 = 500;
+    let mut i = 0_i64;
+    while i < n {
+        let take = CHUNK.min(n - i);
+        let mut sql =
+            "INSERT INTO issues (id, project_id, author_id, title, status) VALUES ".to_string();
+        for j in 0..take {
+            if j > 0 {
+                sql.push(',');
+            }
+            let idx = i + j;
+            sql.push_str(&format!(
+                "('{}','{}','{}','{} {}','open')",
+                uuid::Uuid::new_v4(),
+                project_id,
+                author_id,
+                prefix,
+                idx
+            ));
+        }
+        sqlx::query(&sql)
+            .execute(db)
+            .await
+            .expect("bulk insert issues");
+        i += take;
+    }
+}
+
+/// Bulk-inserts `n` personal projects (no team) owned by
+/// `owner_id`, named `"{prefix} {i}"`.
+async fn bulk_create_projects(db: &peisear_storage::Pool, owner_id: &str, prefix: &str, n: i64) {
+    const CHUNK: i64 = 500;
+    let mut i = 0_i64;
+    while i < n {
+        let take = CHUNK.min(n - i);
+        let mut sql = "INSERT INTO projects (id, owner_id, name) VALUES ".to_string();
+        for j in 0..take {
+            if j > 0 {
+                sql.push(',');
+            }
+            let idx = i + j;
+            sql.push_str(&format!(
+                "('{}','{}','{} {}')",
+                uuid::Uuid::new_v4(),
+                owner_id,
+                prefix,
+                idx
+            ));
+        }
+        sqlx::query(&sql)
+            .execute(db)
+            .await
+            .expect("bulk insert projects");
+        i += take;
+    }
+}
+
+#[tokio::test]
+async fn results_page_search_beyond_page_four_is_not_silently_cut() {
+    // `SRC-001` / `BND-001`: storage clamps `limit` to `MAX_LIMIT`
+    // (200). Before the fix, the handler asked for
+    // `page * RESULTS_PER_PAGE + 1` rows from row zero every call,
+    // so at page 4 that request (201) got clamped to 200 and the
+    // clamp ate the sentinel row the handler fetches precisely to
+    // answer "is there more" -- `has_more` read `false` while more
+    // results existed and were never looked at. 210 matches is
+    // the minimum that exercises this: page 4 must say there is a
+    // 5th page, and page 5 must return the remaining 10 results,
+    // not zero.
+    let app = TestApp::spawn().await;
+    let user = TestUser::new("alice");
+    let user_id = register_and_login(&app, &user).await;
+    let project_id = create_personal_project(&app.db, &user_id, "Deep Search Project").await;
+    bulk_create_issues(&app.db, &project_id, &user_id, "ZetaIssueMatch", 210).await;
+
+    // Page 4: rows 151-200 (ORDER BY rowid DESC => indices 59..10
+    // of the insertion order), and a 5th page must still exist.
+    let resp = app.server.get("/search?q=ZetaIssueMatch&page=4").await;
+    resp.assert_status(StatusCode::OK);
+    let body = resp.text();
+    assert!(
+        body.contains("ZetaIssueMatch 59") && body.contains("ZetaIssueMatch 10"),
+        "page 4 should show its 50-row window: {body}"
+    );
+    assert!(
+        !body.contains("ZetaIssueMatch 9<") && !body.contains("ZetaIssueMatch 0<"),
+        "page 4 must not leak page 5's rows"
+    );
+    assert!(
+        body.contains("Next →"),
+        "page 4 of 210 matches must report a next page exists (the pre-fix clamp made this false): {body}"
+    );
+
+    // Page 5: the remaining 10 results, not zero.
+    let resp = app.server.get("/search?q=ZetaIssueMatch&page=5").await;
+    resp.assert_status(StatusCode::OK);
+    let body = resp.text();
+    assert!(
+        body.contains("ZetaIssueMatch 9") && body.contains("ZetaIssueMatch 0"),
+        "page 5 of 210 matches should show the remaining 10 results, not zero (the pre-fix clamp made this empty): {body}"
+    );
+    assert!(
+        !body.contains("Next →"),
+        "page 5 is genuinely exhausted (210 matches, 5 pages) and must not claim a 6th page: {body}"
+    );
+}
+
+#[tokio::test]
+async fn results_page_project_search_beyond_page_four_is_not_silently_cut() {
+    // Mirrors the issue-search test above for
+    // `search::projects_by_name`, confirmed by `BND-001` round 2 to
+    // share the same defect.
+    let app = TestApp::spawn().await;
+    let user = TestUser::new("alice");
+    let user_id = register_and_login(&app, &user).await;
+    bulk_create_projects(&app.db, &user_id, "YottaProjMatch", 210).await;
+
+    let resp = app.server.get("/search?q=YottaProjMatch&page=4").await;
+    resp.assert_status(StatusCode::OK);
+    let body = resp.text();
+    assert!(
+        body.contains("YottaProjMatch 59") && body.contains("YottaProjMatch 10"),
+        "page 4 should show its 50-row window: {body}"
+    );
+    assert!(
+        body.contains("Next →"),
+        "page 4 of 210 project matches must report a next page exists: {body}"
+    );
+
+    let resp = app.server.get("/search?q=YottaProjMatch&page=5").await;
+    resp.assert_status(StatusCode::OK);
+    let body = resp.text();
+    assert!(
+        body.contains("YottaProjMatch 9") && body.contains("YottaProjMatch 0"),
+        "page 5 of 210 project matches should show the remaining 10, not zero: {body}"
+    );
+    assert!(
+        !body.contains("Next →"),
+        "page 5 is genuinely exhausted and must not claim a 6th page: {body}"
+    );
+}
+
+#[tokio::test]
+async fn results_page_deep_page_is_honest_at_ten_thousand_fifty_matches() {
+    // `BND-001`'s own search ladder used 10,050 seeded matches; this
+    // repeats that scale as a committed test. Page 200 of 10,050
+    // matches (50/page) has 100 rows left (9,951-10,050): the page
+    // must show its 50 rows and correctly report that more exist.
+    //
+    // Page 200 is also `MAX_PAGE` -- the handler's own pre-existing,
+    // unchanged hard cap on navigable pages, there "so a malicious
+    // or buggy caller can't trigger an arbitrarily large `OFFSET`
+    // scan" (`handlers/search.rs` doc comment). `SRC-001` repairs
+    // the *within-page-limit* silent cut; it does not touch
+    // `MAX_PAGE` ("Do not lower `MAX_PAGE`" is explicit in its own
+    // handoff). So page 201 of this same query clamps back to page
+    // 200's own content rather than reaching the final 50 matches
+    // (titles 0-49) -- a real, separate, pre-existing scale bound
+    // this unit is told not to touch, not a silent lie: `has_more`
+    // on page 200 correctly says more exist, it is simply that
+    // `MAX_PAGE` caps how far "more" can be navigated to.
+    let app = TestApp::spawn().await;
+    let user = TestUser::new("alice");
+    let user_id = register_and_login(&app, &user).await;
+    let project_id = create_personal_project(&app.db, &user_id, "Ultra Deep Search Project").await;
+    bulk_create_issues(&app.db, &project_id, &user_id, "OmegaDeepMatch", 10_050).await;
+
+    let resp = app.server.get("/search?q=OmegaDeepMatch&page=200").await;
+    resp.assert_status(StatusCode::OK);
+    let page_200_body = resp.text();
+    assert!(
+        page_200_body.contains("OmegaDeepMatch 99") && page_200_body.contains("OmegaDeepMatch 50"),
+        "page 200 of 10,050 matches should show its 50-row window: {page_200_body}"
+    );
+    assert!(
+        page_200_body.contains("Next →"),
+        "page 200 of 10,050 matches has 50 more and must say so: {page_200_body}"
+    );
+
+    // A page request past `MAX_PAGE` clamps to `MAX_PAGE`, same as
+    // before `SRC-001` -- identical content to the page=200 request
+    // above, not an empty or wrong page.
+    let resp = app.server.get("/search?q=OmegaDeepMatch&page=201").await;
+    resp.assert_status(StatusCode::OK);
+    let page_201_body = resp.text();
+    assert_eq!(
+        page_201_body, page_200_body,
+        "page 201 is past MAX_PAGE and must clamp to page 200's own content, unchanged by SRC-001"
+    );
+}
+
 #[tokio::test]
 async fn search_endpoints_require_authentication() {
     let app = TestApp::spawn().await;

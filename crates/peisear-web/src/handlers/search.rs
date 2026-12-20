@@ -119,9 +119,9 @@ pub async fn typeahead(
     // "creation/update order, ranking is Phase 2").
     let half = TYPEAHEAD_TOTAL / 2;
     let project_hits =
-        search::projects_by_name(&state.db, &user.id, trimmed, TYPEAHEAD_TOTAL).await?;
+        search::projects_by_name(&state.db, &user.id, trimmed, TYPEAHEAD_TOTAL, 0).await?;
     let issue_hits =
-        search::open_issues_by_title(&state.db, &user.id, trimmed, TYPEAHEAD_TOTAL).await?;
+        search::open_issues_by_title(&state.db, &user.id, trimmed, TYPEAHEAD_TOTAL, 0).await?;
 
     let project_count = project_hits.len() as i64;
     let issue_count = issue_hits.len() as i64;
@@ -193,10 +193,20 @@ pub async fn typeahead(
 /// either category, and the unified pagination keeps the URL
 /// simple.
 ///
-/// Implementation note: we fetch `page * RESULTS_PER_PAGE + 1`
-/// rows per query so the renderer can detect "is there a next
-/// page" without a second `COUNT(*)` query. The +1 row is
-/// dropped before display.
+/// Implementation note (`SRC-001`): we ask storage for exactly
+/// this page's rows, via `LIMIT ... OFFSET ...` in the query
+/// itself, plus one sentinel row (`RESULTS_PER_PAGE + 1`) so the
+/// renderer can detect "is there a next page" without a second
+/// `COUNT(*)` query. The sentinel is dropped before display.
+///
+/// Before `SRC-001` this fetched `page * RESULTS_PER_PAGE + 1`
+/// rows from row zero every time and sliced the page window out
+/// in memory — a fetch that grew with page depth and silently hit
+/// `search::MAX_LIMIT` (200) at page 4, after which the clamp ate
+/// the sentinel and `has_more` read `false` while thousands of
+/// matches past page 4 were never looked at. Paging in SQL means
+/// `MAX_LIMIT` bounds a page, never a result set, so the two
+/// cannot collide again.
 pub async fn results_page(
     AuthUser(user): AuthUser,
     Requester(rid): Requester,
@@ -224,30 +234,25 @@ pub async fn results_page(
         ));
     }
 
-    // Fetch one extra row beyond `RESULTS_PER_PAGE * page` so we
-    // can answer "is there a next page" without a second query.
-    let fetch_limit = (page as i64) * RESULTS_PER_PAGE + 1;
+    // Ask storage for this page's rows plus one sentinel beyond
+    // it, at this page's own offset — not from row zero.
+    let fetch_limit = RESULTS_PER_PAGE + 1;
+    let offset = (page as i64 - 1) * RESULTS_PER_PAGE;
 
-    let project_hits = search::projects_by_name(&state.db, &user.id, &trimmed, fetch_limit).await?;
-    let issue_hits =
-        search::open_issues_by_title(&state.db, &user.id, &trimmed, fetch_limit).await?;
+    let mut project_hits =
+        search::projects_by_name(&state.db, &user.id, &trimmed, fetch_limit, offset).await?;
+    let mut issue_hits =
+        search::open_issues_by_title(&state.db, &user.id, &trimmed, fetch_limit, offset).await?;
 
-    // Slice to the requested page window.
-    let offset = ((page - 1) as i64 * RESULTS_PER_PAGE) as usize;
-    let projects_window: Vec<_> = project_hits
-        .iter()
-        .skip(offset)
-        .take(RESULTS_PER_PAGE as usize)
-        .cloned()
-        .collect();
-    let issues_window: Vec<_> = issue_hits
-        .iter()
-        .skip(offset)
-        .take(RESULTS_PER_PAGE as usize)
-        .cloned()
-        .collect();
-    let has_more_projects = project_hits.len() > offset + projects_window.len();
-    let has_more_issues = issue_hits.len() > offset + issues_window.len();
+    // The sentinel row, if present, is what answers "is there
+    // more" — not arithmetic over a vector that storage may have
+    // already truncated to `search::MAX_LIMIT`.
+    let has_more_projects = project_hits.len() as i64 > RESULTS_PER_PAGE;
+    let has_more_issues = issue_hits.len() as i64 > RESULTS_PER_PAGE;
+    project_hits.truncate(RESULTS_PER_PAGE as usize);
+    issue_hits.truncate(RESULTS_PER_PAGE as usize);
+    let projects_window = project_hits;
+    let issues_window = issue_hits;
     let unread_count = notif_store::unread_count_for_user(&state.db, &rid).await?;
 
     Ok(components::search::render_results(
