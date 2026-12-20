@@ -316,13 +316,29 @@ async fn a_pre_upgrade_token_with_no_generation_claim_still_verifies() {
     );
 }
 
-/// `RFC 024` §3/§5, the one-sentence statement of the whole round:
-/// ending a session ends it *everywhere*, not just on the device that
-/// pressed Log out. Two independent sessions for the same account
-/// (simulating two devices), captured separately; logging out through
-/// one refuses the other's own, never-replayed-until-now credential.
+/// `RFC 024` §3/§5: ending a session ends it *everywhere*, not just on
+/// the device that pressed Log out -- a credential issued before the
+/// logout must die, regardless of which session still holds it.
+///
+/// **Renamed by `CLR-002` (`086`)** (was
+/// `logging_out_on_one_device_refuses_the_other_devices_session`). Its
+/// assertions are unchanged; what changed is the name's own claim.
+/// `jwt.rs`'s `iat` is whole-seconds (`jwt.rs:95`), so two logins for
+/// one account inside the same second -- as both logins below are --
+/// produce identical claims and a byte-identical token. The "device
+/// B" cookie captured below is therefore almost certainly the *same*
+/// token the acting session also holds, not a distinct second session
+/// the product has no way to mint within one second (`RFC 024` §4.5's
+/// deferred per-device `jti` question -- the same one `PWD-002`
+/// already recorded against `changing_the_password_refuses_a_
+/// credential_issued_before_it`, the sibling test this one mirrors).
+/// This test still proves everything `FR-AUTH-003` requires -- a
+/// credential captured before the logout is refused after it -- it
+/// does not prove a second, independent session died, and its old
+/// name, and this comment's own old wording, both claimed that it
+/// did.
 #[tokio::test]
-async fn logging_out_on_one_device_refuses_the_other_devices_session() {
+async fn logging_out_refuses_a_credential_issued_before_it() {
     let app = TestApp::spawn().await;
     let user = TestUser::new("frank");
     register_and_login(&app, &user).await;
@@ -714,8 +730,8 @@ async fn changing_the_password_works_and_the_acting_session_survives() {
 
 /// `PWD-001` §4 item 2 (`RFC 025` §3, the normative rule's other
 /// half): every credential issued under the old generation must die.
-/// Mirrors `logging_out_on_one_device_refuses_the_other_devices_
-/// session`'s own shape -- a password change through one session must
+/// Mirrors `logging_out_refuses_a_credential_issued_before_it`'s own
+/// shape -- a password change through one session must
 /// refuse a still-held, never-replayed-until-now credential, on both
 /// rejection shapes `verified_requester_id` produces.
 ///
