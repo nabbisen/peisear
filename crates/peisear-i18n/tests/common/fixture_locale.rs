@@ -748,6 +748,9 @@ pub fn render(key: MessageKey) -> String {
         MessageKey::NoMatchesInCategoryMessage => "[fx-no-matches-category]".to_string(),
         MessageKey::PreviousPageLink => "[fx-previous-page-link]".to_string(),
         MessageKey::NextPageLink => "[fx-next-page-link]".to_string(),
+        MessageKey::MoreMatchesBeyondLastPageMessage => {
+            "[fx-more-matches-beyond-last-page]".to_string()
+        }
         MessageKey::ProjectHitTypeLabel => "[fx-project-hit-type]".to_string(),
         MessageKey::OpenIssueHitTypePrefix { project_name } => {
             format!("[fx-open-issue-hit-type] {project_name}")

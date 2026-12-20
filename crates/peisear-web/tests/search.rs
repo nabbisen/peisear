@@ -392,6 +392,11 @@ async fn results_page_search_beyond_page_four_is_not_silently_cut() {
         !body.contains("Next →"),
         "page 5 is genuinely exhausted (210 matches, 5 pages) and must not claim a 6th page: {body}"
     );
+    assert!(
+        !body.contains("Narrow your search"),
+        "`SRC-002`: a genuinely exhausted list (210 matches, page 5 of 5) is not a capped one \
+         and must not carry the MAX_PAGE notice: {body}"
+    );
 }
 
 #[tokio::test]
@@ -427,14 +432,18 @@ async fn results_page_project_search_beyond_page_four_is_not_silently_cut() {
         !body.contains("Next →"),
         "page 5 is genuinely exhausted and must not claim a 6th page: {body}"
     );
+    assert!(
+        !body.contains("Narrow your search"),
+        "`SRC-002`: a genuinely exhausted list (210 matches, page 5 of 5) is not a capped one \
+         and must not carry the MAX_PAGE notice: {body}"
+    );
 }
 
 #[tokio::test]
 async fn results_page_deep_page_is_honest_at_ten_thousand_fifty_matches() {
     // `BND-001`'s own search ladder used 10,050 seeded matches; this
     // repeats that scale as a committed test. Page 200 of 10,050
-    // matches (50/page) has 100 rows left (9,951-10,050): the page
-    // must show its 50 rows and correctly report that more exist.
+    // matches (50/page) has 100 rows left (9,951-10,050).
     //
     // Page 200 is also `MAX_PAGE` -- the handler's own pre-existing,
     // unchanged hard cap on navigable pages, there "so a malicious
@@ -442,17 +451,29 @@ async fn results_page_deep_page_is_honest_at_ten_thousand_fifty_matches() {
     // scan" (`handlers/search.rs` doc comment). `SRC-001` repairs
     // the *within-page-limit* silent cut; it does not touch
     // `MAX_PAGE` ("Do not lower `MAX_PAGE`" is explicit in its own
-    // handoff). So page 201 of this same query clamps back to page
-    // 200's own content rather than reaching the final 50 matches
-    // (titles 0-49) -- a real, separate, pre-existing scale bound
-    // this unit is told not to touch, not a silent lie: `has_more`
-    // on page 200 correctly says more exist, it is simply that
-    // `MAX_PAGE` caps how far "more" can be navigated to.
+    // handoff). Before `SRC-002`, page 200 drew a `Next →` whose
+    // target (page 201) clamps straight back to page 200 -- a live
+    // link that returns the identical page. `SRC-002` replaces that
+    // link with a message stating the cap, at `MAX_PAGE` only: page
+    // 199 (one before the cap) must still show `Next →` and not the
+    // message.
     let app = TestApp::spawn().await;
     let user = TestUser::new("alice");
     let user_id = register_and_login(&app, &user).await;
     let project_id = create_personal_project(&app.db, &user_id, "Ultra Deep Search Project").await;
     bulk_create_issues(&app.db, &project_id, &user_id, "OmegaDeepMatch", 10_050).await;
+
+    let resp = app.server.get("/search?q=OmegaDeepMatch&page=199").await;
+    resp.assert_status(StatusCode::OK);
+    let page_199_body = resp.text();
+    assert!(
+        page_199_body.contains("Next →"),
+        "page 199 of 10,050 matches is one before MAX_PAGE and must still offer Next: {page_199_body}"
+    );
+    assert!(
+        !page_199_body.contains("Narrow your search"),
+        "`SRC-002`'s notice only belongs at MAX_PAGE, not one page before it: {page_199_body}"
+    );
 
     let resp = app.server.get("/search?q=OmegaDeepMatch&page=200").await;
     resp.assert_status(StatusCode::OK);
@@ -462,19 +483,28 @@ async fn results_page_deep_page_is_honest_at_ten_thousand_fifty_matches() {
         "page 200 of 10,050 matches should show its 50-row window: {page_200_body}"
     );
     assert!(
-        page_200_body.contains("Next →"),
-        "page 200 of 10,050 matches has 50 more and must say so: {page_200_body}"
+        !page_200_body.contains("Next →"),
+        "`SRC-002`: page 200 is MAX_PAGE with more matches beyond it, so the Next link -- which \
+         would clamp back to this same page -- must be replaced, not drawn: {page_200_body}"
+    );
+    assert!(
+        page_200_body.contains("Narrow your search"),
+        "`SRC-002`: page 200 must say the cap is a cap, since more matches exist beyond it: {page_200_body}"
+    );
+    assert!(
+        page_200_body.contains("← Previous"),
+        "`SRC-002`: replacing Next with the cap notice must not disturb Previous: {page_200_body}"
     );
 
     // A page request past `MAX_PAGE` clamps to `MAX_PAGE`, same as
-    // before `SRC-001` -- identical content to the page=200 request
-    // above, not an empty or wrong page.
+    // before `SRC-001` and `SRC-002` -- identical content to the
+    // page=200 request above, not an empty or wrong page.
     let resp = app.server.get("/search?q=OmegaDeepMatch&page=201").await;
     resp.assert_status(StatusCode::OK);
     let page_201_body = resp.text();
     assert_eq!(
         page_201_body, page_200_body,
-        "page 201 is past MAX_PAGE and must clamp to page 200's own content, unchanged by SRC-001"
+        "page 201 is past MAX_PAGE and must clamp to page 200's own content, unchanged by SRC-002"
     );
 }
 

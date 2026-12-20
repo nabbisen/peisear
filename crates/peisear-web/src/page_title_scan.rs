@@ -122,7 +122,10 @@ mod tests {
             // (`ConfirmDeleteCommentNote`, `DeleteCommentAriaLabel`,
             // `CommentDeletedFlash`), each added once to
             // `MessageKey::all()`. Measured the same way.
-            774,
+            // `SRC-002` (`086`): 774 -> 775, one new key
+            // (`MoreMatchesBeyondLastPageMessage`), added once to
+            // `MessageKey::all()`. Measured the same way.
+            775,
             "MessageKey::all()'s own population moved -- re-measure before trusting this guard \
              examined anything"
         );

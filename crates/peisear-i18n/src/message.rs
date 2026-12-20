@@ -1870,6 +1870,11 @@ pub enum MessageKey {
     NoMatchesInCategoryMessage,
     PreviousPageLink,
     NextPageLink,
+    /// `SRC-002`: shown in place of [`MessageKey::NextPageLink`] at
+    /// `page == MAX_PAGE` when more matches exist beyond it — a cap
+    /// is honest when the reader is told it is a cap, rather than
+    /// shown a `Next` link that silently returns the same page.
+    MoreMatchesBeyondLastPageMessage,
     ProjectHitTypeLabel,
     /// `project_name` is genuine user data.
     OpenIssueHitTypePrefix {
@@ -3363,6 +3368,7 @@ impl MessageKey {
             MessageKey::NoMatchesInCategoryMessage,
             MessageKey::PreviousPageLink,
             MessageKey::NextPageLink,
+            MessageKey::MoreMatchesBeyondLastPageMessage,
             MessageKey::ProjectHitTypeLabel,
             MessageKey::OpenIssueHitTypePrefix {
                 project_name: "Frontend Engineering".to_string(),

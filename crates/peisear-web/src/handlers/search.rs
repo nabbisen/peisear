@@ -207,6 +207,14 @@ pub async fn typeahead(
 /// matches past page 4 were never looked at. Paging in SQL means
 /// `MAX_LIMIT` bounds a page, never a result set, so the two
 /// cannot collide again.
+///
+/// `SRC-002`: `SRC-001` left one corner — at `page == MAX_PAGE`
+/// with more matches beyond it, the sentinel row says there is
+/// more, but `page + 1` clamps straight back to `MAX_PAGE`. A
+/// `Next` link there would be live and return the identical page.
+/// `has_more_*` is therefore `false` once `page >= MAX_PAGE`, and
+/// `more_beyond_last_page_*` says so instead — a cap is honest
+/// when the reader is told it is a cap.
 pub async fn results_page(
     AuthUser(user): AuthUser,
     Requester(rid): Requester,
@@ -230,6 +238,8 @@ pub async fn results_page(
             page,
             false,
             false,
+            false,
+            false,
             unread_count,
         ));
     }
@@ -247,12 +257,25 @@ pub async fn results_page(
     // The sentinel row, if present, is what answers "is there
     // more" — not arithmetic over a vector that storage may have
     // already truncated to `search::MAX_LIMIT`.
-    let has_more_projects = project_hits.len() as i64 > RESULTS_PER_PAGE;
-    let has_more_issues = issue_hits.len() as i64 > RESULTS_PER_PAGE;
+    let more_exists_projects = project_hits.len() as i64 > RESULTS_PER_PAGE;
+    let more_exists_issues = issue_hits.len() as i64 > RESULTS_PER_PAGE;
     project_hits.truncate(RESULTS_PER_PAGE as usize);
     issue_hits.truncate(RESULTS_PER_PAGE as usize);
     let projects_window = project_hits;
     let issues_window = issue_hits;
+
+    // `SRC-002`: at `page == MAX_PAGE`, `Next` would point at
+    // `page + 1`, which `results_page` clamps straight back to
+    // `MAX_PAGE` — a live link that returns the identical page.
+    // `has_more` only draws the link when there is a page left to
+    // navigate to; `more_beyond_last_page` tells the view there
+    // are more matches it cannot reach, so the cap is stated
+    // rather than silently hit. The two are mutually exclusive by
+    // construction.
+    let has_more_projects = more_exists_projects && page < MAX_PAGE;
+    let has_more_issues = more_exists_issues && page < MAX_PAGE;
+    let more_beyond_last_page_projects = more_exists_projects && page >= MAX_PAGE;
+    let more_beyond_last_page_issues = more_exists_issues && page >= MAX_PAGE;
     let unread_count = notif_store::unread_count_for_user(&state.db, &rid).await?;
 
     Ok(components::search::render_results(
@@ -263,6 +286,8 @@ pub async fn results_page(
         page,
         has_more_projects,
         has_more_issues,
+        more_beyond_last_page_projects,
+        more_beyond_last_page_issues,
         unread_count,
     ))
 }

@@ -1094,6 +1094,10 @@ pub(crate) fn render(key: MessageKey) -> String {
         MessageKey::NoMatchesInCategoryMessage => "No matches in this category.".to_string(),
         MessageKey::PreviousPageLink => "← Previous".to_string(),
         MessageKey::NextPageLink => "Next →".to_string(),
+        MessageKey::MoreMatchesBeyondLastPageMessage => {
+            "There are more matches, but this list stops here. Narrow your search to reach them."
+                .to_string()
+        }
         MessageKey::ProjectHitTypeLabel => "Project".to_string(),
         MessageKey::OpenIssueHitTypePrefix { project_name } => {
             format!("Open issue · {project_name}")

@@ -27,6 +27,8 @@ pub fn render_results(
     page: u32,
     has_more_projects: bool,
     has_more_issues: bool,
+    more_beyond_last_page_projects: bool,
+    more_beyond_last_page_issues: bool,
     unread_count: i64,
 ) -> Html<String> {
     super::render_to_html(move || {
@@ -39,6 +41,8 @@ pub fn render_results(
                 page=page
                 has_more_projects=has_more_projects
                 has_more_issues=has_more_issues
+                more_beyond_last_page_projects=more_beyond_last_page_projects
+                more_beyond_last_page_issues=more_beyond_last_page_issues
                 unread_count=unread_count
             />
         }
@@ -55,6 +59,8 @@ fn SearchResultsPage(
     page: u32,
     has_more_projects: bool,
     has_more_issues: bool,
+    more_beyond_last_page_projects: bool,
+    more_beyond_last_page_issues: bool,
     unread_count: i64,
 ) -> impl IntoView {
     let title = if q.is_empty() {
@@ -112,6 +118,7 @@ fn SearchResultsPage(
                     hits=projects
                     page=page
                     has_more=has_more_projects
+                    more_beyond_last_page=more_beyond_last_page_projects
                     q=q_for_pagination_projects
                     section_kind=SectionKind::Projects
                 />
@@ -120,6 +127,7 @@ fn SearchResultsPage(
                     hits=issues
                     page=page
                     has_more=has_more_issues
+                    more_beyond_last_page=more_beyond_last_page_issues
                     q=q_for_pagination_issues
                     section_kind=SectionKind::Issues
                 />
@@ -140,6 +148,7 @@ fn SearchSection(
     hits: Vec<SearchHit>,
     page: u32,
     has_more: bool,
+    more_beyond_last_page: bool,
     q: String,
     #[allow(unused_variables)] section_kind: SectionKind,
 ) -> impl IntoView {
@@ -174,8 +183,8 @@ fn SearchSection(
                 }.into_any()
             }}
 
-            {(show_prev || has_more).then(|| view! {
-                <div class="flex gap-2 mt-3 text-sm">
+            {(show_prev || has_more || more_beyond_last_page).then(|| view! {
+                <div class="flex gap-2 mt-3 text-sm items-center">
                     {show_prev.then(|| {
                         let prev_url = format!("/search?q={}&page={}",
                             urlencode(&q_prev), prev_page);
@@ -193,6 +202,11 @@ fn SearchSection(
                                 {t(MessageKey::NextPageLink)}
                             </a>
                         }
+                    })}
+                    {more_beyond_last_page.then(|| view! {
+                        <span class="text-base-content/70 italic">
+                            {t(MessageKey::MoreMatchesBeyondLastPageMessage)}
+                        </span>
                     })}
                 </div>
             })}
