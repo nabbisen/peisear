@@ -1,6 +1,8 @@
 # Series 086 — The list that outgrows its page
 
-**Start with `BND-001`.** The governing RFC was **accepted by the owner
+**`BND-001` is in its second round — read its own file's *Round 2* section and do only what it lists.** The first package is accepted except for one claim: four of the six reads it reported as having no route have routes, and `GET /me` — which renders two account-lifetime aggregates — was never laddered. **Its search finding is real and confirmed at source**, with one correction that makes it worse, and **the fix is not this series' work.**
+
+**After `BND-001` closes:** The governing RFC was **accepted by the owner
 2026-12-20**, *"Accepted."*, unamended. `BND-001` is open; `CLR-001` and
 `CLR-002` follow it in order. **Nothing in `crates/` changes in `BND-001` at
 all** — it is a measurement unit, and its deliverable is numbers.
@@ -59,7 +61,7 @@ instance of the same service, not a contradiction of the RFC.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`BND-001`](BND-001-the-reads-nobody-has-measured.md) | Classify all **36** `fetch_all` reads by what grows them, then **measure** a seeded ladder — 100 / 1,000 / 10,000 rows — by **rendering** the user-grown surfaces, and report whether any is already past `NFR-PERF-001`'s declared 5–30-user scale. **No code changes, no specification edits, no `LIMIT`** | — | **Open — start here** |
+| [`BND-001`](BND-001-the-reads-nobody-has-measured.md) | Classify all **36** `fetch_all` reads by what grows them, then **measure** a seeded ladder — 100 / 1,000 / 10,000 rows — by **rendering** the user-grown surfaces, and report whether any is already past `NFR-PERF-001`'s declared 5–30-user scale. **No code changes, no specification edits, no `LIMIT`** | — | **Second round, 2026-12-20** — Part A, the B.A–B.I rungs, the search ladder and the gates are **accepted and must not be redone**; the round is bounded to the four reads whose routes it missed and the `/me`, `/settings`, `/teams` rungs |
 | [`CLR-001`](CLR-001-the-refusal-in-the-wrong-order.md) | `sprints::assign_issue`: authorize before validating resource state, so a read-only member gets `Forbidden` rather than advice for something they also may not do. One block move, one new test | `BND-001` | **Not started** |
 | [`CLR-002`](CLR-002-two-sessions-the-product-cannot-guarantee.md) | `smoke.rs`'s test name **and** doc comment, which claim two distinguishable sessions the product cannot guarantee inside one second | `CLR-001` | **Not started** |
 
