@@ -172,3 +172,100 @@ a product subject ahead of this leg, this series waits rather than racing
 it** — and if `§4`'s ladder finds a surface already past the declared scale,
 **that becomes the product subject** and this RFC's own remainder waits
 behind it.
+
+---
+
+## Appendix — the measurement, as it was taken
+
+**Added 2026-12-21 at the `0.82.0` cut. The design text above is unamended.**
+This appendix exists because `§6` required a ladder and **the numbers it
+produced existed nowhere a reader could see them** — they were in a review
+package that stays private, and the architect had accepted the unit without
+noticing that the measurement its own release is named for was unpublished.
+It is published here rather than in `ROADMAP.md` because an RFC is a dated
+record of what was true when it was taken, and a plan is not.
+
+**Method.** `peisear-storage`'s 16 production source files were parsed for
+`fetch_all` call sites: **36** reachable through a route, classified as
+*domain-bounded* (cost tied to something the product already bounds, such as
+team size or a day window), *user-grown* (no cap, grows with a user's own
+data), *undetermined*, or *not a list a user reads* (write paths and
+background jobs). Each user-grown read was then driven through its **real
+route**, with a seeded database, and the **rendered response measured** —
+bytes and wall time — rather than reasoned about. Thirteen routes were
+measured plus one flat control. The data was seeded by `seed_bnd001.rs`,
+reproduced by `reproduce.sh`, both in the measuring unit's own package.
+
+### Round 1 — nine routes at three scales
+
+| | Route | 100 rows | 1,000 rows | 10,000 rows |
+|---|---|---|---|---|
+| **A** `issue_comments::list_for_issue` | `GET /projects/{id}/issues/{id}` | 72 KB, 2–24 ms | 630 KB, 5–30 ms | **6.2 MB, 60–310 ms** |
+| **B** `issues::list_in_project` | `GET /projects/{id}` | 157 KB, 2–5 ms | 1.4 MB, 11–30 ms | **14.2 MB, 128–226 ms** |
+| **C** `issues::list_sub_issues_of` | `GET /projects/{id}/issues/{parent_id}` | 45 KB, 1–3 ms | 364 KB, 6–29 ms | **3.6 MB, 56–143 ms** |
+| **D** `issues::list_all_in_project` (+ `project_health::for_project`) | `GET /projects/{id}/health/activity/basis` | 32 KB, <2 ms | 274 KB, 10–29 ms | **2.7 MB, 96–180 ms** |
+| **E** `projects::list_for_user` | `GET /projects` | 51 KB, 2–7 ms | 460 KB, 6–12 ms | **4.6 MB, 41–75 ms** |
+| **F** `projects::list_for_team` | `GET /teams/{slug}` | 62 KB, 1–4 ms | 536 KB, 5–15 ms | **5.3 MB, 45–81 ms** |
+| **G** `sprints::list_for_team` | `GET /teams/{slug}/sprints` | 75 KB, 4 ms | 706 KB, 25–30 ms | **7.0 MB, 260–308 ms** |
+| **H** `sprints::backlog_for_team` | `GET /teams/{slug}/sprints/{id}/plan` | 139 KB, 2 ms | 1.3 MB, 9 ms | **13.1 MB, 90–111 ms** |
+| **I** `sprints::issues_in_sprint` | `GET /teams/{slug}/sprints/{id}` | 41 KB, 2 ms | 337 KB, 9–11 ms | **3.3 MB, 136–144 ms** |
+
+**Every one is linear in the row count and none has a cap.** The largest is a
+**14.2 MB** HTML response for a single project page.
+
+### Round 1 — search, which is where the defect was
+
+Search was the one read the ladder was explicitly told to push on **page
+depth** rather than row count, at 10,050 seeded matches:
+
+| page | `fetch_limit` requested | issues shown | bytes |
+|---|---|---|---|
+| 1 | 51 | 50 | 22,040 |
+| 2 | 101 | 50 | 22,275 |
+| 3 | 151 | 50 | 22,275 |
+| 4 | 201 | 50 | 22,157 |
+| **5** | **251 → capped to 200** | **0** | 6,456 |
+| 6 | 301 → capped to 200 | 0 | 6,456 |
+| 20 | 1,001 → capped to 200 | 0 | 6,458 |
+| 200 | 10,001 → capped to 200 | 0 | 6,460 |
+
+**Page 4 is where it is reported silently**: the response still shows 50
+results, but the sentinel row that answers *is there more* was the 201st and
+the clamp ate it, so *Next* is gone with **9,850 matches unseen**. Pages 5
+onward render the empty shell. Project-name search has the same shape,
+confirmed by render rather than inferred from the shared code path. **This is
+the one surface in the appendix that `0.82.0` fixes** (`SRC-001`, `SRC-002`).
+
+### Round 2 — three routes the first ladder had not reached, plus a control
+
+`/today`, where the cost is not the bytes:
+
+| rows | bytes | wall |
+|---|---|---|
+| 200 (n=100) | 12,471 B | 9.4 ms |
+| 2,000 (n=1,000) | 12,486 B | 62.6 ms |
+| 20,000 (n=10,000) | 12,501 B | 483.9 ms |
+
+**30 bytes of growth across a hundredfold increase in data, and fifty times
+the wall clock.** The page prints a figure, not a list; the figure is
+computed by a per-issue query (`issue_events::in_progress_seconds_for_issue`)
+behind it. **A byte-count ladder would have called this surface flat** — the
+instrument has to measure time as well, which is `§4`'s point and the reason
+round 2 was asked for.
+
+| Route | 100 | 1,000 | 10,000 |
+|---|---|---|---|
+| `GET /settings` (`user_capacities::list_for_user`) | 221,510 B | 2,125,011 B | **21,177,970 B** |
+| `GET /teams` (`teams_for_user`) | 50,996 B | 467,997 B | **4,691,998 B** |
+| `GET /projects/new` — **control, no list** | 6,236 B | 6,237 B | 6,238 B |
+
+**`/settings` is the largest response this project has ever measured: 21 MB.**
+The control confirms the instrument reads zero growth where there is none.
+
+### What the appendix adds up to
+
+**Thirteen routes measured, one fixed in `0.82.0`, twelve unchanged.** Of the
+twelve: **eleven grow in bytes without a cap**, and **one grows only in
+time**. `§7` forbade acting on any of them in this leg and that holds — the
+numbers are published so that the decision about them is made on evidence,
+and **that decision is the owner's**.

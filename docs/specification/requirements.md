@@ -1,27 +1,30 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.81.0` (**a claim nobody reads.** One leg, one RFC —
-`RFC 041`, series `085`, four units (`CLM-001`–`CLM-004`). **No requirement
-is new and none changes status**; Appendix A is unchanged and `spec_scan`'s
-population guard stays at **182**. **What changed in this document is what it
-says about itself.** The `Amended` header field and its whole chain are
-**removed** rather than given a reader: nothing in `crates/` ever read it, it
-had gone stale twice on its own, and Appendix C below already carries the
-same information release by release, in more detail, and is written reliably
-because writing it is part of the cut procedure. **Appendix C's
-`(this baseline)` marker is removed** for the same reason — `Covers release`
-already carries that claim, and `spec_scan` rule 4 reads it. **Appendix C is
-newest-first again**: `0.79.0`'s and `0.80.0`'s rows had been inserted below
-the newest row rather than above it, and **the duplicate `0.78.0` row created
-by that confusion is removed here** — its facts are carried by the row above
-it, and the true account of what happened is in `0.81.0`'s own row below.
-**Two body-text figures corrected**: `§6.5`'s `35`-target conformance suite
-reads **38**, re-counted with the mechanism CI itself uses, while Appendix
-C's `0.75.0` row **keeps 35**, which was exactly right when written, and
-gains a tense marker instead. **Nothing here was found by a check** — every
-instance was found by someone reading a document, and two of them after the
-architect's own cut walk had missed them.)
+**Covers release**: `0.82.0` (**the list that outgrows its page.** One leg,
+`RFC 042`, series `086`, **five units, five accepted first round**. **No
+requirement is new and none changes status**; Appendix A is unchanged and
+`spec_scan`'s population guard stays at **182**. **Two entries are amended
+and both amendments came from the same release's measurements.**
+**`FR-SCH-001`** carried **no `*Acceptance*` field at all** and now carries
+three test names, plus the amendment the work earned: *a full results screen
+is one a reader can page to the end of.* Until this release the handler asked
+storage for `page × 50 + 1` rows from row zero while storage silently clamped
+any request to `MAX_LIMIT = 200`, so **at page 4 the clamp ate the sentinel
+row** the handler fetches to answer *is there more* — and a searcher who only
+clicked *Next* was told 200 results were all there were. **`FR-SUB-007`**
+gains a test and a clarification that *rejected* does not mean *rejected for
+this reason*: its own text was never wrong, the **order** in which two correct
+refusals were tried was. **What else this release measured rather than
+changed**: **thirteen list-rendering routes plus a control**, of which one is
+the search defect fixed here and **twelve are unchanged** — eleven growing in
+bytes with no cap, up to a **21 MB** response at 10,000 rows, and one growing
+only in time, its bytes flat within 30 while its wall clock grows fiftyfold.
+**Published with its method as `RFC 042`'s appendix, which was added at this
+cut because the numbers this release is named for existed nowhere a reader
+could see them.** **That measurement schedules nothing by itself** — `RFC 042 §7` forbids pagination work in this
+leg, and what to do about ten of those eleven surfaces is the owner's to
+schedule on the numbers.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**
@@ -11798,6 +11801,7 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 | V3 (`V3`) | Reconciliation with implemented state through 0.19.0 |
 | 0.19.1 baseline | Consolidation into English normative requirements; identifiers assigned; §10 compliance gaps recorded |
 | 0.20.0 | Compliance pass. Nine recorded statuses corrected — five of them P0 or P1 requirements annotated as satisfied while the code did the opposite. `NFR-PRIV-002` scoped (`DEC-019`); `NFR-CMP-001` extended with the toolchain/MSRV distinction (`DEC-044`/`DEC-045`); `NFR-LANG-005` rescheduled to 0.21.0 (`DEC-022`). §10 gains a state table and six new entries, five of which close in this release. Test inventory 65 → 82 active, 0 disabled. `RSK-001` closed |
+| 0.82.0 | **The list that outgrows its page.** One leg, `RFC 042`, series `086`, **five units, five accepted first round**. **No requirement is new and none changes status**; Appendix A unchanged; population stays **182**. **`FR-SCH-001` carried no `*Acceptance*` field at all** before this release — the entry for the product's search, `P1` and `Implemented` since it shipped, cited nothing. It now cites three tests and carries the amendment the work earned: **a full results screen is one a reader can page to the end of.** The defect it records sat between two correct-looking pieces of code, each with a doc comment explaining itself, neither aware of the other: storage clamped every caller's limit to `MAX_LIMIT = 200` silently, and the handler asked for `page × 50 + 1` rows precisely so one sentinel row could answer *is there more*. **At page 4 the clamp ate the sentinel**, and a searcher who only clicked *Next* was told 200 results were all there were. **Found by a measurement unit that was forbidden to change code**, at 10,050 seeded matches, and confirmed by arithmetic at source before anything was written. **`FR-SUB-007` gains `viewer_assigning_a_sprint_to_a_sub_issue_is_forbidden_not_validation` and a clarification**: *rejected* does not mean *rejected for this reason*. A read-only member was told to *"change the parent's sprint"* — advice for something they also may not do — because the handler tested the resource before it tested the actor. **The entry's own text was never wrong.** **Thirteen list-rendering routes were measured and twelve are unchanged**: eleven grow in bytes with no cap — a project page at **14.2 MB** and a settings page at **21 MB**, both at 10,000 rows — and one grows only in time, its bytes flat within 30 across a hundredfold increase while its wall clock grows fiftyfold. **`RFC 042 §7` forbade acting on them in this leg**, and the numbers are the owner's to schedule against. **The appendix carrying them was added to that RFC at this cut**, because the measurement this release is named for had been accepted into a private review package and published nowhere. **The architect's own answers were reversed five times before this RFC was published**, all five by the verification the owner ordered, and `§3` records them rather than the conclusions |
 | 0.81.0 | **A claim nobody reads.** One leg, `RFC 041`, series `085`, four units (`CLM-001`–`CLM-004`). **No requirement is new and none changes status**; Appendix A unchanged; population stays **182**. **The `Amended` header field and its chain are removed** rather than given a reader — nothing in `crates/` read it, it had gone stale twice (six releases to `0.49.0`, one release into `0.80.0`'s cut), and these rows already carry the same claim with more detail and are written reliably because writing them is part of the cut. **Appendix C's `(this baseline)` marker is removed** on the same rule: `Covers release` carries that claim and `spec_scan` rule 4 reads it. **And this table is newest-first again.** `0.79.0`'s and `0.80.0`'s rows had been inserted **below** the newest row instead of above it — the same missed step, at the same cut, that froze both of the above. **The second `0.78.0` row is removed here, and its premise was false**: it read *"Added at `0.79.0`'s cut, because `0.78.0` did not add it"*, and the `0.78.0` tag contains that release's own row. What happened is that whoever wrote the note looked for a plain `0.78.0` row, saw only one carrying `(this baseline)`, and concluded it was missing — **so a row recording an omission that never happened was itself created by the marker this release removes.** Its facts (four new requirements, Appendix A's non-functional total `73 → 77`) are carried by the row above it. **Body text: `§6.5`'s `35`-target conformance suite reads `38`**, re-counted with the mechanism CI itself uses; **the `0.75.0` row keeps `35`**, which was exactly right when written — measured, that tag holds 35 integration-test files — and gains a tense marker instead. **Nothing in this release was found by a check.** Each instance was found by someone reading a document, and two of them after the architect's own criterion 5 and 8 walk at `0.80.0`'s cut had missed them |
 | 0.80.0 | **A secret that cannot be printed, and a notification that no longer waits on the mail.** Five legs — `080` (`FIX-001`–`FIX-004`), `081` (`RED-001`–`RED-004`), `082` (`STO-001`–`STO-003`), `083` (`ROW-001`), `084` (`TLS-001`); `RFC 036`–`RFC 040`. **One requirement is new**: `NFR-SEC-009`, `Implemented` on six named tests and a standing scan — and **the scan is what found the fifth credential-carrying type**, which the architect's own enumeration had missed. **Appendix A**: Security `8 → 9`, non-functional total `77 → 78`, re-summed from each entry's governing status and re-derived at this cut; population `181 → 182`. **`NFR-REL-004` stays `Partial`** with its reason restated, because `PIN-001` — the unit that would have measured the pin — is **deferred out of this release**, as is `FIX-004` round 3. **Two defects here were found by measurement that contradicted a reading of the code**: a notification that never completed at all against a mail host which accepts a connection and goes quiet (nothing in the path had any timeout), and a rustls panic that fires on **both** TLS modes rather than only one. **No requirement changed status other than the new one. No migration.** |
 | 0.79.0 | **The conversation, and the permission that should have been there to govern it.** Two series — `078`'s two units (`PERM-001`, `PERM-002`) and `079`'s six (`FEAT-001`, `COM-001`–`COM-004`, `GATE-001`); `RFC 034`, `RFC 035`. **`§4.17` is new** — the first functional area this document has gained since its baseline — carrying `FR-COM-001` and `FR-COM-002`, both `Implemented`, and recording that `FR-COM-003`'s identifier stays unspent because it was withdrawn before acceptance. **`FR-TEAM-002` moves `Implemented` → `Met since 0.79.0`** and **`§10.68` opens and closes**: role was enforced nowhere on the issue write paths, found while writing `RFC 034`'s own delegation rule, measured by probe before it was reported. **Five amendments** (`§6.2` twice, `§6.4`, `§11`, the structural rows). **Appendix A** gains an *Issue conversation* row and the functional total re-sums `102 → 104`. **`§10.25`'s row is corrected**: two present-tense claims inside a row closed at `0.33.0`, both of which had moved, and one of which was cited as current authority before being checked |

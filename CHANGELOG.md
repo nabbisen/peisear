@@ -9,6 +9,111 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.82.0] — 2026-12-21
+
+**If you have ever searched this product and been told there was nothing
+more, you may have been told wrong.** Past the fourth page of a search
+matching more than 200 things, the *Next* link disappeared and the pages
+beyond it came back empty — with, in the case that found this, **9,850
+matches still unseen**. The search itself was correct and the access scoping
+was correct; what was wrong was that two pieces of code, each sensible and
+each documented, disagreed about who was counting. This release fixes that,
+and tells you plainly when a list has reached its last page instead of
+letting the link vanish.
+
+### Fixed
+
+- **Search stopped silently cutting its own results at page 4.** The storage
+  layer clamped every caller's row limit to **200**. The web handler asked
+  for `page × 50 + 1` rows from row zero and used the one extra row to answer
+  *is there anything beyond this page*. Those two rules are each reasonable;
+  together, **at page 4 the request for 201 rows came back as 200, the extra
+  row was gone, and the handler concluded there was no page 5** — then pages
+  5 through 200 remained reachable by hand and rendered **nothing**, because
+  the handler discarded the first `offset` rows of a result set the clamp had
+  already truncated. Search now pages in SQL, fetching one page per query at
+  the correct offset, so the sentinel row is never the one the clamp eats.
+  **Found by a unit that was forbidden to change any code**, while measuring
+  how this product renders long lists.
+
+### Added
+
+- **A list that has reached its end now says so.** At the last navigable page
+  of a result set — page 200 — search shows *"There are more matches, but
+  this list stops here. Narrow your search to reach them."* where the *Next*
+  link would be. *Previous* is unaffected. **Removing the link alone would
+  have been the same silent cut in a new place**, and raising the cap would
+  have moved the corner rather than closed it: a cap is honest when the
+  reader is told it is a cap.
+
+### Changed
+
+- **A refusal in the wrong order.** Assigning a sprint directly to a
+  sub-issue is rejected — correctly, since a sub-issue takes its sprint from
+  its parent. But the check for *is this a sub-issue* ran **before** the check
+  for *may this person write here*, so a read-only member received **400**
+  and the advice to *"change the parent's sprint instead"* — advice for
+  something they also may not do. Authorization now runs first: a member who
+  may write still gets **400** and that advice, and a member who may not gets
+  **403** and no account of the resource. **The rule did not change; the
+  order in which two correct refusals were tried did.** The other five
+  handlers of this shape were read and were already in this order.
+
+### Changed — API (breaking, library users only)
+
+- **`peisear-storage`'s two search functions each take one more argument.**
+  `search::projects_by_name` and `search::open_issues_by_title` now take
+  `offset: i64` after `limit`, because paging is the caller's question to ask
+  and the clamp was the wrong place to answer it. **No effect on running
+  peisear, on its HTTP API, on its database schema, or on any configuration**
+  — this concerns only code that links the crate directly. Callers pass `0`
+  for the previous behaviour.
+
+### Internal
+
+- **The first measurement this project has of its own list rendering.**
+  `peisear-storage`'s 36 route-reachable list queries were classified, and
+  every one that grows with a user's own data was driven through its real
+  route against a seeded database with the **rendered response measured** —
+  bytes *and* wall time. **Thirteen routes, plus a control.** One of them is
+  the search defect above, fixed here; **the other twelve are unchanged, and
+  eleven of them grow in bytes without any cap** — a single project page
+  returns **14.2 MB** at 10,000 issues and the settings page returns
+  **21 MB**. The twelfth grows only in time: `/today`'s response stays within
+  **30 bytes** across a hundredfold increase in data while its wall clock goes
+  from 9 ms to **484 ms**, because the cost is a per-issue query behind a
+  figure rather than the bytes it prints. **A byte-count ladder would have
+  called that page flat.** Every number is published, with its method, in
+  [`RFC 042`'s appendix](rfcs/accepted/042-the-list-that-outgrows-its-page.md)
+  — **nothing was changed in response to them**, because what to do about
+  twelve surfaces is a decision to make on evidence and not a thing to do
+  quietly during a measurement.
+- **A test name that claimed something the product cannot do.** A logout test
+  called itself *"on one device refuses the other device's session"*, but
+  tokens carry whole-second `iat` and no per-device identifier, so two logins
+  inside one second are **the same token** — the second session it claimed to
+  prove was never there. Renamed to
+  `logging_out_refuses_a_credential_issued_before_it`, which is what its
+  assertions actually establish; the assertions are untouched.
+- **The roadmap is a plan again.** Eleven records of already-shipped releases
+  moved out of the forward-looking table into a *Cut records* section,
+  nothing abridged; the table holds only open and proposed work and is **half
+  the size** it was two releases ago. Three bold markers that rendered
+  literally in the published tables are fixed — one of them written by the
+  architect ten days after he filed the report about the other two.
+- **The specification's search entry cited no test at all** before this
+  release, and now cites three.
+
+### What this release does not do
+
+- **It does not paginate anything but search.** Twelve of the thirteen
+  measured routes are unchanged and still grow with your data. If you are running
+  peisear within its stated scale — roughly 5–30 people on one node — this is
+  a number to know, not a thing to act on today.
+- **It does not raise search's 200-page ceiling.** 10,000 results remain
+  reachable by paging; beyond that, the product now says so rather than
+  pretending otherwise.
+
 ## [0.81.0] — 2026-12-20
 
 **Nothing in this release changes the product.** It is a release about
