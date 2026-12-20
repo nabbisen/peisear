@@ -1,6 +1,6 @@
 # Series 086 — The list that outgrows its page
 
-**`BND-001` and `SRC-001` are both accepted and closed. `CLR-001` is next — start there.** `CLR-002` follows it.
+**`BND-001` and `SRC-001` are accepted and closed. [`SRC-002`](SRC-002-the-last-page-says-so.md) is open — start there**, then `CLR-001`, then `CLR-002`. `SRC-002` is a **second rider the owner authorized 2026-12-20**: it closes the one corner `SRC-001` left, by **saying** that the last navigable page is a cap rather than an ending.
 
 **`BND-001` closed in two rounds, and its second round corrected the architect twice** — `handlers/projects.rs:48` is `new_page`'s route, not rung E's, and it proved that with a rendered control rather than an argument; and `/me` is a `308` to `/today`, so the page the architect named does not exist. **Eleven surfaces are now measured and every one is linear with no cap**, one of them a 21 MB response and one a scan-cost surface whose wall time grows 50× while its bytes stay flat. **That distinction is the unit's own and it is the most useful thing in either round.**
 
@@ -52,6 +52,7 @@ instance of the same service, not a contradiction of the RFC.
 |---|---|---|---|
 | [`BND-001`](BND-001-the-reads-nobody-has-measured.md) | Classify all **36** `fetch_all` reads by what grows them, then **measure** a seeded ladder — 100 / 1,000 / 10,000 rows — by **rendering** the user-grown surfaces, and report whether any is already past `NFR-PERF-001`'s declared 5–30-user scale. **No code changes, no specification edits, no `LIMIT`** | — | **Accepted, closed in two rounds** — 11 surfaces measured, all linear, `GET /settings` at **21.2 MB** / 10,000 rows; corrected the architect twice |
 | [`SRC-001`](SRC-001-the-next-link-that-lies.md) | **The rider.** Page search in SQL so the handler asks for the page it renders plus one sentinel, instead of asking for `page × 50 + 1` rows and having storage silently clamp it to 200. **Measure `peisear-storage`'s reverse dependencies before changing the signature** — it is a published crate — and **stop and report** if any dependent outside this workspace exists | — | **Accepted** — paged in SQL, 13 search tests green including all four type-ahead/scoping tests; one `MAX_PAGE` corner routed to the owner |
+| [`SRC-002`](SRC-002-the-last-page-says-so.md) | **The second rider.** One new message at the last navigable page when more matches exist, replacing a `Next →` whose target clamps back to the same page. One `MessageKey`, one handler flag, one component branch, and **the `SRC-001` test that asserts the corner is amended** | `SRC-001`, met | **Open — authorized rider, 2026-12-20** |
 | [`CLR-001`](CLR-001-the-refusal-in-the-wrong-order.md) | `sprints::assign_issue`: authorize before validating resource state, so a read-only member gets `Forbidden` rather than advice for something they also may not do. One block move, one new test | `BND-001` | **Not started** |
 | [`CLR-002`](CLR-002-two-sessions-the-product-cannot-guarantee.md) | `smoke.rs`'s test name **and** doc comment, which claim two distinguishable sessions the product cannot guarantee inside one second | `CLR-001` | **Not started** |
 
