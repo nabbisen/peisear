@@ -1130,8 +1130,19 @@ double-count effort against a sprint's commitment.
 *Source*: project decision recorded in `DIGEST` (answer to design
 question Q3), refining `SPEC §8.3`. *Acceptance*:
 `sub_issue_inherits_parent_sprint`;
-`cannot_assign_sprint_directly_to_sub_issue` returns 400.
-*Status*: Implemented. *Priority*: P1.
+`cannot_assign_sprint_directly_to_sub_issue` returns 400;
+`viewer_assigning_a_sprint_to_a_sub_issue_is_forbidden_not_validation`
+returns **403**.
+*Status*: Implemented. *Clarification (0.82.0, `CLR-001`)*: *rejected* does
+not mean *rejected for this reason*. Until this release the handler tested
+whether the target was a sub-issue **before** testing whether the actor could
+write, so a read-only member was told to *"change the parent's sprint"* —
+advice for something they also may not do. Authorization now runs first: a
+writer still gets `400` and this message, and an actor without write rights
+gets `403` and no account of the resource. **The requirement's own text is
+unchanged and was never wrong**; what was wrong was the order in which two
+correct refusals were tried.
+*Priority*: P1.
 
 **FR-SUB-008 — Sub-issues excluded from sprint listings**
 Sprint detail listings MUST include only top-level issues, so each unit
@@ -1675,7 +1686,24 @@ recipient.
 **FR-SCH-001 — Global search**
 The system MUST provide search across projects and open issues the user
 can access, with a type-ahead affordance and a full results screen.
-*Source*: `SPEC §4.5`, `SPEC §6.7`. *Status*: Implemented. *Priority*: P1.
+*Source*: `SPEC §4.5`, `SPEC §6.7`. *Acceptance* (added 0.82.0, `SRC-001`
+and `SRC-002` — this entry carried none before):
+`results_page_search_beyond_page_four_is_not_silently_cut`;
+`results_page_project_search_beyond_page_four_is_not_silently_cut`;
+`results_page_deep_page_is_honest_at_ten_thousand_fifty_matches`.
+*Status*: Implemented. *Amendment (0.82.0, `RFC 042`)*: **a full results
+screen is one a reader can page to the end of.** Until this release the
+handler asked storage for `page × 50 + 1` rows from row zero on every
+request while storage silently clamped any request to `MAX_LIMIT = 200`, so
+**at page 4 the clamp ate the sentinel row** the handler fetches to answer
+*is there more* — and a searcher who only clicked *Next* was told 200
+results were all there were, with thousands more matching and never looked
+at. Measured by rendering, at 10,050 seeded matches. Search now pages in
+SQL, one page per query, and at the last navigable page — `MAX_PAGE`, 200 —
+it **states that it is a cap** rather than showing a `Next` whose target
+returns the same page. The governing rule is `RFC 042 §2`: *a list a user
+can grow is paginated or rendered whole, and it is never silently cut.*
+*Priority*: P1.
 
 **FR-SCH-002 — Access scoping**
 Search MUST NOT return projects or issues the requesting user cannot
