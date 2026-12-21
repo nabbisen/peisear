@@ -10,11 +10,6 @@ peisear is in active development and has not yet reached 1.0. Only
 the **most recent minor release** receives security fixes. Older
 versions will not be patched; users should upgrade.
 
-| Version | Supported |
-|---|---|
-| 0.2.x | ✅ |
-| < 0.2.x | ❌ |
-
 ## Reporting a vulnerability
 
 **Please do not open a public GitHub issue for security problems.**
