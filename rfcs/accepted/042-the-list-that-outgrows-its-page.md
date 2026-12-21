@@ -269,3 +269,51 @@ twelve: **eleven grow in bytes without a cap**, and **one grows only in
 time**. `§7` forbade acting on any of them in this leg and that holds — the
 numbers are published so that the decision about them is made on evidence,
 and **that decision is the owner's**.
+
+### The bound beside each number — added 2026-12-22 at the `0.83.0` cut
+
+**Added because this appendix published numbers without the one thing that
+makes a number a finding: what bounds the rows it was measured at.** The
+seeding was always stated plainly — 100 / 1,000 / 10,000 — but a reader, the
+architect included, infers *reachable* from *measured*. **He inferred it
+himself**: he scoped `0.83.0` from these numbers and the owner's philosophy
+check struck every item in it. `RFC 043 §3` holds that table. This one holds
+the bounds that struck them.
+
+**The question is not a projection** — `§3` of this RFC rejected *"the
+realistic row count at 5–30 users after one, three and five years"* as 36
+guesses about adoption. **It asks what a row *is*, and the schema and the
+constants answer it.**
+
+| Rung | Its row | What bounds it | Reachable? |
+|---|---|---|---|
+| **A** comments on one issue | a comment | nothing structural; one issue's discussion | **10,000 comments on a single issue: no** |
+| **B** issues in a project | an issue | **nothing** — a project accumulates issues for as long as it lives | **yes**, and it is the one dimension that is |
+| **C** sub-issues of one parent | a sub-issue | nothing structural; one parent's children | 10,000 children of one issue: **no** |
+| **D** the health basis | an issue in the project | same dimension as **B** | **yes** — same set, different view |
+| **E** projects for a user | a project | nothing structural; projects one person is in | **no** at 10,000 |
+| **F** projects for a team | a project | same | **no** at 10,000 |
+| **G** sprints for a team | a sprint | **a sprint is a time box** (`starts_on`/`ends_on`, `FR-SPR-002`: one active per team) | **no** — 10,000 sequential ranges is 27 years at one day each |
+| **H** a team's backlog | an open issue not in an active sprint | **nothing** — unclosed work accumulates | **yes**, same dimension as **B** |
+| **I** issues in one sprint | an issue | what fits in one time box | **no** at 10,000 |
+| **search** | a match | **nothing** — it searches everything | **yes, and it was the defect**, fixed in `0.82.0` |
+| **`/today`** | an `issue_events` row behind two figures | **a date window in the query itself** — 56 days for estimation skew, 28 for burnout drift | **no** — the 483.9 ms needed 10,000 issues *completed inside 56 days*, 178 a day for two months |
+| **`/settings`** | a capacity period | **periods for one user may not overlap** (`user_capacities.rs`) | **no** — 10,000 non-overlapping periods is 27 years at one day each |
+| **`/teams`** | a team one user belongs to | nothing structural; team membership | **no** at 10,000 |
+
+**What this leaves.** One growth dimension is unbounded and reachable: **a
+project's or a team's own issue set**, seen in three of the rungs (**B**,
+**D**, **H**). **Two of those three views are deliberately whole** —
+`handlers/issues.rs` states it for the board (*"the board is the whole set;
+hiding columns based on a `status` filter would be surprising"*), and the
+sprint-plan page is the drag-and-drop source. `§2` of this RFC **permits
+rendered whole**, and neither is silently cut.
+
+**So this appendix records one defect and no backlog.** The defect was
+search, and it is fixed. Everything else here is either deliberately whole or
+bounded by something the product already does — and **the architect's own
+`0.83.0` scope, built from these numbers without their bounds, was struck in
+full by the owner's philosophy check** (`RFC 043 §3`). **A measurement is a
+finding only with the bound that makes its number reachable**; that sentence
+cost a release's scope to learn and belongs beside the numbers that taught
+it.

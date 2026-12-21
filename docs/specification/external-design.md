@@ -2,20 +2,16 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.82.0` (**one screen changed, and it is the one that
-paginates.** One leg — `RFC 042`, series `086`. **Search's results screen**:
-past page 4 of a result set larger than 200 matches, *Next* used to vanish
-while thousands of matches remained, and pages beyond it rendered empty. It
-now pages correctly to the last navigable page, and **at that page it states
-that it is a cap** — one new user-visible string, *"There are more matches,
-but this list stops here. Narrow your search to reach them."*, shown where
-*Next* used to be, with *Previous* unaffected. **No other screen, route, form
-field, API response or HTTP status changed**, with one deliberate exception
-recorded in `requirements.md`'s own header: a sprint assignment refused for
-lack of write rights now answers **403** where it used to answer **400** with
-advice meant for a writer. **No screenshot is regenerated** — the search
-results screen's own layout is unchanged, and the new sentence occupies the
-line the *Next* link occupied.)
+**Covers release**: `0.83.0` (**no screen changed.** One leg — `RFC 043`,
+series `087` — and it touched no route, form field, API response or HTTP
+status. **What changed is what the binary says at a terminal**: the refusal
+for an unrecognised option no longer claims `--version` and `--help` are
+everything peisear accepts, and **an argument that is accepted and ignored is
+now logged** — one line per argument, immediately before `starting peisear`,
+with the server starting exactly as before. **No screenshot is regenerated
+and none is owed**: nothing a browser renders changed. The release's one
+other edit is a deletion outside this document's scope,
+`.github/SECURITY.md`'s supported-versions table.)
 
 **What did change is that this document is read by something.** Until
 `0.76.0` **nothing in `crates/` referenced it at all** — measured
@@ -2745,6 +2741,7 @@ entries about what is executed by nothing.
 | Version | Change |
 |---|---|
 | GUI v0.1 | Original GUI external specification, based on `0.16.0` |
+| 0.83.0 | **No screen changed, and none is owed.** One leg, `RFC 043`, series `087`: no route, form field, API response, HTTP status or rendered page was touched, and **no screenshot is regenerated**. **What changed is what the binary says at a terminal.** The refusal for an unrecognised option stopped claiming `--version` and `--help` are everything peisear accepts; and **an argument that is accepted and ignored is now logged**, one line per argument immediately before `starting peisear`, with the server starting exactly as before — so a caller who passed a config path is told it was not read instead of being left to assume it was. **Which arguments peisear accepts did not change** (`RFC 026 §4.2` stands: no subcommands, no config-path argument, a positional still serves) |
 | 0.82.0 | **One screen changed, and it is the one that paginates.** One leg, `RFC 042`, series `086`. **Search's results screen** paged correctly to the end for the first time: past page 4 of a result set over 200 matches, *Next* used to vanish while thousands of matches remained, and pages beyond rendered empty. **One new user-visible string** — *"There are more matches, but this list stops here. Narrow your search to reach them."* — shown at the last navigable page **where *Next* used to be**, with *Previous* unaffected. It exists because removing the link alone would have been a silent cut of the matches past `MAX_PAGE × 50`, and raising the cap would have moved the corner rather than closed it: **a cap is honest when the reader is told it is a cap.** **One status change elsewhere**: a sprint assignment refused for lack of write rights now answers **403** rather than **400** with a writer's advice. **No other screen, route, form field, API response or HTTP status changed, and no screenshot is regenerated** — the results screen's layout is unchanged and the new sentence occupies the line the link occupied |
 | 0.81.0 | **One section amended, and it had been deferring something that already existed.** One leg, `RFC 041`, series `085`. **`§17.6`** read *"executed by no test — open"* and deferred closure behind *"a headless browser in CI"*. **One has run since `0.33.0`**, and two gates have driven behaviour from that section's own column since `0.44.0` and `0.47.0` — the undo toast through a real `mousedown`-plus-movement across the draggable surfaces, and drag through one real drop per surface reading back the live region, the drop effect and post-undo focus; **the second cites `§10.15` by name**, the baseline entry the section itself references. Heading now reads **partially closed with a named remainder**, and the remainder is named: type-ahead, in-place status change, the client's `409` handling. **Found by a documentation audit reading the page, not by any check**, and the deferral had outlived the thing it waited for by thirty-six releases. **The `Amended` field and its chain are removed**, as is Appendix C's `(this baseline)` marker, for the reasons `requirements.md`'s header gives. **This table is newest-first again** and **the duplicate `0.78.0` row is removed** — the same confusion, the same cut. **No screen, route, form field, API response, HTTP status or user-visible string changed**, and no screenshot is regenerated |
 | 0.80.0 | **Nothing in this document is amended** — no screen, route, form field, API response, HTTP status or user-visible string changed, measured rather than assumed. Five legs (`080`–`084`; `RFC 036`–`RFC 040`), whose subjects are a `Debug` impl's output, a background dispatcher's ordering, a TLS backend's resolution and three documentation pages. **The one change a reader might expect to land here does not**: the in-app notification is a row this interface already renders, and only the point at which the dispatcher writes it moved, not its content. **No screenshot regenerated**, for the same reason as `0.78.0`: nothing changed a screen. |

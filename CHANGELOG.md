@@ -9,6 +9,78 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.83.0] — 2026-12-22
+
+**If you have ever passed peisear an argument and watched it start as though
+you had typed nothing, that is fixed.** `peisear /etc/peisear.toml` has
+always started a server that read nothing from that file and said nothing
+about it — and the error message you got for a mistyped *option* claimed, in
+the same breath, that `--version` and `--help` were all peisear accepts.
+Neither statement was true. **This release is small on purpose**: two places
+where the product said something about itself that it did not keep, and a
+correction to what the previous release's own numbers mean.
+
+### Fixed
+
+- **An ignored argument is now reported.** peisear accepts and ignores
+  anything that does not begin with `-` — deliberately, so that no existing
+  invocation changes behaviour — but it said nothing about having done so.
+  It now logs one line per ignored argument, in order, immediately before
+  `starting peisear`: *"ignoring unrecognised positional argument"*. **The
+  server still starts, and which arguments are accepted has not changed.**
+- **The refusal message stopped overstating its own contract.** Refusing an
+  unrecognised option used to print *"peisear accepts --version/-V and
+  --help/-h"* — a complete enumeration, enforced only for arguments
+  beginning with `-`. It now names what it is actually refusing: *"… is not
+  a recognised option — peisear's recognised options are --version/-V and
+  --help/-h"*.
+
+### Removed
+
+- **The security policy's supported-versions table.** `.github/SECURITY.md`
+  said `0.2.x` was supported, against a published `0.82.x`, and
+  **contradicted its own prose two lines above** — which already said, and
+  still says, that only the most recent minor release receives security
+  fixes. **The table is deleted rather than corrected**: the prose is the
+  rule, and a table restating it buys one release of truth and eighty of
+  staleness.
+
+### Changed — API (breaking, library users only)
+
+- **`CliAction::Serve` carries the arguments it ignored.** `peisear`'s
+  `CliAction` is a public type, so code matching `CliAction::Serve` by name
+  without `..` no longer compiles. **No effect on running peisear, its HTTP
+  API, its database or its configuration** — this is the binary crate's own
+  argument parsing, and the field exists so that the ignored set can be
+  tested as a value rather than scraped out of a log line.
+
+### Documentation
+
+- **`RFC 042`'s appendix now states what bounds each number it published, and
+  the correction is owed in public.** `0.82.0`'s notes said eleven measured
+  routes *"grow in bytes without any cap"*. **That is true of the queries and
+  misleading about the routes.** Most of those growth dimensions are bounded
+  by something the product already does: **a sprint is a time box**, so the
+  10,000-sprint rung is 27 years of sequential ranges; **capacity periods for
+  one user may not overlap**, so the 21 MB settings page needed 10,000
+  non-overlapping periods; and **`/today`'s two per-issue loops are bounded
+  by a date window in their own SQL** — 56 days and 28 — so its 484 ms needed
+  10,000 issues completed inside 56 days. **One dimension is genuinely
+  unbounded and reachable**: a project's or a team's own issue set, and two
+  of its three views are deliberately whole rather than paginated.
+  **`0.82.0` found one real defect in all of this — search, silently cutting
+  at page 4 — and fixed it.**
+
+### What this release does not do
+
+- **It still does not paginate anything but search**, and after the bounds
+  above, it does not propose to. Whether a board that renders a whole project
+  should keep doing so is a design question, and the numbers to answer it are
+  published.
+- **It does not change which arguments peisear accepts.** No subcommands, no
+  config-path argument; a positional argument still serves, and now says it
+  was ignored.
+
 ## [0.82.0] — 2026-12-21
 
 **If you have ever searched this product and been told there was nothing
