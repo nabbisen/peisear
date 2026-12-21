@@ -1,6 +1,12 @@
 # Series 087 — The contract the product states
 
-**`CTR-001` is open. Start it now.** [`CTR-001`](CTR-001-the-argument-nobody-is-told-about.md)
+**`CTR-001` is accepted and closed. [`CTR-002`](CTR-002-the-table-that-restates-the-rule.md) is open — start it now.** It is the last unit in this series: three lines plus a heading, and **nothing else under `.github/` is in scope**.
+
+**`CTR-001` was accepted first round, and the thing that earned it was not in the handoff.** The handoff's proof requirements are scoped to `cli_action`, a pure function — but **the half that actually ends the confusion lives in `main`, which no test covers**. The unit built the binary and ran it, and its report shows the real thing: the new refusal wording, `--version` still winning ahead of a trailing positional, both ignored arguments logged in order immediately before `starting peisear`, and the server reaching `listening`. **Do that with `CTR-002` too** — the proof there is also not automated (`RFC 043 §7` says so deliberately), so what stands in for it is reading the rendered file and saying what it now says.
+
+**One habit from series `086` that `CTR-001`'s report missed, and `CTR-002` must not.** `CTR-001` renamed two test functions and did not state whether anything cited the old names. **The architect ran that sweep — zero citations anywhere in the tracked tree, so the rename was safe** — but `CLR-002` established one series ago that **a rename's deliverable includes the population searched for the old name**, because `requirements.md`'s `*Acceptance*` fields cite test names and a doc comment once cited one wrapped across a line break. **State the population, not the absence of hits.**
+
+**And a count in a report is a claim**: `CTR-001`'s report says *"the four flag-only tests"* and then lists five. The five names were right and all five were verified untouched; the word was not.
 is the first and larger unit; [`CTR-002`](CTR-002-the-table-that-restates-the-rule.md)
 follows it and is three lines plus a heading. **One unit in flight at a time, as always.**
 
@@ -60,8 +66,8 @@ you wonder why the obvious next step was not taken.
 
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
-| [`CTR-001`](CTR-001-the-argument-nobody-is-told-about.md) | The refusal message stops enumerating, **and an ignored positional argument is reported**. No change to which arguments are accepted | — | **Open — start here** |
-| [`CTR-002`](CTR-002-the-table-that-restates-the-rule.md) | Delete `.github/SECURITY.md`'s supported-versions table; keep its prose | `CTR-001` | Waiting |
+| [`CTR-001`](CTR-001-the-argument-nobody-is-told-about.md) | The refusal message stops enumerating, **and an ignored positional argument is reported**. No change to which arguments are accepted | — | **Accepted first round** `ad14790` — 10 tests, CI 56/56 at the job level, and it proved the untested half by running the real binary |
+| [`CTR-002`](CTR-002-the-table-that-restates-the-rule.md) | Delete `.github/SECURITY.md`'s supported-versions table; keep its prose | `CTR-001` | **Open — start here** |
 
 **Not a unit, and the architect's own**: `RFC 042`'s appendix gains a bound
 beside each measured number, and `0.83.0`'s release notes state what
