@@ -80,9 +80,18 @@ pub use peisear_web as web;
 /// version and exits before `--bogus` is ever considered, the same way
 /// `peisear --bogus --version` is refused on `--bogus` without
 /// reaching the flag after it.
+///
+/// **`CTR-001` (`RFC 043 §5.1`): `Serve` now carries every argument
+/// that was not a leading `-` and so was left alone.** Nothing about
+/// which arguments are accepted changed — `RFC 026 §4.2` is not
+/// reopened, a positional still serves — but a caller who passed one
+/// can now be told it was ignored rather than silently discarded.
+/// **This is a breaking change to a published type**: `peisear` is
+/// published to crates.io and `CliAction` is `pub`, so adding a field
+/// to `Serve` breaks anyone matching on it by name without `..`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CliAction {
-    Serve,
+    Serve { ignored: Vec<String> },
     PrintVersion,
     PrintHelp,
     Reject(String),
@@ -96,16 +105,17 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<str>,
 {
+    let mut ignored = Vec::new();
     for arg in args {
         let arg = arg.as_ref();
         match arg {
             "--version" | "-V" => return CliAction::PrintVersion,
             "--help" | "-h" => return CliAction::PrintHelp,
             _ if arg.starts_with('-') => return CliAction::Reject(arg.to_string()),
-            _ => {}
+            _ => ignored.push(arg.to_string()),
         }
     }
-    CliAction::Serve
+    CliAction::Serve { ignored }
 }
 
 #[cfg(test)]
@@ -114,7 +124,10 @@ mod cli_action_tests {
 
     #[test]
     fn no_arguments_serves() {
-        assert_eq!(cli_action(Vec::<&str>::new()), CliAction::Serve);
+        assert_eq!(
+            cli_action(Vec::<&str>::new()),
+            CliAction::Serve { ignored: vec![] }
+        );
     }
 
     #[test]
@@ -133,10 +146,49 @@ mod cli_action_tests {
     /// today still serves, same as before this unit. This is not the
     /// round that starts rejecting it (`RFC 026` `§4.2`'s own "a bare
     /// `peisear` with no arguments is unchanged" extends to any
-    /// argument that is not a leading `-`).
+    /// argument that is not a leading `-`). `CTR-001` (`RFC 043
+    /// §5.1`): it is now also reported, carried on `Serve` as a value
+    /// rather than printed from inside this function.
     #[test]
-    fn a_positional_argument_still_serves() {
-        assert_eq!(cli_action(["some-positional-thing"]), CliAction::Serve);
+    fn a_positional_argument_still_serves_and_is_reported_as_ignored() {
+        assert_eq!(
+            cli_action(["some-positional-thing"]),
+            CliAction::Serve {
+                ignored: vec!["some-positional-thing".to_string()]
+            }
+        );
+    }
+
+    /// `CTR-001`: several positionals are all reported, in the order
+    /// they were given — not just the last one, and not deduplicated.
+    #[test]
+    fn several_positional_arguments_are_all_reported_in_order() {
+        assert_eq!(
+            cli_action(["first", "second", "third"]),
+            CliAction::Serve {
+                ignored: vec![
+                    "first".to_string(),
+                    "second".to_string(),
+                    "third".to_string(),
+                ]
+            }
+        );
+    }
+
+    /// `CTR-001`: the precedence rule (`the_first_recognised_argument_
+    /// wins`, below) extends to a positional sitting after the
+    /// recognised option — `peisear --version some-positional-thing`
+    /// still prints the version, the same as before this unit, because
+    /// `cli_action` returns as soon as it sees `--version` and never
+    /// reaches the positional after it. Checked against the
+    /// pre-`CTR-001` behaviour before this unit changed anything —
+    /// unaffected, since the loop already returned early here.
+    #[test]
+    fn a_positional_after_a_recognised_option_still_yields_that_options_action() {
+        assert_eq!(
+            cli_action(["--version", "some-positional-thing"]),
+            CliAction::PrintVersion
+        );
     }
 
     #[test]
@@ -159,7 +211,11 @@ mod cli_action_tests {
     /// standing in for the byte that is not valid UTF-8) to prove the
     /// two documented outcomes still hold once the input is lossy
     /// rather than panicking: a leading `-` is still refused by name,
-    /// and a non-leading-`-` positional still serves.
+    /// and a non-leading-`-` positional still serves. `CTR-001`: the
+    /// positional case now also proves the non-Unicode byte sequence
+    /// is reported, not just that it does not panic -- `main.rs`'s own
+    /// "neither panics" comment stays true, and the ignored set is a
+    /// third thing it must stay true of.
     #[test]
     fn a_lossily_converted_non_unicode_leading_dash_argument_is_rejected_by_name() {
         assert_eq!(
@@ -169,8 +225,13 @@ mod cli_action_tests {
     }
 
     #[test]
-    fn a_lossily_converted_non_unicode_positional_argument_still_serves() {
-        assert_eq!(cli_action(["\u{FFFD}"]), CliAction::Serve);
+    fn a_lossily_converted_non_unicode_positional_argument_still_serves_and_is_reported() {
+        assert_eq!(
+            cli_action(["\u{FFFD}"]),
+            CliAction::Serve {
+                ignored: vec!["\u{FFFD}".to_string()]
+            }
+        );
     }
 
     /// The precedence rule, both directions: the *first* recognised

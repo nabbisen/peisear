@@ -59,7 +59,7 @@ async fn main() -> ExitCode {
     let args = std::env::args_os()
         .skip(1)
         .map(|a| a.to_string_lossy().into_owned());
-    match peisear::cli_action(args) {
+    let ignored = match peisear::cli_action(args) {
         peisear::CliAction::PrintVersion => {
             println!("peisear {}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
@@ -69,14 +69,20 @@ async fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         peisear::CliAction::Reject(arg) => {
+            // `CTR-001` (`RFC 043 §5.1`): this refuses an *option*, so
+            // it says so -- naming the two options peisear recognises
+            // without claiming they are the whole of what it accepts,
+            // which the old "peisear accepts X and Y" wording did even
+            // though a positional argument is also accepted (`RFC 026
+            // §4.2`), just not acted on.
             eprintln!(
-                "Error: unrecognised argument {arg:?} -- peisear accepts --version/-V and \
-                 --help/-h"
+                "Error: {arg:?} is not a recognised option -- peisear's recognised options \
+                 are --version/-V and --help/-h"
             );
             return ExitCode::FAILURE;
         }
-        peisear::CliAction::Serve => {}
-    }
+        peisear::CliAction::Serve { ignored } => ignored,
+    };
 
     // `CFG-001`, `RFC 022` §3: this runs before the subscriber below
     // exists, so a refusal here cannot go through `tracing` -- it
@@ -95,6 +101,15 @@ async fn main() -> ExitCode {
         .with_env_filter(env_filter)
         .with_ansi(std::io::stdout().is_terminal())
         .init();
+
+    // `CTR-001`: one line per argument that was accepted and ignored,
+    // beside `starting peisear` below -- the server still starts
+    // (`RFC 026 §4.2` is kept exactly), but a caller who passed, say,
+    // a config path is now told it was not read rather than left to
+    // assume it was.
+    for arg in &ignored {
+        tracing::info!(argument = %arg, "ignoring unrecognised positional argument");
+    }
 
     match run().await {
         Ok(()) => ExitCode::SUCCESS,
