@@ -1,17 +1,19 @@
 # RFC 043: The contract the product states
 
-**Status**: **Proposed** 2026-12-21 by the architect, on the owner's *"Yes.
-Proceed."*
-*Proposed from the wreckage of a scope the owner had already accepted. He
-accepted a three-unit `0.83.0` and then asked that each unit be verified
-against his fundamental philosophy; **the verification struck all three**,
-and this RFC is what survived it (`§3`).*
+**Status**: **Accepted** 2026-12-21 by the owner, *"Yes. Accepted."*, proposed
+the same day and **unamended** — the fourth RFC in a row accepted as written.
+*Proposed 2026-12-21 by the architect, on the owner's "Yes. Proceed.", from
+the wreckage of a scope the owner had already accepted: he accepted a
+three-unit `0.83.0` and then asked that each unit be verified against his
+fundamental philosophy; **the verification struck all three**, and this RFC
+is what survived it (`§3`).*
 *Its acceptance authorizes the rule in `§2` and the two units in `§5`,
 including **an edit to `.github/SECURITY.md`, which is the owner's file** —
 `§5.2` says plainly what that edit is and offers to leave it to him.*
 *It authorizes **no change to which arguments peisear accepts** (`RFC 026
 §4.2` settled that and is not reopened), no new check, and no specification
 amendment.*
+*Implemented by series [`087`](../handoffs/087-the-contract-the-product-states/README.md).*
 *`0.83.0`'s first and only leg, and a deliberately small one — `§8`.*
 
 ---
