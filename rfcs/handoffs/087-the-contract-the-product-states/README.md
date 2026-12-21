@@ -1,6 +1,12 @@
 # Series 087 — The contract the product states
 
-**`CTR-001` is accepted and closed. [`CTR-002`](CTR-002-the-table-that-restates-the-rule.md) is open — start it now.** It is the last unit in this series: three lines plus a heading, and **nothing else under `.github/` is in scope**.
+**Series `087` is closed, 2026-12-22. Two units, two accepted first round.** **Nothing here is open and no further round is coming** — do not start work in this series again without a new handoff.
+
+**What it delivered**: the product no longer states a contract it does not keep in either of the two places where it did. The CLI's refusal names an *option* instead of enumerating everything peisear accepts, **and an ignored positional argument is now reported** — so `peisear /etc/peisear.toml` says it read nothing from that file instead of starting as though nothing had been typed. `.github/SECURITY.md`'s supported-versions table is **deleted**, leaving the prose that was already the rule. The third statement, `HELP_TEXT`, was read and left alone **because it was already true** — which is why the population is three statements with two wrong, not "the CLI is bad".
+
+**Both units proved the half that no test covers.** `CTR-001` built the binary and ran it; `CTR-002` read the rendered file and said what it now says. **That is the habit this series earned** — when `RFC 043 §7` deliberately declines an automated proof, what stands in for it is looking at the real thing and reporting what was seen.
+
+**And the thing to carry forward**: both reports reached a right conclusion through a premise that was checkable and wrong — *"the four flag-only tests"* listing five, and *"no version number appears anywhere in the file"* when line 9 says *"has not yet reached 1.0"*. **In a series whose rule is that a statement is kept or it is not made, a report's own statements earn the same standard.**
 
 **`CTR-001` was accepted first round, and the thing that earned it was not in the handoff.** The handoff's proof requirements are scoped to `cli_action`, a pure function — but **the half that actually ends the confusion lives in `main`, which no test covers**. The unit built the binary and ran it, and its report shows the real thing: the new refusal wording, `--version` still winning ahead of a trailing positional, both ignored arguments logged in order immediately before `starting peisear`, and the server reaching `listening`. **Do that with `CTR-002` too** — the proof there is also not automated (`RFC 043 §7` says so deliberately), so what stands in for it is reading the rendered file and saying what it now says.
 
@@ -67,7 +73,7 @@ you wonder why the obvious next step was not taken.
 | Unit | What it does | Depends on | State |
 |---|---|---|---|
 | [`CTR-001`](CTR-001-the-argument-nobody-is-told-about.md) | The refusal message stops enumerating, **and an ignored positional argument is reported**. No change to which arguments are accepted | — | **Accepted first round** `ad14790` — 10 tests, CI 56/56 at the job level, and it proved the untested half by running the real binary |
-| [`CTR-002`](CTR-002-the-table-that-restates-the-rule.md) | Delete `.github/SECURITY.md`'s supported-versions table; keep its prose | `CTR-001` | **Open — start here** |
+| [`CTR-002`](CTR-002-the-table-that-restates-the-rule.md) | Delete `.github/SECURITY.md`'s supported-versions table; keep its prose | `CTR-001` | **Accepted first round** `c13bf57` — five lines deleted, nothing else in the repository touched, CI 56/56 at the job level |
 
 **Not a unit, and the architect's own**: `RFC 042`'s appendix gains a bound
 beside each measured number, and `0.83.0`'s release notes state what
