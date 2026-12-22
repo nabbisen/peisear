@@ -519,53 +519,34 @@ impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for SharedBuf {
 }
 
 /// Installs a thread-local `tracing` subscriber (`debug` level) that
-/// captures into the returned [`SharedBuf`], after first running `warmup`
-/// with *no* subscriber installed at all.
+/// captures into the returned [`SharedBuf`], after first running `setup`
+/// with *no* subscriber installed at all — so a test that needs to
+/// establish some state before the request it actually wants to
+/// capture (e.g. a password that has to already be "current") does so
+/// unobserved, and the buffer examines only the one request made
+/// after this returns (`§2`'s own floor-meaning requirement).
 ///
-/// Why the warm-up is needed (`tracing-core-0.1.36`, read at source): a
-/// callsite's cached `Interest` is process-wide, not per-thread
-/// (`DefaultCallsite::interest` is a single `AtomicU8` on a `static`). The
-/// *first* time any thread anywhere in this process executes a given
-/// callsite, `callsite::register` calls `rebuild_callsite_interest`, which
-/// computes that callsite's interest *once*, from whichever dispatchers
-/// happen to be registered *at that exact moment* (`callsite.rs:490-505`)
-/// -- and a callsite that doesn't exist yet cannot be touched by a later
-/// `rebuild_interest_cache()`, which only re-walks callsites already in
-/// the registry (`callsite.rs:405-420`). Under this binary's default
-/// (unpinned) test-harness concurrency, dozens of ordinary tests are
-/// concurrently hitting callsites a capturing test's own request shares
-/// (`tower_http`'s span macros, `sqlx`'s own instrumentation) with no
-/// subscriber of their own; if one of those threads happens to be the
-/// *first* in the whole process to execute a callsite the capturing
-/// request also needs, and does so in the narrow window before this
-/// test's own dispatcher is registered, that callsite is cached
-/// `Interest::never()` and stays that way -- no rebuild this test triggers
-/// afterwards can revive an entry that was never created. Running the
-/// caller's `warmup` once, early, with no subscriber installed, creates
-/// every one of those entries on *this* thread before any subscriber
-/// exists to race against, so the `rebuild_interest_cache` call below
-/// (once this test's own dispatcher *is* registered) has a complete
-/// registry to re-interest, and the real request the caller makes
-/// afterwards introduces no callsite that wasn't already warmed here.
-///
-/// An explicit `rebuild_interest_cache()` call with no warm-up ahead of it
-/// does **not** fix this (measured: 12 failures in 100 runs, no different
-/// from doing nothing) -- a rebuild only re-walks callsites that already
-/// exist, and the callsite this test is missing, by definition, does not
-/// exist yet when the rebuild runs.
-async fn install_debug_capture<F, Fut>(warmup: F) -> (SharedBuf, tracing::subscriber::DefaultGuard)
+/// **The race that used to make this test-harness-concurrency-dependent
+/// is handled once, process-wide, by `common::server`'s
+/// `register_keepalive_dispatch`** (`FIX-004` round 3) — every
+/// `TestApp::spawn` call registers a `Dispatch` that is never anyone's
+/// default before any test makes a request, so no callsite in this
+/// binary ever caches `Interest::never()` for lack of a claimant in the
+/// first place. This function no longer warms anything or rebuilds the
+/// interest cache itself; `setup` is here only for the reason named
+/// above, not as a second copy of that mechanism.
+async fn install_debug_capture<F, Fut>(setup: F) -> (SharedBuf, tracing::subscriber::DefaultGuard)
 where
     F: FnOnce() -> Fut,
     Fut: std::future::Future<Output = ()>,
 {
-    warmup().await;
+    setup().await;
     let buf = SharedBuf::default();
     let subscriber = tracing_subscriber::fmt()
         .with_writer(buf.clone())
         .with_env_filter("debug")
         .finish();
     let guard = tracing::subscriber::set_default(subscriber);
-    tracing_core::callsite::rebuild_interest_cache();
     (buf, guard)
 }
 
@@ -596,19 +577,11 @@ async fn a_distinctive_password_never_reaches_storage_or_logs() {
     let marker_password = "Mrk3r-9f3a7c21-PlaintextCanary!";
     let email = "plaintext-marker@example.org";
 
-    let (buf, _log_guard) = install_debug_capture(|| async {
-        let warmup = app
-            .server
-            .post("/register")
-            .form(&[
-                ("email", "warmup-9f3a7c21@example.org"),
-                ("password", "warmup-not-the-marker"),
-                ("display_name", "Warmup"),
-            ])
-            .await;
-        warmup.assert_status(StatusCode::SEE_OTHER);
-    })
-    .await;
+    // `FIX-004` round 3: this test needs no setup of its own before
+    // the request it captures -- the extra registration that used to
+    // run here existed only to warm callsites against the race
+    // `register_keepalive_dispatch` now closes process-wide.
+    let (buf, _log_guard) = install_debug_capture(|| async {}).await;
     let resp = app
         .server
         .post("/register")
@@ -929,14 +902,15 @@ async fn a_distinctive_new_password_never_reaches_storage_or_logs_and_is_argon2(
 
     let marker_password = "Mrk3r-change-7e21c9fa-PlaintextCanary!";
 
-    // `FIX-004` round 2: this test has the identical shape as
-    // `a_distinctive_password_never_reaches_storage_or_logs` and is exposed
-    // to the identical `tracing-core` race (see `install_debug_capture`'s
-    // own doc comment for the mechanism) -- reproduced by the architect at
-    // 6 failures in 40 runs once the other test's own warm-up was no longer
-    // there to warm this one's callsites for free.
+    // `FIX-004` round 3: this request is setup, not a warm-up -- it
+    // changes the password `current_password` below depends on, so it
+    // has to run regardless of the tracing race `install_debug_capture`
+    // used to need a warm-up to close (now `register_keepalive_dispatch`'s
+    // job, process-wide; see `install_debug_capture`'s own doc comment).
+    // It still has to run before the subscriber below is installed, so
+    // the capture examines only the one request that follows it.
     let (buf, _log_guard) = install_debug_capture(|| async {
-        let warmup = app
+        let setup = app
             .server
             .post("/settings/password")
             .form(&[
@@ -945,7 +919,7 @@ async fn a_distinctive_new_password_never_reaches_storage_or_logs_and_is_argon2(
                 ("confirm_password", "warmup-7e21c9fa-not-the-marker"),
             ])
             .await;
-        warmup.assert_status(StatusCode::SEE_OTHER);
+        setup.assert_status(StatusCode::SEE_OTHER);
     })
     .await;
     let resp = app

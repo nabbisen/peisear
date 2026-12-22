@@ -147,19 +147,6 @@ axum-test                   = "20"
 # just the clock) and cleans up on drop, closing the "temp files
 # accumulate under /tmp forever" half of the same finding.
 tempfile                    = "3"
-# `FIX-004`: `smoke.rs`'s capture tests call
-# `tracing_core::callsite::rebuild_interest_cache` directly -- `tracing`
-# doesn't re-export it, so this test-only need for the crate underneath
-# `tracing`/`tracing-subscriber` is named here rather than left implicit
-# as whatever version those two happen to pull in transitively. This
-# version must stay the *same* `tracing-core` that `tracing`'s own
-# callsite macros resolve to (one `Cargo.lock` entry today, `0.1.36`) --
-# if `tracing` ever moves to depend on a `tracing-core 0.2`, Cargo would
-# link two separate copies, the test's `rebuild_interest_cache()` would
-# rebuild a different registry from the one the macros actually read, and
-# the `FIX-004` repair would silently stop working with no compile error
-# and no test failure to say so.
-tracing-core                = "0.1"
 
 # Release profile applies to all workspace binaries.
 [profile.release]
