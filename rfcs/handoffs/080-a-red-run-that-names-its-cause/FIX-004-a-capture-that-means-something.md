@@ -243,3 +243,68 @@ Nothing in `.github/`. No new test target. No change to what either test
 asserts, and no relaxing of the floor. **`connect_test_pool` and the pool
 values stay exactly as `FIX-001` left them** — this adds one registration to
 `spawn`, nothing else.
+
+## §9 — Round 3 re-authorized 2026-12-22, with its premise corrected
+
+**`0.84.0`'s row carries this unit**, authorized that day. Rounds 1 and 2
+stay. `§8` stands as the work — `§9.1` corrects why it is worth doing, and
+`§9.2` adds one requirement to `§8.3`'s bar.
+
+### §9.1 — The reason in `§8` and in this unit's own review was wrong
+
+That review's `§4` said the exposure *"is on the unpinned `--workspace` run —
+which is precisely the run `NFR-REL-004` is about."* **`.github/CONTRIBUTING.md`
+forbids `cargo test --workspace` in bold** (`DEC-007`, measured: 31,799 MiB
+peak link memory against the per-target block's 19,550 MiB), and the
+documented per-target block **carries `--test-threads=1`** on all 39
+default-backend invocations. Compared by script 2026-12-22: CI's **38**
+pinned `peisear-web` targets and the guide's **38** are the same set, neither
+direction holding one the other lacks, with the same pinned `peisear-notify`
+and the same six unpinned lib runs. So the shape this unit repairs is not
+a shape anyone is told to run, and the architect's stated reason was false.
+
+**The true reason, measured the same day** — same binaries, same tree, the
+runner's own `finished in`: `auth_boundary` **4.93s → 0.90s**, `sprint_plan`
+**8.10s → 1.54s**, `write_permission` **13.55s → 1.39s**, `smoke`
+**6.55s → 1.40s**. The pin is a **4.7×–9.7× tax** on test execution in the
+documented block, paid by every contributor and at every exit criterion 2.
+Dropping it is worth real, continuous time — and this test is the one
+measured blocker. **That disposal is not this release's** (`§6` and `RFC 036
+§7`); it needs its own RFC. This unit removes the blocker.
+
+### §9.2 — One mechanism, not two — added to `§8.3`'s bar
+
+`§8.2` asks whether the warm-ups can go *"with its result either way"*.
+**Either way is not acceptable as an end state.** If the dispatcher lands and
+the warm-ups stay, the file holds the registered dispatcher **and** two
+warm-ups **and** a `rebuild_interest_cache()` call for one property — two
+mechanisms to keep true, which round 2's own *"one helper, not two copies"*
+already refused.
+
+**So the file ends with exactly one warming mechanism.** Note that the
+sibling's request is load-bearing **setup**, not warming: it changes the
+password the assertions depend on. So the end state is nameable in advance —
+warming is the dispatcher's job; the sibling's request stays, **renamed and
+commented as setup** rather than as a warm-up. If `§8.2`'s experiment says
+the dispatcher cannot carry the warming alone, **stop and report** under
+`§5`: do not ship both.
+
+### §9.3 — A claim to correct while you are in the mechanism
+
+`Cargo.toml`'s `tracing-core` comment says that if `tracing` moved to
+`tracing-core 0.2` *"the `FIX-004` repair would silently stop working with no
+compile error and no test failure to say so."* **Not silent.** Both capture
+tests carry `PWD-001 §4 item 5`'s population floor — `logged.len() > 100`,
+whose own comment says it exists so the assertion cannot *"pass having
+examined nothing"* — so a blinded capture fails that floor. Correct the
+sentence to what is true: the split would break the repair, and the floor is
+what says so. **If the dependency goes under `§9.2`, the comment goes with
+it** and this item is moot; report which happened.
+
+### §9.4 — Unchanged
+
+`§8.1`'s remedy, `§8.3`'s runs and `§8.4`'s bounds stand exactly as written.
+`tests/common/server.rs` is byte-identical to `43d5a88`, and `smoke.rs`'s one
+change since (`360d371`, `CLR-002`) touches neither capture test — verified
+2026-12-22, which is why `§8.3` bar 4 still holds and the residual is not to
+be re-measured.

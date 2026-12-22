@@ -1,5 +1,40 @@
 # Series 080 — A red run that names its cause
 
+## Read this first — the series is open again, 2026-12-22
+
+**Take `FIX-004` round 3 first, then `PIN-001`.** Both were deferred out of
+`0.80.0` by the owner on 2026-12-16 and neither was cancelled; `0.84.0`'s row
+carries them, authorized 2026-12-22. The *do-not-start* markers below are
+**lifted** — they are kept as written because they are the record of why
+these units waited.
+
+**Read the new sections before the old ones.** `FIX-004` `§9` and `PIN-001`
+`§5` were added at the owner's philosophy check on 2026-12-22 and they
+**correct the reason this series exists**:
+
+- The architect's own review of `FIX-004` said the exposure *"is on the
+  unpinned `--workspace` run, which is precisely the run `NFR-REL-004` is
+  about."* **`.github/CONTRIBUTING.md` forbids that command in bold**
+  (`DEC-007`), and the documented per-target block **carries the pin** on all
+  39 default-backend invocations. CI's 38 pinned `peisear-web` targets and
+  the guide's 38 are the same set, compared by script. **Do not repeat that
+  reason in a report; it is false.**
+- **The true reason is a measured tax.** Same tree, the runner's own
+  `finished in`: `auth_boundary` 4.93s → 0.90s, `sprint_plan` 8.10s → 1.54s,
+  `write_permission` 13.55s → 1.39s, `smoke` 6.55s → 1.40s — **4.7×–9.7×**,
+  paid by every contributor and at every exit criterion 2.
+- **Neither unit removes the pin.** `RFC 036 §7` bars `.github/` here, and the
+  workflow and the contributor guide would have to move in one commit or the
+  two diverge. That is a later release with its own RFC.
+
+**`FIX-004` has a new requirement**: the file ends with **one** warming
+mechanism, not two (`§9.2`). **`PIN-001` now has run counts** — 20 a target,
+100 more wherever one fails — and must record a pinned/unpinned duration pair
+and count pool-acquire timeouts in their own column (`§5.2`–`§5.4`).
+
+**Nothing else in this series is open, and none of this is the cut**, which is
+exit criterion 7 and the owner's alone.
+
 **Governing RFC**, accepted by the owner 2026-12-12 on the document as
 proposed, unamended:
 
@@ -8,7 +43,7 @@ proposed, unamended:
   `§6` the only thing that may move `NFR-REL-004`, and `§7` what this series
   must not do.
 
-**Release**: `0.80.0`, as its **first** authorized leg — the fixture-pool
+**Release**: `0.80.0` (shipped) for `FIX-001`–`FIX-003`, and **`0.84.0`** for `FIX-004` round 3 and `PIN-001`, whose row was authorized 2026-12-22 — see the block at the top of this file, which is the live instruction. What follows in this paragraph is `0.80.0`'s own record. `0.80.0`, as its **first** authorized leg — the fixture-pool
 timeout and the `smoke.rs` flake, authorized 2026-12-12. **A second leg was
 authorized 2026-12-13** and is carried by series
 [`081`](../081-a-secret-that-cannot-be-printed/README.md), governed by
@@ -17,7 +52,7 @@ behaviour changes, because `RFC 036 §7` bars it here. **Nothing else in that ro
 authorized, and none of this is the cut**, which is exit criterion 7 and the
 owner's alone.
 
-**Read this first, 2026-12-16.** Series `082`, `083` and `084` are closed and
+**Historical — this was *read this first* on 2026-12-16, and every release it queues has since shipped (`0.80.0` through `0.83.0`). Kept because it records why these two units waited; the live order is at the top of this file.** Series `082`, `083` and `084` (series numbers, not releases) are closed and
 this series is the oldest thing still open. **`0.80.0` cannot cut until its
 two legs close, and `0.81.0` — which carries a notification subsystem that
 could not deliver at all until `084` fixed it — cannot cut before `0.80.0`.
@@ -26,22 +61,25 @@ This series is the queue.**
 **The order across both of `0.80.0`'s legs**, since units in two series were
 left open while three later series ran:
 
-1. **`RED-004`** (series `081`) — it carries **both** of this release's
-   cut-blockers.
-2. **`RED-003`** (series `081`) — waits on `RED-004`.
-3. ~~**`FIX-004` round 3**~~ — **deferred out of this release by the owner,
-   2026-12-16. Do not start it.** Rounds 1 and 2 shipped and stay; this
-   leg closes having repaired the capture and not having closed the
-   sibling's ≈2.3% residual, which is what `NFR-REL-004` may claim.
-4. ~~**`PIN-001`**~~ — **deferred out of this release by the owner,
-   2026-12-16. Do not start it.**
+1. ~~**`RED-004`** (series `081`)~~ — **accepted and shipped in `0.80.0`**; it
+   carried both of that release's cut-blockers.
+2. ~~**`RED-003`** (series `081`)~~ — **accepted and shipped in `0.80.0`**.
+3. **`FIX-004` round 3** — deferred out of `0.80.0` by the owner 2026-12-16
+   (*"do not start it"*, as it then read); **reopened for `0.84.0` on
+   2026-12-22 and it is first**. Rounds 1 and 2 shipped and stay. `0.80.0`
+   closed having repaired the capture and not having closed the sibling's
+   ≈2.3% residual.
+4. **`PIN-001`** — deferred the same day, **reopened the same day**, and it
+   goes **after** `FIX-004`, not beside it: `FIX-003` measured the `smoke`
+   target failing ≈9% unpinned, so a table taken first measures a race the
+   same release removes.
 
-**So nothing in series `080` is open.** The two units above return in a later
-release; neither is cancelled.
+**Both units above are the release the owner authorized on 2026-12-22.** The
+sentence that stood here until that day — *"so nothing in series `080` is
+open"* — was true for six days and is kept as the record of the deferral.
 
 **`FIX-001`, `FIX-002` and `FIX-003` are accepted (reviewed 2026-12-12 and
-2026-12-13). Take `FIX-004` next**, and `PIN-001` beside it — they share no
-file. **`FIX-004` is in round 3** — its `§8`, added 2026-12-14, carries a remedy
+2026-12-13). Take `FIX-004` next**, and — as this sentence read until 2026-12-22 — *`PIN-001` beside it, they share no file*. **They share no file and `PIN-001` still goes after**: `FIX-004` round 3 removes the ≈9% the table would otherwise measure. **`FIX-004` is in round 3** — its `§8`, added 2026-12-14, carries a remedy
 the architect measured at review: **a `Dispatch` registered for the
 process's lifetime, created in `TestApp::spawn` before any request**, which
 took the sibling's residual from ≈2.3% to **0 in 250 runs**. That file was
@@ -60,8 +98,8 @@ test target.*
 | [`FIX-001`](FIX-001-a-fixture-that-owns-its-pool.md) | The test fixture configures its own pool and panics with a message that names what it could not do | — | **Accepted** `111ac5c`, with one architect amendment applied at review |
 | [`FIX-002`](FIX-002-summon-the-pool-timeout.md) | Reproduce the pool-acquire timeout, or report honestly that it could not be summoned | `FIX-001` | **Accepted** 2026-12-13, no commit — a mechanism reproduced under synthetic load; **the single-threaded CI condition is still unreproduced** |
 | [`FIX-003`](FIX-003-summon-the-smoke-flake.md) | Reproduce `smoke.rs`'s flake, or report honestly that it could not be summoned | — | **Accepted** 2026-12-13, no commit — reproduced at 9.1% over 55 architect runs; always the population floor, always 0 bytes |
-| [`FIX-004`](FIX-004-a-capture-that-means-something.md) | Repair the capture, verified against `FIX-003`'s reproduction | `FIX-003` | **Round 3** — rounds 1–2 accepted (`be87555`, `43d5a88`); the sibling is at ≈2.3% and the architect measured a structural remedy at **0 in 250**. See the handoff's `§8` |
-| [`PIN-001`](PIN-001-what-the-pin-is-buying.md) | Measure what `--test-threads=1` actually buys, so `NFR-REL-004` moves on evidence or does not move | `FIX-003`, met | **Open**, in parallel with `FIX-004` — but read `FIX-003`'s finding first: at default parallelism the `smoke` target fails ~9% of the time *today*, so measure it last or measure it knowing that |
+| [`FIX-004`](FIX-004-a-capture-that-means-something.md) | Repair the capture, verified against `FIX-003`'s reproduction | `FIX-003` | **Round 3, open** — rounds 1–2 accepted (`be87555`, `43d5a88`); the sibling is at ≈2.3% and the architect measured a structural remedy at **0 in 250**. Read `§9` first, then `§8` |
+| [`PIN-001`](PIN-001-what-the-pin-is-buying.md) | Measure what `--test-threads=1` actually buys, so `NFR-REL-004` moves on evidence or does not move | `FIX-003`, met | **Open, after `FIX-004`** — not in parallel with it, as this cell read until 2026-12-22: at default parallelism the `smoke` target fails ~9% *today*, and `FIX-004` round 3 is what removes that. Read `§5` first |
 
 ## The rule this series is built on, stated once
 
