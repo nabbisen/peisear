@@ -1,6 +1,12 @@
 # Series 080 — A red run that names its cause
 
-## Read this first — the series is open again, 2026-12-22
+## Read this first — `PIN-001` is the open unit, 2026-12-23
+
+**`FIX-004` round 3 is accepted** (`d705020`, reviewed 2026-12-23, first round) — `§8.3`'s bar met on all four points, `§9.2`'s one-mechanism requirement met in the shape it named, and the `tracing-core` dependency gone. **Take `PIN-001` next, and read its `§5` first.** The ≈9% `FIX-003` measured on the `smoke` target is **out of the tree you will measure** — 410 unpinned runs across your batches and the architect's, 0 failures — which was the whole reason for the ordering.
+
+**One item is the architect's, not yours, recorded so it is not lost**: `register_keepalive_dispatch`'s `with_env_filter("debug")` and `install_debug_capture`'s own `with_env_filter("debug")` have to agree, and nothing says so — widen the capture and the population floor would *not* catch what it then misses. One sentence, added in the architect's own half of `0.84.0`. **Do not touch it in `PIN-001`.**
+
+### The order as it stood when the series reopened, 2026-12-22
 
 **Take `FIX-004` round 3 first, then `PIN-001`.** Both were deferred out of
 `0.80.0` by the owner on 2026-12-16 and neither was cancelled; `0.84.0`'s row
@@ -98,8 +104,8 @@ test target.*
 | [`FIX-001`](FIX-001-a-fixture-that-owns-its-pool.md) | The test fixture configures its own pool and panics with a message that names what it could not do | — | **Accepted** `111ac5c`, with one architect amendment applied at review |
 | [`FIX-002`](FIX-002-summon-the-pool-timeout.md) | Reproduce the pool-acquire timeout, or report honestly that it could not be summoned | `FIX-001` | **Accepted** 2026-12-13, no commit — a mechanism reproduced under synthetic load; **the single-threaded CI condition is still unreproduced** |
 | [`FIX-003`](FIX-003-summon-the-smoke-flake.md) | Reproduce `smoke.rs`'s flake, or report honestly that it could not be summoned | — | **Accepted** 2026-12-13, no commit — reproduced at 9.1% over 55 architect runs; always the population floor, always 0 bytes |
-| [`FIX-004`](FIX-004-a-capture-that-means-something.md) | Repair the capture, verified against `FIX-003`'s reproduction | `FIX-003` | **Round 3, open** — rounds 1–2 accepted (`be87555`, `43d5a88`); the sibling is at ≈2.3% and the architect measured a structural remedy at **0 in 250**. Read `§9` first, then `§8` |
-| [`PIN-001`](PIN-001-what-the-pin-is-buying.md) | Measure what `--test-threads=1` actually buys, so `NFR-REL-004` moves on evidence or does not move | `FIX-003`, met | **Open, after `FIX-004`** — not in parallel with it, as this cell read until 2026-12-22: at default parallelism the `smoke` target fails ~9% *today*, and `FIX-004` round 3 is what removes that. Read `§5` first |
+| [`FIX-004`](FIX-004-a-capture-that-means-something.md) | Repair the capture, verified against `FIX-003`'s reproduction | `FIX-003` | **Accepted** `d705020`, 2026-12-23, first round — rounds 1–2 before it (`be87555`, `43d5a88`). One dispatcher replaced two warm-ups, the `rebuild_interest_cache()` call and the `tracing-core` dependency; **410 unpinned runs, 0 failures** |
+| [`PIN-001`](PIN-001-what-the-pin-is-buying.md) | Measure what `--test-threads=1` actually buys, so `NFR-REL-004` moves on evidence or does not move | `FIX-003`, met | **Open — the one open unit, and `FIX-004` has landed**: the ≈9% this cell warned about is gone from the tree, measured. Read `§5` first |
 
 ## The rule this series is built on, stated once
 
