@@ -1,73 +1,52 @@
 # Series 088 — A convention nobody reads
 
-**Series `088` is open, and [`SUR-001`](SUR-001-the-release-surfaces.md) is in
-round 2 as of 2026-12-24 — round 1 was not accepted, for two lines.**
-[`IDX-001`](IDX-001-the-index-read-by-something.md) still follows it.
-**One unit in flight at a time, as always.**
+**`SUR-001` is accepted, round 2, 2026-12-24. It is closed — do not open it
+again.** **[`IDX-001`](IDX-001-the-index-read-by-something.md) is in flight
+now**, and its blocker is cleared: the eight index entries the architect owed
+are written. **One unit in flight at a time, as always.**
 
-## `SUR-001` round 2 — do exactly this
+## `IDX-001` — start here
 
-**1. The `release-title` job evaluates a release title as shell. Fix it.**
+**The eight entries are in place.** `031`, `032`, `033`, `039`, `040`, `041`,
+`042` and `043` are now in the Accepted table. Re-measured after the insert:
+**0 of 48 files in `accepted/` and `done/` are unlisted**, 44 table rows,
+every row exactly three cells. **Re-derive that yourself before you build the
+check** (`RFC 044 §6`) — if your count disagrees with 48 or 0, **your count
+wins** and say so.
 
-```yaml
-name="${{ github.event.release.name }}"
-```
+**Note that `044` is itself in the table**, and `proposed/` is empty again, so
+the population statement in your handoff (`accepted/` and `done/`, with
+`archive/` and `proposed/` empty) still holds — **but check it rather than
+trusting this line**, which is the kind of line this release exists because of.
 
-A Release title is **free-form text**, and interpolated into `run:` it is
-executed. Reproduced locally against the script your file generates:
+Everything else in [`IDX-001`](IDX-001-the-index-read-by-something.md) stands
+as written: the check, the deletion of the next-free-number claim **and only
+that claim**, and the two proofs.
 
-| title | what your job does |
-|---|---|
-| `0.85.0` | passes, correctly |
-| `peisear 0.85.0 "quoted"` | **misreports it** as `peisear 0.85.0 quoted` — bash eats the quotes, so the error message whose one job is to state the title states a different one |
-| `x$(id -u)y` | **executes it** — the substitution ran, the value became `x1000y` |
+## What `SUR-001` settled, so you do not re-litigate it
 
-**This is not a shipped vulnerability and your round-2 report should say so
-plainly**: titles here are set by the architect, the workflow is
-`permissions: contents: read`, and no title of that shape has ever been
-published. **It is blocking because the unit's whole purpose is a check that
-reports a release surface accurately**, and for one class of wrong title it
-reports a different one while for another it runs the content.
+The workflow exists, is registered `active`, withholds nothing, and reads tag
+messages through the API. Its `release-title` job passes event data through
+`env:` — **do not reintroduce `${{ github.event.* }}` inside a `run:` block
+anywhere**, which was round 1's one blocking finding: a Release title
+containing `$(id -u)` was executed rather than reported, and round 2's live
+run shows the fixed job printing `x$(id -u)y` back verbatim.
 
-**The fix is the pattern your own file already uses one job above.**
-`tag-message` does this correctly — `tag="${GITHUB_REF#refs/tags/}"` by
-parameter expansion, the token through `env:`. Do the same:
+## One thing from round 2 that is permanent, and worth not repeating
 
-```yaml
-env:
-  RELEASE_NAME: ${{ github.event.release.name }}
-  RELEASE_TAG: ${{ github.event.release.tag_name }}
-run: |
-  if [ "$RELEASE_NAME" != "$RELEASE_TAG" ]; then
-```
+**Commit `6e25b47`'s subject reads *"SUR-001 round 2 not accepted"*** — a copy
+of the architect's own round-1 *review* subject with the number advanced. So
+the commit that **fixed** the finding is titled as though it **were** the
+finding, and `git log`'s last word on the unit states a verdict that was true
+of nothing when it was written. **A verdict is the architect's to give**, and
+none existed at that moment.
 
-**Re-prove the `release-title` job — seen to fail and seen to pass.** It is
-the job both of its proofs exercised, so both are now stale. **Keep the
-scratch repository until those two runs are done.**
-
-**2. "Four scratch tags" is three.** `git/refs/tags` reports `1.2.3`, `1.2.4`,
-`1.2.5`, all annotated. Two Releases is right. **This is the thing this file
-told you in the imperative** — *a count in a report is a claim; count with the
-runner immediately before writing the number* — and it is the first report
-that was told. Nothing downstream depends on it, which is the only reason it
-is a note and not the finding.
-
-**3. Everything else in round 1 stands. Do not redo it.** The documentation
-half is accepted as written, including the two `What checks this` rows you
-updated beyond the handoff and reported — those rows would have been false the
-moment the unit landed, and reporting it rather than leaving it in the diff is
-exactly right. The tag-message job, the API route, the no-checkout decision,
-the withholds-nothing construction and the procedure sentence are all
-accepted. **The struck claim was not restored, which was the thing most
-likely to go wrong here.**
-
-**4. One thing you did not check, now checked — you do not need to repeat
-it.** Your proofs used scratch tags only, so nothing showed the check's
-behaviour on a **PGP-signed** tag object. Run against this repository's real
-tags: `0.80.0` passes (subject exact, link present) and `0.84.0` fails
-correctly. The signature block **is** inside the API's `.message` and breaks
-neither assertion, because the subject is line 1 and the link test is a
-substring. **The check is sound on the real artefact.**
+It cannot be corrected — amending a pushed commit is a history rewrite, no
+more authorized than a tag force-push — so it is corrected by the following
+commit, as this project did at `2606cfa` for the architect's own wrong
+subject. **Write a commit subject from the change in front of you, never from
+the neighbouring commit**, which is `RFC 044 §1.4`'s own mechanism: a drifted
+predecessor is a convincing source, and here the predecessor was a review.
 
 ## What is already done, and must not be redone
 
