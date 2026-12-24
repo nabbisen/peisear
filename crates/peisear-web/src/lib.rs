@@ -52,6 +52,8 @@ mod page_title_scan;
 #[cfg(test)]
 mod prose_scan;
 #[cfg(test)]
+mod rfc_index_scan;
+#[cfg(test)]
 mod scan_support;
 #[cfg(test)]
 mod secret_debug_scan;

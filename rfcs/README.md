@@ -215,7 +215,14 @@ because nothing contradicts it.
 - Moving a file between folders is what changes its state. Update the
   `Status` field and this index in the same change, and sweep inbound
   links (`grep -rn 'NNN-slug' rfcs ROADMAP.md docs`).
-- Take the next free number when opening an RFC: **031**. *(Re-derive it from the folders rather than trusting this line — it has gone stale twice, once by sixteen numbers, and that is how `RFC 024` came to be filed first as `023`, a number spent on the branching policy withdrawn into `DEC-060` on 2026-11-11. Taken today: `000`–`022` and `024`–`029`; `023` is spent with no file anywhere. `014`, `016`–`022` and `024`–`030` are in `accepted/`, `000`–`013` and `015` in `done/`, `030` is in `accepted/`, and `proposed/` is empty.)*
+- **The next free number when opening an RFC is derived from the folders,
+  not stated here.** *(This line used to name one — it went stale twice,
+  once by sixteen numbers, and that is how `RFC 024` came to be filed
+  first as `023`, a number spent on the branching policy withdrawn into
+  `DEC-060` on 2026-11-11. Taken today: `000`–`022` and `024`–`029`; `023`
+  is spent with no file anywhere. `014`, `016`–`022` and `024`–`030` are
+  in `accepted/`, `000`–`013` and `015` in `done/`, `030` is in
+  `accepted/`, and `proposed/` is empty.)*
 
 ## What an RFC is for
 
