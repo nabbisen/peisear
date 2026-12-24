@@ -34,6 +34,15 @@ publish fails, there is a tag and no Release** — which is the recoverable
 state, since a tag can be superseded by the next version and a Release page
 cannot be un-announced to a watcher.
 
+**Between pushing the tag and running `cargo publish`, read the
+`release-surfaces` workflow's run for that tag; if it is red, delete and
+re-push the tag then** — the one moment it costs nothing, because nothing
+has consumed it yet (`RFC 044`). This is the ceiling of what a check can do
+for a tag: the message is written locally, git hooks are not shared by a
+clone, and nothing in this repository runs between writing the tag and
+pushing it, so detection after the push is all that is possible. It is a
+step a person performs, not a guarantee.
+
 **The Release's title is the bare version — `X.Y.Z`, nothing else.**
 *Owner decision, 2026-10-10.* So:
 
@@ -46,6 +55,25 @@ breadcrumb and the tag sits beside the title, so `peisear X.Y.Z` prints the
 project name a reader has and the version twice. **The tag message is where
 the name belongs** — a tag object travels alone (`git tag -n`, a bare clone),
 and a Release page never does.
+
+**The body's main heading carries the phrase, not the title.** *Owner
+decision, 2026-12-24*, in his own words: *"However, simple introductory
+phrases such as* what the pin is buying *are good because they are easy to
+understand. The title format is simple X.Y.Z, but there may be a main
+heading below it."* **This is permission, not a requirement** — his word was
+*may*. The body is the version's own changelog section (below), so a
+descriptive phrase lives as that section's heading rather than migrating
+into the title it would otherwise duplicate. **No scan enforces this**, for
+the same reason "Each release's section" (below) already gives for having no
+required opening heading at all: a heading *mandate* is a format rule, and
+format rules are the owner's — `crates/peisear-web/src/changelog_scan.rs`'s
+own note recorded that such a convention was *"one decision and ten lines
+away"*. He has now made the decision; his word being *may* rather than
+*must* means the ten lines stay unwritten, since a scan that failed a
+release for lacking a heading would enforce more than he asked for. **No
+retrofit**: existing bodies are not back-filled (below), and a body that no
+longer matched its changelog section would break `DEC-056`'s one-source
+rule to fix something cosmetic.
 
 **This was unwritten until 0.48.0, and that is the part worth recording.**
 `DEC-056` specified the body and said nothing about the title, so the
@@ -276,13 +304,15 @@ in CI's `peisear-web --lib` step). Each rule has a test that breaks it.
 | Every released version (a real `git tag`) has a section somewhere | same | in place, since `REL-0.55.0` round 2 |
 | ~~From 0.41.0, a dated section opens with `### Highlights`~~ | **nothing — withdrawn 2026-09-25 before it took effect** | **not a rule** |
 | **A released version's section is dated the day its tag was made** | **nobody — by hand, and it diverged for the first time at `0.60.0`** | **not checked** |
-| **The tag's message carries the release-notes link** | **nobody — the release procedure above, by hand** | **not checked** |
-| **The Release's title is the bare `X.Y.Z`** | **nobody — by hand, and it drifted for seven releases before anyone wrote it down** | **not checked** |
+| **The tag's message subject is `peisear X.Y.Z` and carries the release-notes link, pinned to that tag** | `.github/workflows/release-surfaces.yml` (`RFC 044`/`SUR-001`) | in place, on tag push — detects after the fact, cannot prevent (see "Order matters", above) |
+| **The Release's title is the bare `X.Y.Z`** | same, on `release: published` | in place — and it drifted for seven releases before anyone wrote the rule down or checked it |
 | An external URL (the tag's link) resolves | nobody — nothing here uses the network | not checked |
 | The section is worth reading | a reader | not checkable |
 
 A green `changelog_scan` says the files are arranged as this document says. It
-does not say the tag has its link.
+does not say the tag has its link or the Release has its title — a green
+`release-surfaces` run on the pushed tag and on the published Release says
+that, separately (`RFC 044`/`SUR-001`).
 
 ## The specification sweep — `REQ-003`, `§10.34`
 

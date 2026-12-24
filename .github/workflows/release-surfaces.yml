@@ -1,0 +1,98 @@
+name: Release surfaces
+
+# RFC 044 / SUR-001: the three claims docs/development/changelog-and-releases.md
+# makes about a release's own surfaces, now read by a check instead of relying
+# on a human reading that document against the previous release -- which is
+# measured to be exactly how seven release titles and four tag messages
+# drifted (RFC 044 §1.4).
+#
+# Deliberately a NEW file, not a job added to release.yml or test.yml: no
+# workflow in this repository triggered on a tag push before this one
+# (test.yml/docs.yml/env-example-walk.yml are `push: branches: [main]`;
+# release.yml/image.yml are `release: published`) -- measured, not assumed,
+# before this file was written, and re-measurable by reading the `on:` block
+# of every other file under this directory.
+#
+# It withholds nothing (RFC 044 §3): no `needs:` on either job here, nothing
+# uploads, deletes or gates an asset, and nothing here can make release.yml or
+# image.yml wait on it. A release with no binaries is worse for a user than a
+# tag without a notes link, so a red run here sits beside a complete release,
+# never in front of one. What it buys is detection, not prevention: the tag
+# message is written locally and nothing in this repository runs between
+# writing it and pushing it, so the next wrong tag is known within a minute
+# while it is still unconsumed, which is the documented procedure's own one
+# added sentence (changelog-and-releases.md, "Order matters").
+#
+# Reading an annotated tag's message is read through the API
+# (`gh api .../git/ref/tags/<tag>`, then `.../git/tags/<sha>`), never through
+# a checkout: `actions/checkout` does not reliably carry an annotated tag
+# *object* (as opposed to the commit it points at) across a shallow or
+# ref-scoped fetch, and the API has no such subtlety. Neither job below
+# checks out the repository at all, for the same reason.
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  tag-message:
+    name: tag message (subject and pinned notes link)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      # An unannotated (lightweight) tag has no message to read -- this is
+      # not a failure of this check, it is a fact about the tag, so it is
+      # reported and the job still succeeds. This repository's own release
+      # tags are always annotated (changelog-and-releases.md's own `git tag
+      # -a`), so this branch exists for a tag this convention does not
+      # govern, not as cover for one that does.
+      - name: Read the pushed tag's object, and assert its subject and notes link
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF#refs/tags/}"
+          ref_json=$(gh api "repos/${{ github.repository }}/git/ref/tags/$tag")
+          obj_type=$(echo "$ref_json" | jq -r '.object.type')
+          if [ "$obj_type" != "tag" ]; then
+            echo "tag '$tag' is lightweight (ref object type: '$obj_type'), not annotated -- there is no tag message for this check to read, which is a fact about the tag and not a failure of this workflow."
+            exit 0
+          fi
+          tag_sha=$(echo "$ref_json" | jq -r '.object.sha')
+          message=$(gh api "repos/${{ github.repository }}/git/tags/$tag_sha" --jq '.message')
+          subject=$(printf '%s' "$message" | head -n1)
+          expected_subject="peisear $tag"
+          if [ "$subject" != "$expected_subject" ]; then
+            echo "::error::tag '$tag' message subject is '$subject', expected exactly '$expected_subject'"
+            exit 1
+          fi
+          expected_link="Release notes: https://github.com/${{ github.repository }}/blob/$tag/CHANGELOG.md"
+          if ! printf '%s' "$message" | grep -qF -- "$expected_link"; then
+            echo "::error::tag '$tag' message does not contain the expected, tag-pinned notes link: '$expected_link'"
+            exit 1
+          fi
+          echo "tag '$tag': subject and notes link both correct."
+
+  release-title:
+    name: Release title equals its tag
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assert the Release's name is exactly its tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="${{ github.event.release.name }}"
+          tag="${{ github.event.release.tag_name }}"
+          if [ "$name" != "$tag" ]; then
+            echo "::error::Release title is '$name', expected the bare tag '$tag' (owner decision, 2026-10-10)"
+            exit 1
+          fi
+          echo "Release '$name': title matches its tag."
