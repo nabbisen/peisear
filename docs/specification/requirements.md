@@ -4173,15 +4173,29 @@ two.* That section's first limit — no browser tooling, naming
 `FR-DM-004` and `FR-DM-002` — is false, and both requirements it names
 read `Implemented`; `§9.4` records the measurement. The limit that
 survives is the second, and it is wider than `§9.4` had it: the suite
-passes **single-threaded**, on 41 run lines of 36 integration tests plus
-five per-crate and per-backend runs, so *"the full test suite MUST
+passes **single-threaded**, on every run line in
+`.github/workflows/test.yml` that carries `--test-threads=1` — a count
+derived from that file, not fixed here, since a number written into this
+exact sentence is what went stale before (**41**, stated 2026-12-10,
+confirmed drifted to **45** by `PIN-001`, 2026-12-24 — `§10.25` was
+corrected for the same thing in `0.79.0`) — so *"the full test suite MUST
 pass"* is satisfied by a run whose concurrency is pinned, and a
 developer running `cargo test` without `--test-threads=1` does not
-reproduce it. **Deliberately not closed at this cut on the architect's
-own reading**: whether a pinned-concurrency run satisfies a **P1**
-clause in full is this entry's open question, not a measurement, and the
-cut is the wrong moment to answer it by fiat. *Carried, with the false
-half of its basis removed.*
+reproduce it. **`PIN-001` (2026-12-24) measured which of those lines the
+pin actually buys**: unpinned and clean at 20 runs each — the `smoke`
+flake `FIX-004` round 3 had just closed included — for every default-
+feature `peisear-web`/`peisear-notify` line and for both cross-backend
+`peisear-web`-integration-target loops (postgres, mariadb). The two
+lines that do fail unpinned, reproducibly, are `peisear-storage`'s own
+`--lib` run under each of `postgres`/`mariadb` — not from the test
+harness's own concurrency, but because `dialect::postgres_tests` and
+`dialect::mariadb_tests` share one physical database across every test
+in the module and insert fixed row IDs, so parallel tests in that one
+module collide on a unique-constraint. **Deliberately not closed at this
+cut on the architect's own reading**: whether a pinned-concurrency run
+satisfies a **P1** clause in full is this entry's open question, not a
+measurement, and the cut is the wrong moment to answer it by fiat.
+*Carried, with the false half of its basis removed.*
 
 **NFR-REL-005 — Reproducibility**
 The release procedure SHOULD be reproducible and verifiable.
