@@ -18,7 +18,9 @@ It is worth saying first rather than leaving you to read to the end for it.
 **What it changes is what this project can honestly claim about its own
 gates.** One requirement — *"formatting, linting, and the full test suite
 MUST pass before a release is cut"* — had been recorded as only partly met
-since `0.20.0`, on the strength of a note that said the test suite passes
+since at least `0.19.1` — the oldest frozen baseline this repository keeps,
+where it already reads `Partial` — on the strength of a note that said the
+test suite passes
 single-threaded because one crate shares a database file between its tests,
 and that a developer running `cargo test` would therefore be trapped. **Both
 halves of that note were false**, and both were measured false rather than
