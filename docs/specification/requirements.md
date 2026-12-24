@@ -1,31 +1,20 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.84.0` (**what the pin is buying.** One leg, `RFC 036`,
-series `080` **reopened** — the two units the owner deferred out of `0.80.0`
-rather than cancelled, `FIX-004` round 3 and `PIN-001`, both accepted first
-round. **No requirement is new, none is removed, and Appendix A's population
-guard stays at 182** — but **one changes status, which is the release**:
-`NFR-REL-004` moves from `Partial` to `Implemented`, and it was the only
-P0/P1 entry in this register that was neither satisfied nor a deliberate
-deferral. **What moved it is `§9.4` rather than any new machinery.** That
-section's surviving limit — *"the `peisear-notify` suite passes only
-single-threaded; a shared SQLite file makes it flake"*, and *"a trap for
-anyone running `cargo test` naively"* — is **false in both halves**: the
-shared file was replaced by a per-test `TempDir` at `QA-001` on 2026-08-12,
-measured here at 30 unpinned runs of both binaries with 0 failures; and the
-naive command is one `.github/CONTRIBUTING.md` forbids in bold, whose own
-documented block **carries the pin** on the same 38 targets CI pins, compared
-by script. **`PIN-001` then measured what the pin buys**: 39 targets, 20
-unpinned runs each, **780 runs, 0 failures**, and the pin is load-bearing on
-**2** of 45 lines — `peisear-storage --lib` under `postgres` and under
-`mariadb`, and not for a concurrency reason but because two `dialect` test
-modules share one physical database and collide on hand-written primary
-keys, where `CON-003`'s per-test database already exists one module over.
-**The release removes a false basis rather than building a reader for it**,
-which is `RFC 041`'s rule applied to a requirement instead of a document, and
-it leaves the pin exactly where it was: whether it goes is a later release's
-question under its own RFC.)
+**Covers release**: `0.85.0` (**a convention nobody reads.** One leg, `RFC
+044`, series `088` — two units, both accepted at round 2. **No requirement is
+new, none is removed, none changes status, and Appendix A's population guard
+stays at 182.** This release adds two checks and deletes one claim, and
+touches no requirement at all: `RFC 044 §7` says so, and a sweep of this
+document for `SUR-001`, `IDX-001`, `RFC 044` and `release-surfaces` returns
+nothing. **It is recorded here because the register's own evidence depends on
+conventions this release makes readable** — `NFR-REL-004`'s gate evidence is
+carried by a release procedure whose tag and title rules had both drifted, and
+four tags now carry no link to the notes a reader would check that evidence
+against. **That is permanent and is not repaired here.** The one thing a
+reader of this document should carry forward: a convention written down is not
+thereby kept, which is the same lesson `§9.4` taught at `0.84.0` from the
+other direction.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**
@@ -11896,6 +11885,7 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 | V3 (`V3`) | Reconciliation with implemented state through 0.19.0 |
 | 0.19.1 baseline | Consolidation into English normative requirements; identifiers assigned; §10 compliance gaps recorded |
 | 0.20.0 | Compliance pass. Nine recorded statuses corrected — five of them P0 or P1 requirements annotated as satisfied while the code did the opposite. `NFR-PRIV-002` scoped (`DEC-019`); `NFR-CMP-001` extended with the toolchain/MSRV distinction (`DEC-044`/`DEC-045`); `NFR-LANG-005` rescheduled to 0.21.0 (`DEC-022`). §10 gains a state table and six new entries, five of which close in this release. Test inventory 65 → 82 active, 0 disabled. `RSK-001` closed |
+| 0.85.0 | **A convention nobody reads.** One leg, `RFC 044`, series `088`, two units. **No requirement is new, removed, or changed in status, and the population guard stays at 182** — the release adds two checks and deletes one claim, and a sweep of this document for `SUR-001`, `IDX-001`, `RFC 044` and `release-surfaces` returns nothing. Recorded because the register's evidence rests on release conventions that had drifted: seven Release titles departed from the owner's decision of 2026-10-10 and **four tags carry no link to the notes at all**, which cannot be repaired because a tag message cannot be edited. |
 | 0.84.0 | **What the pin is buying.** One leg, `RFC 036`, series `080` **reopened** — the two units the owner deferred out of `0.80.0` rather than cancelled, `FIX-004` round 3 and `PIN-001`, **both accepted first round**; the series closes with five units, four of them accepted at first review. **No requirement is new or removed — population stays 182 — and exactly one changes status**: `NFR-REL-004` `Partial` → `Implemented`, the only P0/P1 entry here that was neither satisfied nor a deliberate deferral. **What moved it is `§9.4`, whose surviving limit was false in both halves.** Its mechanism — *"a shared SQLite file"* in `peisear-notify` — was replaced by a per-test `TempDir` at `QA-001` on **2026-08-12**, four months before the `0.78.0` sweep re-read the sentence and carried it; measured here at 30 unpinned runs of both binaries, 0 failures. Its trap — *"anyone running `cargo test` naively"* — names a command `.github/CONTRIBUTING.md` forbids **in bold** (`DEC-007`, 31,799 MiB peak against 19,550), and that documented block **carries the pin** on the same 38 targets CI pins, compared by script, with the same 6 unpinned lib runs. **That sweep was the architect's**: it corrected the first limit by measuring and carried the second by reading, which is why the correction names which half it checked. **`PIN-001` then measured what the pin buys** — 39 targets × 20 unpinned runs, **780 runs, 0 failures, 0 pool-acquire timeouts** — and found it load-bearing on **2 of 45 lines**, not for concurrency but because `dialect::postgres_tests` and `dialect::mariadb_tests` take `DATABASE_URL` straight from the environment instead of `CON-003`'s per-test database and collide on hand-written primary keys; a fixture's gap, now its own *Unscheduled work* row. The other 43 cost **1.9×–12.2×** (median ≈4.4×) and buy nothing a 20-run sample can see. **`FIX-004` round 3 replaced two per-test warm-ups with one registered `Dispatch`** and deleted the `tracing-core` dev-dependency with them — 410 unpinned runs, 0 failures. **The release removes a false basis instead of building a reader for it** (`RFC 041`'s rule, applied to a requirement), and **does not touch the pin**: that is a later release's question under its own RFC |
 | 0.83.0 | **The contract the product states.** One leg, `RFC 043`, series `087`, **two units, two accepted first round**. **No requirement is new, none changes status, and none is amended** — population stays **182**. **That is the finding, not an omission**: neither statement this release repaired was ever specified here. The CLI's refusal printed *"peisear accepts --version/-V and --help/-h"* — a complete enumeration — while anything not beginning with `-` was **accepted, discarded and never mentioned**, so `peisear /etc/peisear.toml` started a server that read none of it. `RFC 026 §4.2` had settled that behaviour deliberately, so **the sentence was the defect**, and the unit also made the ignored argument **reported** rather than fixing only the half that was easy to prove. `.github/SECURITY.md`'s supported-versions table said `0.2.x` against a published `0.82.x` and contradicted its own prose two lines above; it is **deleted, not corrected**, because the prose is the rule. **`HELP_TEXT` was read and left alone because it was already true** — which is why the population is three statements with two wrong. **And the scope this release was supposed to be was struck in full.** The owner authorized three units on 2026-12-21 and asked that each be verified against his philosophy; **all three fell to one question — what bounds the row count each number was measured at — and two of the architect's own pagination candidates fell with them** (`RFC 043 §3`). `RFC 042`'s appendix now carries the bound beside each number |
 | 0.82.0 | **The list that outgrows its page.** One leg, `RFC 042`, series `086`, **five units, five accepted first round**. **No requirement is new and none changes status**; Appendix A unchanged; population stays **182**. **`FR-SCH-001` carried no `*Acceptance*` field at all** before this release — the entry for the product's search, `P1` and `Implemented` since it shipped, cited nothing. It now cites three tests and carries the amendment the work earned: **a full results screen is one a reader can page to the end of.** The defect it records sat between two correct-looking pieces of code, each with a doc comment explaining itself, neither aware of the other: storage clamped every caller's limit to `MAX_LIMIT = 200` silently, and the handler asked for `page × 50 + 1` rows precisely so one sentinel row could answer *is there more*. **At page 4 the clamp ate the sentinel**, and a searcher who only clicked *Next* was told 200 results were all there were. **Found by a measurement unit that was forbidden to change code**, at 10,050 seeded matches, and confirmed by arithmetic at source before anything was written. **`FR-SUB-007` gains `viewer_assigning_a_sprint_to_a_sub_issue_is_forbidden_not_validation` and a clarification**: *rejected* does not mean *rejected for this reason*. A read-only member was told to *"change the parent's sprint"* — advice for something they also may not do — because the handler tested the resource before it tested the actor. **The entry's own text was never wrong.** **Thirteen list-rendering routes were measured and twelve are unchanged**: eleven grow in bytes with no cap — a project page at **14.2 MB** and a settings page at **21 MB**, both at 10,000 rows — and one grows only in time, its bytes flat within 30 across a hundredfold increase while its wall clock grows fiftyfold. **`RFC 042 §7` forbade acting on them in this leg**, and the numbers are the owner's to schedule against. **The appendix carrying them was added to that RFC at this cut**, because the measurement this release is named for had been accepted into a private review package and published nowhere. **The architect's own answers were reversed five times before this RFC was published**, all five by the verification the owner ordered, and `§3` records them rather than the conclusions |

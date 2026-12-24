@@ -2,18 +2,17 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.84.0` (**nothing this document describes changed, and
-for once that is the whole of it.** One leg — `RFC 036`, series `080`
-reopened — and both units are invisible from outside the repository:
-`FIX-004` round 3 changed only `peisear-web`'s own test fixture and its two
-capture tests, and `PIN-001` changed only prose in
-`docs/specification/requirements.md`. **No route, form field, API response,
-HTTP status, copy string or terminal message is touched** — unlike `0.83.0`,
-where what the binary prints at a terminal did change. **No screenshot is
-regenerated and none is owed**: nothing a browser renders changed. **The
-release's subject is a requirement's status**, `NFR-REL-004` moving from
-`Partial` to `Implemented` on a measurement rather than a reading, which
-`requirements.md` carries and this document does not.)
+**Covers release**: `0.85.0` (**nothing this document describes changed.**
+One leg — `RFC 044`, series `088`, two units — and neither touches a route, a
+screen, an API response, a message the binary prints or any configuration.
+Both are checks on this repository's own conventions: one reads a release's
+tag message and title, the other reads the RFC index. **The one surface a user
+sees is the Releases page**, whose titles are the bare version again, and
+whose bodies from this release forward may open with a heading that says what
+the release is about — *owner decision, 2026-12-24*, **permission rather than
+a requirement**. That is a publication convention and not an external
+interface, which is why it is named here and specified nowhere in this
+document.)
 
 **What did change is that this document is read by something.** Until
 `0.76.0` **nothing in `crates/` referenced it at all** — measured
@@ -2743,6 +2742,7 @@ entries about what is executed by nothing.
 | Version | Change |
 |---|---|
 | GUI v0.1 | Original GUI external specification, based on `0.16.0` |
+| 0.85.0 | **Nothing this document describes changed.** One leg, `RFC 044`, series `088`, two units — both checks on this repository's own conventions rather than on the product. The only user-visible surface is the Releases page: titles are the bare version again, and a body may now open with a heading saying what the release is about, *owner decision 2026-12-24*, **permission rather than a requirement**. A publication convention, not an external interface. |
 | 0.84.0 | **Nothing this document describes changed.** One leg, `RFC 036`, series `080` reopened, two units — and both are invisible from outside the repository: `FIX-004` round 3 touched `peisear-web`'s test fixture and its two capture tests, `PIN-001` touched prose in `requirements.md`. No route, form field, API response, HTTP status, copy string or terminal message; **no screenshot regenerated and none owed**. Recorded because the row's own rule is that a release with nothing to amend here says so rather than being absent — the release's subject is `NFR-REL-004` moving `Partial` → `Implemented`, which lives in the other specification |
 | 0.83.0 | **No screen changed, and none is owed.** One leg, `RFC 043`, series `087`: no route, form field, API response, HTTP status or rendered page was touched, and **no screenshot is regenerated**. **What changed is what the binary says at a terminal.** The refusal for an unrecognised option stopped claiming `--version` and `--help` are everything peisear accepts; and **an argument that is accepted and ignored is now logged**, one line per argument immediately before `starting peisear`, with the server starting exactly as before — so a caller who passed a config path is told it was not read instead of being left to assume it was. **Which arguments peisear accepts did not change** (`RFC 026 §4.2` stands: no subcommands, no config-path argument, a positional still serves) |
 | 0.82.0 | **One screen changed, and it is the one that paginates.** One leg, `RFC 042`, series `086`. **Search's results screen** paged correctly to the end for the first time: past page 4 of a result set over 200 matches, *Next* used to vanish while thousands of matches remained, and pages beyond rendered empty. **One new user-visible string** — *"There are more matches, but this list stops here. Narrow your search to reach them."* — shown at the last navigable page **where *Next* used to be**, with *Previous* unaffected. It exists because removing the link alone would have been a silent cut of the matches past `MAX_PAGE × 50`, and raising the cap would have moved the corner rather than closed it: **a cap is honest when the reader is told it is a cap.** **One status change elsewhere**: a sprint assignment refused for lack of write rights now answers **403** rather than **400** with a writer's advice. **No other screen, route, form field, API response or HTTP status changed, and no screenshot is regenerated** — the results screen's layout is unchanged and the new sentence occupies the line the link occupied |

@@ -9,6 +9,72 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.85.0] — 2026-12-24 — a convention nobody reads
+
+**If you run peisear, nothing in this release changes for you.** No route, no
+screen, no API response, no message the binary prints, no configuration. What
+changes is what a release *page* says, and this is the first release whose own
+heading carries a phrase instead of leaving it in the title.
+
+**The owner found it himself, on the published Releases page**: the titles had
+changed. Measured across all 45 releases, **seven** were not the bare version
+his decision of 2026-10-10 asks for — and that decision was written down in
+`docs/development/changelog-and-releases.md` precisely because the same drift
+had already happened once, for seven releases, before anyone wrote it down.
+**It was written. It drifted anyway, by the person reading that document to
+make releases** — who checked the convention against the previous release
+rather than against the rule, four releases running.
+
+**The half nobody reported is worse, and it is permanent.** That same document
+asks an annotated tag's message to carry the subject `peisear X.Y.Z` and a
+link to the release notes pinned to that tag, because a tag object travels
+alone and a Release page never does. **Four tags — `0.81.0` through `0.84.0` —
+carry a phrase as their subject and no link at all**, and `0.84.0`'s message
+is a single line. `git tag -n3 0.84.0` shows a reader nothing about where the
+notes are. A tag message cannot be edited, and correcting these would mean
+re-pushing tags that crates were published from, so **they stay as they are
+and this release does not propose otherwise.**
+
+### Added
+
+- **A check on the three statements this repository makes about a release's
+  own surfaces.** On a tag push, an annotated tag's subject must be exactly
+  `peisear X.Y.Z` and its message must carry its own tag-pinned notes link; on
+  a published Release, the title must equal the tag. **It withholds nothing** —
+  no binary, no image, nothing a user came for is gated on it, because a
+  release with no archives is far worse for somebody trying to run peisear
+  than a tag without a link. It **detects** and cannot prevent: a tag is
+  written locally and nothing here runs between writing it and pushing it, so
+  the documented procedure gained one sentence rather than a fifth step, and
+  that sentence says plainly it is a step a person performs.
+- **A check that the index a new contributor reads first lists every RFC.**
+  Eight of forty-seven were missing, with four of those filed by the architect
+  himself in the commit that was supposed to add them. The population is
+  derived by walking `rfcs/` rather than naming folders, so an RFC parked in
+  any folder — `proposed/` included — is caught instead of silently skipped.
+
+### Changed
+
+- **A release's descriptive phrase now belongs in the body's main heading, not
+  the title.** *Owner decision, 2026-12-24*, and **it is permission, not a
+  requirement** — his word was *may*. No check enforces it: this project
+  already recorded that a heading mandate is a format rule and that format
+  rules are the owner's, so his permission is implemented as a documented
+  convention and the ten lines that were priced for a mandate stay unwritten.
+  **Existing release bodies are not back-filled.**
+- **The seven release titles are the bare version again.** Editing a Release
+  title touches no tag, no commit and no published crate, which is why this
+  was done on approval rather than scheduled as work.
+
+### Removed
+
+- **The RFC index no longer tells you the next free number.** It named `031`
+  while `043` was accepted — stale by thirteen, on a line that warned on its
+  own face not to trust it, and stale twice before that. Two further
+  hand-maintained enumerations on the same line went with it. **What a folder
+  walk cannot reconstruct was kept**: `023` is spent with no file anywhere,
+  because a number was assigned, withdrawn, and must never be reissued.
+
 ## [0.84.0] — 2026-12-24
 
 **If you run peisear, nothing in this release changes for you.** No route,
