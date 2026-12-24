@@ -66,7 +66,13 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today.** `RFC 038` was proposed 2026-12-14 and accepted the same day,
+**[`RFC 044` — A convention nobody reads](proposed/044-a-convention-nobody-reads.md)**, proposed
+2026-12-24 by the architect, for `0.85.0`: a convention about this repository is read by a
+check, or it drifts. Its own `§1.3` is that this index was missing eight of forty-seven
+RFCs, so **this entry was written in the commit that added the file**, as the Conventions
+below require.
+
+`RFC 038` was proposed 2026-12-14 and accepted the same day,
 and is listed below. `RFC 037` was proposed 2026-12-13 and accepted the same day,
 and is listed below. `RFC 036` was proposed 2026-12-12 and accepted the same day,
 and is listed below. `RFC 034` and `RFC 035` were both proposed 2026-12-10 and both
