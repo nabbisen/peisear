@@ -87,12 +87,13 @@ jobs:
     steps:
       - name: Assert the Release's name is exactly its tag
         shell: bash
+        env:
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
-          name="${{ github.event.release.name }}"
-          tag="${{ github.event.release.tag_name }}"
-          if [ "$name" != "$tag" ]; then
-            echo "::error::Release title is '$name', expected the bare tag '$tag' (owner decision, 2026-10-10)"
+          if [ "$RELEASE_NAME" != "$RELEASE_TAG" ]; then
+            echo "::error::Release title is '$RELEASE_NAME', expected the bare tag '$RELEASE_TAG' (owner decision, 2026-10-10)"
             exit 1
           fi
-          echo "Release '$name': title matches its tag."
+          echo "Release '$RELEASE_NAME': title matches its tag."
