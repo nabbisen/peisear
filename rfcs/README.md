@@ -219,10 +219,7 @@ because nothing contradicts it.
   not stated here.** *(This line used to name one — it went stale twice,
   once by sixteen numbers, and that is how `RFC 024` came to be filed
   first as `023`, a number spent on the branching policy withdrawn into
-  `DEC-060` on 2026-11-11. Taken today: `000`–`022` and `024`–`029`; `023`
-  is spent with no file anywhere. `014`, `016`–`022` and `024`–`030` are
-  in `accepted/`, `000`–`013` and `015` in `done/`, `030` is in
-  `accepted/`, and `proposed/` is empty.)*
+  `DEC-060` on 2026-11-11. `023` is spent with no file anywhere.)*
 
 ## What an RFC is for
 

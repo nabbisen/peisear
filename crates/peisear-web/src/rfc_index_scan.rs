@@ -1,10 +1,19 @@
-//! `IDX-001` (`RFC 044 §5.2`): every RFC file under `rfcs/accepted/` and
-//! `rfcs/done/` appears in `rfcs/README.md`, the page `RFC 000` names as
-//! what a new contributor reads first. **A directory walk and a substring
-//! test** -- the handoff's own words, and [`entry_criterion_scan`]'s split
-//! of a pure [`violations`] over an [`Input`] and a thin [`real`] that
-//! reads the filesystem, so every rule is testable by constructing `Input`
-//! directly.
+//! `IDX-001` (`RFC 044 §5.2`): every RFC file under every folder of
+//! `rfcs/` other than `rfcs/handoffs/` appears in `rfcs/README.md`, the
+//! page `RFC 000` names as what a new contributor reads first. **A
+//! directory walk and a substring test** -- the handoff's own words, and
+//! [`entry_criterion_scan`]'s split of a pure [`violations`] over an
+//! [`Input`] and a thin [`real`] that reads the filesystem, so every rule
+//! is testable by constructing `Input` directly.
+//!
+//! **The population is derived, not named.** Round 1 hard-coded
+//! `["accepted", "done"]`, justified by `archive/` and `proposed/` being
+//! empty "today" -- a point-in-time fact inside the one check whose job is
+//! to stop point-in-time facts from drifting. `RFC 044` itself sat in
+//! `proposed/` the same day this was written. [`population_folders`] walks
+//! `rfcs/` directly and excludes only `handoffs/`, which is never an RFC
+//! folder -- the handoff's own `§6` -- so a future file in any other
+//! folder, `proposed/` included, is caught rather than silently skipped.
 //!
 //! **A new module, not an addition to `entry_criterion_scan`.** That module
 //! never walks `rfcs/accepted/` as a directory -- it only asks, for each
@@ -28,15 +37,31 @@ pub(crate) fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The two folders this check's population is drawn from. `archive/` and
-/// `proposed/` are excluded because both are empty today (confirmed
-/// directly, not assumed) and `rfcs/handoffs/` is not an RFC folder at all
-/// -- the handoff's own `§6`.
-pub(crate) const FOLDERS: &[&str] = &["accepted", "done"];
+/// Every directory directly under `rfcs/` except `handoffs/`, which is not
+/// an RFC folder. Derived from the filesystem each call, so a folder that
+/// is empty today -- `archive/`, `proposed/` -- is still part of the
+/// population the moment something lands in it.
+pub(crate) fn population_folders(rfcs: &Path) -> Vec<String> {
+    let mut folders = Vec::new();
+    let Ok(entries) = fs::read_dir(rfcs) else {
+        return folders;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir()
+            && let Some(name) = path.file_name().and_then(|n| n.to_str())
+            && name != "handoffs"
+        {
+            folders.push(name.to_string());
+        }
+    }
+    folders.sort();
+    folders
+}
 
 pub(crate) struct Input {
     /// `(folder, filename)` for every `NNN-slug.md` file directly under
-    /// `rfcs/accepted/` and `rfcs/done/`.
+    /// any folder of `rfcs/` other than `rfcs/handoffs/`.
     pub(crate) files: Vec<(String, String)>,
     /// The raw text of `rfcs/README.md`.
     pub(crate) index_text: String,
@@ -61,8 +86,8 @@ pub(crate) fn real() -> Input {
     let root = repo_root();
     let rfcs = root.join("rfcs");
     let mut files = Vec::new();
-    for folder in FOLDERS {
-        let dir = rfcs.join(folder);
+    for folder in population_folders(&rfcs) {
+        let dir = rfcs.join(&folder);
         let Ok(entries) = fs::read_dir(&dir) else {
             continue;
         };
@@ -71,7 +96,7 @@ pub(crate) fn real() -> Input {
             if path.extension().is_some_and(|ext| ext == "md")
                 && let Some(name) = path.file_name().and_then(|n| n.to_str())
             {
-                files.push((folder.to_string(), name.to_string()));
+                files.push((folder.clone(), name.to_string()));
             }
         }
     }
