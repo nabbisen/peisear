@@ -1,9 +1,82 @@
 # Series 088 — A convention nobody reads
 
-**Series `088` is open, 2026-12-24. Two units.
-[`SUR-001`](SUR-001-the-release-surfaces.md) is in flight now**;
-[`IDX-001`](IDX-001-the-index-read-by-something.md) follows it and is the
-smaller of the two. **One unit in flight at a time, as always.**
+**Series `088` is open, and [`SUR-001`](SUR-001-the-release-surfaces.md) is in
+round 2 as of 2026-12-24 — round 1 was not accepted, for two lines.**
+[`IDX-001`](IDX-001-the-index-read-by-something.md) still follows it.
+**One unit in flight at a time, as always.**
+
+## `SUR-001` round 2 — do exactly this
+
+**1. The `release-title` job evaluates a release title as shell. Fix it.**
+
+```yaml
+name="${{ github.event.release.name }}"
+```
+
+A Release title is **free-form text**, and interpolated into `run:` it is
+executed. Reproduced locally against the script your file generates:
+
+| title | what your job does |
+|---|---|
+| `0.85.0` | passes, correctly |
+| `peisear 0.85.0 "quoted"` | **misreports it** as `peisear 0.85.0 quoted` — bash eats the quotes, so the error message whose one job is to state the title states a different one |
+| `x$(id -u)y` | **executes it** — the substitution ran, the value became `x1000y` |
+
+**This is not a shipped vulnerability and your round-2 report should say so
+plainly**: titles here are set by the architect, the workflow is
+`permissions: contents: read`, and no title of that shape has ever been
+published. **It is blocking because the unit's whole purpose is a check that
+reports a release surface accurately**, and for one class of wrong title it
+reports a different one while for another it runs the content.
+
+**The fix is the pattern your own file already uses one job above.**
+`tag-message` does this correctly — `tag="${GITHUB_REF#refs/tags/}"` by
+parameter expansion, the token through `env:`. Do the same:
+
+```yaml
+env:
+  RELEASE_NAME: ${{ github.event.release.name }}
+  RELEASE_TAG: ${{ github.event.release.tag_name }}
+run: |
+  if [ "$RELEASE_NAME" != "$RELEASE_TAG" ]; then
+```
+
+**Re-prove the `release-title` job — seen to fail and seen to pass.** It is
+the job both of its proofs exercised, so both are now stale. **Keep the
+scratch repository until those two runs are done.**
+
+**2. "Four scratch tags" is three.** `git/refs/tags` reports `1.2.3`, `1.2.4`,
+`1.2.5`, all annotated. Two Releases is right. **This is the thing this file
+told you in the imperative** — *a count in a report is a claim; count with the
+runner immediately before writing the number* — and it is the first report
+that was told. Nothing downstream depends on it, which is the only reason it
+is a note and not the finding.
+
+**3. Everything else in round 1 stands. Do not redo it.** The documentation
+half is accepted as written, including the two `What checks this` rows you
+updated beyond the handoff and reported — those rows would have been false the
+moment the unit landed, and reporting it rather than leaving it in the diff is
+exactly right. The tag-message job, the API route, the no-checkout decision,
+the withholds-nothing construction and the procedure sentence are all
+accepted. **The struck claim was not restored, which was the thing most
+likely to go wrong here.**
+
+**4. One thing you did not check, now checked — you do not need to repeat
+it.** Your proofs used scratch tags only, so nothing showed the check's
+behaviour on a **PGP-signed** tag object. Run against this repository's real
+tags: `0.80.0` passes (subject exact, link present) and `0.84.0` fails
+correctly. The signature block **is** inside the API's `.message` and breaks
+neither assertion, because the subject is line 1 and the link test is a
+substring. **The check is sound on the real artefact.**
+
+## What is already done, and must not be redone
+
+- **The seven release titles are corrected**, 2026-12-24, on the owner's
+  approval. All 45 releases re-measured: 0 differ from their tag, 0 empty.
+  **Do not retitle anything.**
+- **The eight missing RFC index entries are the architect's prose, not
+  yours** — they will be in place before `IDX-001`'s check needs to pass. **If
+  they are not, say so and stop.**
 
 **Governed by [`RFC 044`](../../accepted/044-a-convention-nobody-reads.md),
 accepted 2026-12-24 by the owner, unamended.** `0.85.0`'s first and only leg,
