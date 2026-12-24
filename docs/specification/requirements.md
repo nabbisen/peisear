@@ -1,23 +1,31 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.83.0` (**the contract the product states.** One leg,
-`RFC 043`, series `087`, **two units, two accepted first round**. **No
-requirement is new, none changes status, and Appendix A is unchanged** —
-`spec_scan`'s population guard stays at **182**. **No entry is amended
-either, and that is the finding rather than an omission**: the two statements
-this release repaired are **not requirements**. One is the message the binary
-prints while refusing an option, which claimed `--version` and `--help` were
-all peisear accepts while a positional argument was accepted, discarded and
-never mentioned; the other is `.github/SECURITY.md`'s supported-versions
-table, which said `0.2.x` against a published `0.82.x` and **contradicted its
-own prose two lines above**. **Neither was ever specified here**, which is
-why neither entry needed changing and why `RFC 043`'s rule is aimed outward:
-*a statement the product makes to a user about what it accepts or supports is
-kept, or it is not made.* **The `0.83.0` the architect scoped was struck in
-full by the owner's philosophy check before this leg existed** — `RFC 043 §3`
-records what it struck, and `RFC 042`'s appendix now carries the bound beside
-each number that misled him.)
+**Covers release**: `0.84.0` (**what the pin is buying.** One leg, `RFC 036`,
+series `080` **reopened** — the two units the owner deferred out of `0.80.0`
+rather than cancelled, `FIX-004` round 3 and `PIN-001`, both accepted first
+round. **No requirement is new, none is removed, and Appendix A's population
+guard stays at 182** — but **one changes status, which is the release**:
+`NFR-REL-004` moves from `Partial` to `Implemented`, and it was the only
+P0/P1 entry in this register that was neither satisfied nor a deliberate
+deferral. **What moved it is `§9.4` rather than any new machinery.** That
+section's surviving limit — *"the `peisear-notify` suite passes only
+single-threaded; a shared SQLite file makes it flake"*, and *"a trap for
+anyone running `cargo test` naively"* — is **false in both halves**: the
+shared file was replaced by a per-test `TempDir` at `QA-001` on 2026-08-12,
+measured here at 30 unpinned runs of both binaries with 0 failures; and the
+naive command is one `.github/CONTRIBUTING.md` forbids in bold, whose own
+documented block **carries the pin** on the same 38 targets CI pins, compared
+by script. **`PIN-001` then measured what the pin buys**: 39 targets, 20
+unpinned runs each, **780 runs, 0 failures**, and the pin is load-bearing on
+**2** of 45 lines — `peisear-storage --lib` under `postgres` and under
+`mariadb`, and not for a concurrency reason but because two `dialect` test
+modules share one physical database and collide on hand-written primary
+keys, where `CON-003`'s per-test database already exists one module over.
+**The release removes a false basis rather than building a reader for it**,
+which is `RFC 041`'s rule applied to a requirement instead of a document, and
+it leaves the pin exactly where it was: whether it goes is a later release's
+question under its own RFC.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**
@@ -4165,8 +4173,8 @@ release MAY span multiple sessions.
 **NFR-REL-004 — Gate evidence before release**
 Formatting, linting, and the full test suite MUST pass before a release
 is cut.
-*Source*: project convention. *Status*: Partial — see §9.4 on the
-evidence limitation. *Priority*: P1.
+*Source*: project convention. *Status*: **Implemented (0.84.0)** — §9.4
+no longer carries a limit for this entry to rest on. *Priority*: P1.
 *Status re-read at the 0.78.0 cut, 2026-12-10 (pass 3, rule (e)): still
 `Partial`, and now resting on **one** of `§9.4`'s two limits rather than
 two.* That section's first limit — no browser tooling, naming
@@ -4196,6 +4204,29 @@ cut on the architect's own reading**: whether a pinned-concurrency run
 satisfies a **P1** clause in full is this entry's open question, not a
 measurement, and the cut is the wrong moment to answer it by fiat.
 *Carried, with the false half of its basis removed.*
+*Closed at the 0.84.0 cut, 2026-12-24 — and the sentence above is right that
+a cut is the wrong moment to answer this **by fiat**, which is why it was
+left open for six releases and is now answered on a measurement instead.*
+**The other half of the basis was false too.** `§9.4`'s second limit named a
+mechanism `QA-001` removed on 2026-08-12 and a trap for a command
+`.github/CONTRIBUTING.md` forbids in bold; both are measured and struck
+there. **With no limit left, the question becomes whether a pinned run
+narrows what this gate witnesses — and `PIN-001` measured that it does
+not**: 39 targets at 20 unpinned runs each, 780 runs, 0 failures, 0
+pool-acquire timeouts. The only 2 of 45 lines that need the pin need it
+because two `peisear-storage` test modules share one physical database and
+collide on hand-written primary keys — **a fixture's isolation gap, carrying
+its own *Unscheduled work* row and a named fix, not a product defect the pin
+conceals.** The clause requires formatting, linting and the full test suite
+to pass before a release is cut; all three pass at every cut with captured
+logs, and **concurrency is not in the clause**. Read against its own text
+rather than against an interpretation imported from a limit that no longer
+holds, it is met, and it takes the status vocabulary of its own sibling
+`NFR-MNT-007`, the formatting-and-linting half of the same gate.
+**What this status does not claim**: that the suite is green at any
+concurrency — it is not, on those two lines; that every target is proved
+parallel-safe — 20 runs is 20 runs, and the entry above says so; or that the
+pin should be removed, which is a later release's question under its own RFC.
 
 **NFR-REL-005 — Reproducibility**
 The release procedure SHOULD be reproducible and verifiable.
@@ -5690,10 +5721,11 @@ passes, a captured log says so.
   verified through the HTTP contract each path produces, plus code review
   — not by driving real drag or Tab/Enter input in a browser. No such
   tooling is available in the development environment.
-- The `peisear-notify` suite passes only single-threaded; a shared SQLite
+- ~~The `peisear-notify` suite passes only single-threaded; a shared SQLite
   file makes it flake under parallel execution. CI's `--test-threads=1`
   masks this, which makes it a trap for anyone running `cargo test`
-  naively.
+  naively.~~ **Struck at `0.84.0`: false in both halves, measured.** See
+  below.
 
 *Both limits re-read at the 0.78.0 cut, 2026-12-10, by that release's own
 `DEC-028` sweep (pass 3, rule (e)) — because `NFR-REL-004` cites this
@@ -5720,14 +5752,52 @@ dispatch **synthetic** pointer and drag events through CDP, not a human's
 mouse. That is a real limit on what they witness. It is not the absence
 of tooling.
 
-**The second limit is true, and understated.** `--test-threads=1` is not
-a `peisear-notify` peculiarity: it is on **41** run lines in
-`test.yml`, **36** of them `peisear-web` integration tests, plus
-`peisear-notify` and all four per-backend `postgres`/`mariadb` runs.
-Counted, not estimated. So the trap it describes for anyone running
-`cargo test` naively is close to the whole suite rather than one crate,
-which makes it the limit `NFR-REL-004`'s own status should be read
-against.
+**The second limit was called *true, and understated* here until
+`0.84.0`. It is false in both halves, and this paragraph is the
+correction.** What it asserted was a mechanism and a trap.
+
+**The mechanism does not exist.** *"A shared SQLite file"* was true of
+`peisear-notify` until `QA-001` (2026-08-12, `d0a11fc`, `2178f3c`), which
+replaced the clock-named directory with a **per-test** `tempfile::TempDir`
+in `dispatch_integration.rs`'s own `fresh_pool()` — the same defect, and the
+same fix, as `peisear-web`'s `TestApp::spawn`. **Measured 2026-12-22**,
+unpinned, on the `0.83.0` tree: both `peisear-notify` test binaries, 30 runs
+each, **0 failures** in 720 test executions. `PIN-001` measured the same
+line again at **20 of 20** unpinned. Thirty runs cannot distinguish 0% from
+~3%; what they settle is the sentence, since P(0 in 30) at the flakiness it
+implies is about 0.06%.
+
+**And the trap is a command this project forbids.**
+`.github/CONTRIBUTING.md` says in bold *"Run tests per crate and per
+target, not `cargo test --workspace` in one shot"* (`DEC-007`, measured:
+**31,799 MiB** peak link memory against the per-target block's **19,550
+MiB**) — and that block **carries the pin**. Compared by script 2026-12-22:
+CI's **38** pinned `peisear-web` targets and the guide's **38** are the same
+set, neither holding one the other lacks, with the same pinned
+`peisear-notify` line and the same **6** genuine unpinned runs. **The
+command a reader is told to run already is the command CI runs**, pin
+included. There is no naive command being documented to be trapped by.
+
+**What `PIN-001` then measured, 2026-12-24** — 39 targets, 20 unpinned runs
+each, **780 runs, 0 failures, 0 pool-acquire timeouts**: the pin is
+load-bearing on **2** of the 45 lines, and not for a concurrency reason.
+`peisear-storage`'s `--lib` run under `postgres` and under `mariadb` fail
+unpinned because `dialect::postgres_tests` and `dialect::mariadb_tests` take
+`DATABASE_URL` straight from the environment instead of `CON-003`'s
+`connect_isolated_test_database`, so a module's tests share one physical
+database and collide on hand-written primary keys. **That is a test
+fixture's isolation gap, not a limit on what this suite witnesses about the
+product**, and it is recorded as its own row in `ROADMAP.md`'s *Unscheduled
+work* with the fix named. The other 43 lines cost between **1.9x and 12.2x**
+(median ≈4.4x) and buy nothing a 20-run sample can see.
+
+**So this section no longer carries a limit, and `NFR-REL-004`'s status
+moved at `0.84.0` on that.** The lesson the 0.19.1 correction above records
+applies to this entry too, one layer up: *absence of evidence was reported as
+evidence of absence* became **a limit nobody re-read against the code it
+names**. The `0.78.0` sweep corrected the first limit by measuring it and
+carried the second by reading it; that sweep was the architect's, and
+recording which half it checked is the point.
 
 ---
 
@@ -11526,12 +11596,30 @@ untouched**: this release adds no notification channel, by its own
 | Security | 9 | 9 | — | — | — | — |
 | Performance | 4 | 4 | — | — | — | — |
 | Maintainability | 10 | 9 | 1 | — | — | — |
-| Release | 13 | 10 | 2 | — | — | 1 undefined |
+| Release | 13 | 11 | 1 | — | — | 1 undefined |
 | Compatibility | 8 | 8 | — | — | — | — |
-| **Non-functional total** | **78** | **68** | **4** | **0** | **2** | **4** |
+| **Non-functional total** | **78** | **69** | **3** | **0** | **2** | **4** |
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.84.0 (series `080`), one row and the total: Release, on
+`NFR-REL-004` moving from `Partial` to `Implemented`** — the only status
+change this release makes, and the only P0/P1 entry in the register that was
+neither satisfied nor a deliberate deferral when it was scoped. **No entry is
+added or removed**, so `spec_scan`'s population assertion stays at **182**.
+Re-summed from each entry's own governing `*Status*` line rather than
+incremented by the delta, per `DEC-028`'s standing instruction:
+`NFR-REL-001/002/003/004/006/007/008/009/010/011/012` read `Implemented`
+(**eleven**), `NFR-REL-013` alone reads `Partial` (**one**, the `rsync`
+offsite line), and `NFR-REL-005` reads `Not defined` — `11 | 1 | — | — | 1
+undefined`, total `13`. The non-functional total re-sums across its nine
+rows to `69+3+0+2+4 = 78` — the column sums being
+`8+9+9+2+9+4+9+11+8 = 69` Implemented and `8+9+12+5+9+4+10+13+8 = 78` in
+total, against `spec_scan`'s own 182-entry population assertion. **What
+moved it is `§9.4`, not this entry**: the section it cited as the live reason
+it was `Partial` no longer carries a limit, both halves of the surviving one
+having been measured false.
 
 **Re-derived at 0.80.0 (series `081`), one row and the total: Security,
 on `NFR-SEC-009` being added** (`RED-003`, the owner's 2026-12-13
@@ -11808,6 +11896,7 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 | V3 (`V3`) | Reconciliation with implemented state through 0.19.0 |
 | 0.19.1 baseline | Consolidation into English normative requirements; identifiers assigned; §10 compliance gaps recorded |
 | 0.20.0 | Compliance pass. Nine recorded statuses corrected — five of them P0 or P1 requirements annotated as satisfied while the code did the opposite. `NFR-PRIV-002` scoped (`DEC-019`); `NFR-CMP-001` extended with the toolchain/MSRV distinction (`DEC-044`/`DEC-045`); `NFR-LANG-005` rescheduled to 0.21.0 (`DEC-022`). §10 gains a state table and six new entries, five of which close in this release. Test inventory 65 → 82 active, 0 disabled. `RSK-001` closed |
+| 0.84.0 | **What the pin is buying.** One leg, `RFC 036`, series `080` **reopened** — the two units the owner deferred out of `0.80.0` rather than cancelled, `FIX-004` round 3 and `PIN-001`, **both accepted first round**; the series closes with five units, four of them accepted at first review. **No requirement is new or removed — population stays 182 — and exactly one changes status**: `NFR-REL-004` `Partial` → `Implemented`, the only P0/P1 entry here that was neither satisfied nor a deliberate deferral. **What moved it is `§9.4`, whose surviving limit was false in both halves.** Its mechanism — *"a shared SQLite file"* in `peisear-notify` — was replaced by a per-test `TempDir` at `QA-001` on **2026-08-12**, four months before the `0.78.0` sweep re-read the sentence and carried it; measured here at 30 unpinned runs of both binaries, 0 failures. Its trap — *"anyone running `cargo test` naively"* — names a command `.github/CONTRIBUTING.md` forbids **in bold** (`DEC-007`, 31,799 MiB peak against 19,550), and that documented block **carries the pin** on the same 38 targets CI pins, compared by script, with the same 6 unpinned lib runs. **That sweep was the architect's**: it corrected the first limit by measuring and carried the second by reading, which is why the correction names which half it checked. **`PIN-001` then measured what the pin buys** — 39 targets × 20 unpinned runs, **780 runs, 0 failures, 0 pool-acquire timeouts** — and found it load-bearing on **2 of 45 lines**, not for concurrency but because `dialect::postgres_tests` and `dialect::mariadb_tests` take `DATABASE_URL` straight from the environment instead of `CON-003`'s per-test database and collide on hand-written primary keys; a fixture's gap, now its own *Unscheduled work* row. The other 43 cost **1.9×–12.2×** (median ≈4.4×) and buy nothing a 20-run sample can see. **`FIX-004` round 3 replaced two per-test warm-ups with one registered `Dispatch`** and deleted the `tracing-core` dev-dependency with them — 410 unpinned runs, 0 failures. **The release removes a false basis instead of building a reader for it** (`RFC 041`'s rule, applied to a requirement), and **does not touch the pin**: that is a later release's question under its own RFC |
 | 0.83.0 | **The contract the product states.** One leg, `RFC 043`, series `087`, **two units, two accepted first round**. **No requirement is new, none changes status, and none is amended** — population stays **182**. **That is the finding, not an omission**: neither statement this release repaired was ever specified here. The CLI's refusal printed *"peisear accepts --version/-V and --help/-h"* — a complete enumeration — while anything not beginning with `-` was **accepted, discarded and never mentioned**, so `peisear /etc/peisear.toml` started a server that read none of it. `RFC 026 §4.2` had settled that behaviour deliberately, so **the sentence was the defect**, and the unit also made the ignored argument **reported** rather than fixing only the half that was easy to prove. `.github/SECURITY.md`'s supported-versions table said `0.2.x` against a published `0.82.x` and contradicted its own prose two lines above; it is **deleted, not corrected**, because the prose is the rule. **`HELP_TEXT` was read and left alone because it was already true** — which is why the population is three statements with two wrong. **And the scope this release was supposed to be was struck in full.** The owner authorized three units on 2026-12-21 and asked that each be verified against his philosophy; **all three fell to one question — what bounds the row count each number was measured at — and two of the architect's own pagination candidates fell with them** (`RFC 043 §3`). `RFC 042`'s appendix now carries the bound beside each number |
 | 0.82.0 | **The list that outgrows its page.** One leg, `RFC 042`, series `086`, **five units, five accepted first round**. **No requirement is new and none changes status**; Appendix A unchanged; population stays **182**. **`FR-SCH-001` carried no `*Acceptance*` field at all** before this release — the entry for the product's search, `P1` and `Implemented` since it shipped, cited nothing. It now cites three tests and carries the amendment the work earned: **a full results screen is one a reader can page to the end of.** The defect it records sat between two correct-looking pieces of code, each with a doc comment explaining itself, neither aware of the other: storage clamped every caller's limit to `MAX_LIMIT = 200` silently, and the handler asked for `page × 50 + 1` rows precisely so one sentinel row could answer *is there more*. **At page 4 the clamp ate the sentinel**, and a searcher who only clicked *Next* was told 200 results were all there were. **Found by a measurement unit that was forbidden to change code**, at 10,050 seeded matches, and confirmed by arithmetic at source before anything was written. **`FR-SUB-007` gains `viewer_assigning_a_sprint_to_a_sub_issue_is_forbidden_not_validation` and a clarification**: *rejected* does not mean *rejected for this reason*. A read-only member was told to *"change the parent's sprint"* — advice for something they also may not do — because the handler tested the resource before it tested the actor. **The entry's own text was never wrong.** **Thirteen list-rendering routes were measured and twelve are unchanged**: eleven grow in bytes with no cap — a project page at **14.2 MB** and a settings page at **21 MB**, both at 10,000 rows — and one grows only in time, its bytes flat within 30 across a hundredfold increase while its wall clock grows fiftyfold. **`RFC 042 §7` forbade acting on them in this leg**, and the numbers are the owner's to schedule against. **The appendix carrying them was added to that RFC at this cut**, because the measurement this release is named for had been accepted into a private review package and published nowhere. **The architect's own answers were reversed five times before this RFC was published**, all five by the verification the owner ordered, and `§3` records them rather than the conclusions |
 | 0.81.0 | **A claim nobody reads.** One leg, `RFC 041`, series `085`, four units (`CLM-001`–`CLM-004`). **No requirement is new and none changes status**; Appendix A unchanged; population stays **182**. **The `Amended` header field and its chain are removed** rather than given a reader — nothing in `crates/` read it, it had gone stale twice (six releases to `0.49.0`, one release into `0.80.0`'s cut), and these rows already carry the same claim with more detail and are written reliably because writing them is part of the cut. **Appendix C's `(this baseline)` marker is removed** on the same rule: `Covers release` carries that claim and `spec_scan` rule 4 reads it. **And this table is newest-first again.** `0.79.0`'s and `0.80.0`'s rows had been inserted **below** the newest row instead of above it — the same missed step, at the same cut, that froze both of the above. **The second `0.78.0` row is removed here, and its premise was false**: it read *"Added at `0.79.0`'s cut, because `0.78.0` did not add it"*, and the `0.78.0` tag contains that release's own row. What happened is that whoever wrote the note looked for a plain `0.78.0` row, saw only one carrying `(this baseline)`, and concluded it was missing — **so a row recording an omission that never happened was itself created by the marker this release removes.** Its facts (four new requirements, Appendix A's non-functional total `73 → 77`) are carried by the row above it. **Body text: `§6.5`'s `35`-target conformance suite reads `38`**, re-counted with the mechanism CI itself uses; **the `0.75.0` row keeps `35`**, which was exactly right when written — measured, that tag holds 35 integration-test files — and gains a tense marker instead. **Nothing in this release was found by a check.** Each instance was found by someone reading a document, and two of them after the architect's own criterion 5 and 8 walk at `0.80.0`'s cut had missed them |

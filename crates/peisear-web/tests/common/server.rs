@@ -104,6 +104,17 @@ pub struct TestApp {
 /// every `spawn` body below, 250 runs of the full `smoke` binary with
 /// `a_distinctive_password_never_reaches_storage_or_logs` skipped, 0
 /// failures (was 8 in 350, ≈2.3%, without it).
+///
+/// **This filter and `smoke.rs`'s own capture filter have to agree, and
+/// nothing enforces it.** Both read `debug` today. A claimant only keeps
+/// `Interest::never()` off the callsites its own filter claims, so widening
+/// the capture past this one — to `trace`, say — would leave the wider
+/// callsites exposed to the race again. **The population floor would not
+/// say so**: the capture would still fill with `debug` events, still clear
+/// `logged.len() > 100`, and quietly miss the level that was added. Added
+/// at the `0.84.0` cut by the architect, who found the coupling at
+/// `FIX-004` round 3's review and judged a round for one sentence
+/// disproportionate. **If you widen one, widen this one.**
 static KEEPALIVE_DISPATCH: OnceLock<tracing::Dispatch> = OnceLock::new();
 
 /// Registers [`KEEPALIVE_DISPATCH`] the first time any `TestApp::spawn`

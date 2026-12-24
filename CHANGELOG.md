@@ -9,6 +9,68 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.84.0] — 2026-12-24
+
+**If you run peisear, nothing in this release changes for you.** No route,
+no screen, no API response, no message the binary prints, no configuration.
+It is worth saying first rather than leaving you to read to the end for it.
+
+**What it changes is what this project can honestly claim about its own
+gates.** One requirement — *"formatting, linting, and the full test suite
+MUST pass before a release is cut"* — had been recorded as only partly met
+since `0.20.0`, on the strength of a note that said the test suite passes
+single-threaded because one crate shares a database file between its tests,
+and that a developer running `cargo test` would therefore be trapped. **Both
+halves of that note were false**, and both were measured false rather than
+argued away. The shared file had been replaced with a per-test temporary
+directory in August. The trap describes a command this project's own
+contributor guide forbids in bold, for a measured reason about peak link
+memory — and the command it tells you to run instead carries the same
+concurrency setting CI uses, on exactly the same targets.
+
+**So the release removes a claim instead of building something to check
+it**, and then measures what the concurrency setting is actually worth: 39
+test targets, 20 unpinned runs each, 780 runs with no failures. Two of 45
+pinned command lines genuinely need the setting, and not for a concurrency
+reason — two storage test modules share one database and collide on
+hand-written row IDs, where a per-test database already exists elsewhere in
+the same crate. That gap is now recorded as a known rough edge, with the fix
+named. **The setting itself is untouched**; whether it should go is a
+question for a later release.
+
+### Fixed
+
+- **The test suite's last known intermittent failure is gone.** Two tests
+  check that a password never reaches the logs, and they used to depend on
+  a per-test warm-up request that was really working around the way
+  `tracing` caches whether anyone is listening to a given log statement.
+  One registration, made once per test process, replaces both warm-ups:
+  **410 runs at full concurrency, no failures**, against a measured ≈2.3%
+  before. This is a test-only change — nothing about what peisear logs, or
+  when, is different.
+
+### Removed
+
+- **A development dependency and the twelve-line comment warning about
+  it.** With the warm-ups gone, `tracing-core` is no longer needed directly;
+  the tests reach it through `tracing`, as everything else does. The comment
+  existed to warn that a future major version of that crate would break the
+  work-around silently — a hazard that no longer exists because the
+  work-around no longer does.
+
+### Documentation
+
+- **`NFR-REL-004` moves from `Partial` to `Implemented`**, with the
+  reasoning and the measurements beside it, and the specification's
+  known-limits section no longer carries a limit for it to rest on. The
+  correction records which half of that section's earlier re-read was
+  checked against the code and which half was only re-read — because the
+  half that was merely read is the one that stayed wrong for a year.
+- **A stale count is replaced by a pointer rather than a newer count.** The
+  requirement used to name "41 run lines"; it had drifted to 45. It now
+  points at the workflow file those lines live in, the same correction an
+  adjacent section received for the same reason.
+
 ## [0.83.0] — 2026-12-22
 
 **If you have ever passed peisear an argument and watched it start as though
