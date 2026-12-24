@@ -1,8 +1,11 @@
 # RFC 044: A convention nobody reads
 
-**Status**: **Proposed** 2026-12-24 by the architect, on the owner's
-*"Authorized. Proceed after verifying carefully it matches my fundamental
-philosophy."*
+**Status**: **Accepted** 2026-12-24 by the owner, *"Accepted. Proceed on the
+next."*, proposed the same day and **unamended** — though not unchanged on its
+way here: the owner authorized the row with *"Proceed after verifying carefully
+it matches my fundamental philosophy"*, and **that verification struck three of
+the architect's own claims about the remedy before this document was written**
+(`§3`). *Proposed 2026-12-24 by the architect.*
 *Scoped from a defect the owner found himself, on the published Releases page,
 and reported in his own words: the release titles had changed since `0.80.0`.
 The measurement widened it to seven, and found a second half he had not seen
@@ -10,6 +13,7 @@ that is worse because it cannot be edited (`§1`).*
 *Its acceptance would authorize the rule in `§2` and the two units in `§5`.*
 *It authorizes **no force-push of any tag** (`§7`), no retrofit of any release
 body, and no change to `DEC-056`'s four legs beyond one sentence of procedure.*
+*Implemented by series [`088`](../handoffs/088-a-convention-nobody-reads/README.md).*
 *`0.85.0`'s first and only leg, and a small one — `§8`.*
 
 ---
