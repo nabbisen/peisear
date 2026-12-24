@@ -1,6 +1,14 @@
 # Series 080 — A red run that names its cause
 
-## Read this first — `PIN-001` is the open unit, 2026-12-23
+## Series 080 is closed, 2026-12-24 — start nothing here
+
+**`PIN-001` is accepted** (`73e6cf7`, reviewed 2026-12-24, first round), and with it **this series is closed: seven units, every one accepted first round** — `FIX-001`–`FIX-004` and `PIN-001` here, across `0.80.0` and `0.84.0`. **Do not start anything in this directory.** What remains in `0.84.0` is the architect's own half and the cut, which is exit criterion 7 and the owner's alone.
+
+**What `PIN-001` found, so the next series does not re-measure it**: the pin is load-bearing on **2** of 45 lines — `peisear-storage --lib` under `postgres` and under `mariadb` — and the reason is not parallelism but **fixture isolation**: `dialect::postgres_tests` and `dialect::mariadb_tests` share one physical database via `DATABASE_URL` and insert fixed primary keys, where `CON-003`'s `connect_isolated_test_database` already exists one module over. The other 43 lines cost **1.9×–12.2×** (median ≈4.4×) and bought nothing a 20-run sample could see. **Whether the pin goes, and whatever `.github/`/`CONTRIBUTING.md` change that implies, is a later release under its own short RFC** — not this series, which `RFC 036 §7` bars from touching either.
+
+**One item stays the architect's**: `register_keepalive_dispatch`'s `with_env_filter("debug")` and `install_debug_capture`'s own filter have to agree and nothing says so. One sentence, in the architect's half of `0.84.0`.
+
+### Superseded — this was *read this first* on 2026-12-23
 
 **`FIX-004` round 3 is accepted** (`d705020`, reviewed 2026-12-23, first round) — `§8.3`'s bar met on all four points, `§9.2`'s one-mechanism requirement met in the shape it named, and the `tracing-core` dependency gone. **Take `PIN-001` next, and read its `§5` first.** The ≈9% `FIX-003` measured on the `smoke` target is **out of the tree you will measure** — 410 unpinned runs across your batches and the architect's, 0 failures — which was the whole reason for the ordering.
 
@@ -105,7 +113,7 @@ test target.*
 | [`FIX-002`](FIX-002-summon-the-pool-timeout.md) | Reproduce the pool-acquire timeout, or report honestly that it could not be summoned | `FIX-001` | **Accepted** 2026-12-13, no commit — a mechanism reproduced under synthetic load; **the single-threaded CI condition is still unreproduced** |
 | [`FIX-003`](FIX-003-summon-the-smoke-flake.md) | Reproduce `smoke.rs`'s flake, or report honestly that it could not be summoned | — | **Accepted** 2026-12-13, no commit — reproduced at 9.1% over 55 architect runs; always the population floor, always 0 bytes |
 | [`FIX-004`](FIX-004-a-capture-that-means-something.md) | Repair the capture, verified against `FIX-003`'s reproduction | `FIX-003` | **Accepted** `d705020`, 2026-12-23, first round — rounds 1–2 before it (`be87555`, `43d5a88`). One dispatcher replaced two warm-ups, the `rebuild_interest_cache()` call and the `tracing-core` dependency; **410 unpinned runs, 0 failures** |
-| [`PIN-001`](PIN-001-what-the-pin-is-buying.md) | Measure what `--test-threads=1` actually buys, so `NFR-REL-004` moves on evidence or does not move | `FIX-003`, met | **Open — the one open unit, and `FIX-004` has landed**: the ≈9% this cell warned about is gone from the tree, measured. Read `§5` first |
+| [`PIN-001`](PIN-001-what-the-pin-is-buying.md) | Measure what `--test-threads=1` actually buys, so `NFR-REL-004` moves on evidence or does not move | `FIX-003`, met | **Accepted** `73e6cf7`, 2026-12-24, first round — 39 targets × 20 unpinned runs, 780 runs, 0 failures; **2 of 45 lines** fail unpinned, for fixture isolation rather than parallelism |
 
 ## The rule this series is built on, stated once
 
