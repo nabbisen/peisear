@@ -9,7 +9,7 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.85.0] — 2026-12-24 — a convention nobody reads
+## [0.85.0] — 2026-12-26 — a convention nobody reads
 
 **If you run peisear, nothing in this release changes for you.** No route, no
 screen, no API response, no message the binary prints, no configuration. What

@@ -110,8 +110,11 @@ publishing. **It stands as tagged.** A tag moves only before its crates are
 published, and re-dating `main` alone would leave the two copies disagreeing
 about the one fact the heading carries. So the rule is the sentence above: **if
 approval slips past the day the section was written, re-date the heading before
-tagging** — one line of work, and the only release that has ever needed it is
-this one.
+tagging** — one line of work. **Two releases have needed it.** `0.60.0` is the
+one above, where the divergence was found too late and stands as tagged.
+`0.85.0` is the first where the re-date happened in time: its section was
+written 2026-12-24, the owner approved on 2026-12-26, and the heading was
+re-dated to the day of its tag before leg 1.
 
 **Nothing checks this.** `changelog_scan` requires the workspace version to
 have a *dated* section and never compares that date to its tag's. A rule that
