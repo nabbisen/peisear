@@ -1,9 +1,24 @@
 # Series 089 — A database nobody resets
 
-**Series `089` is open. `MIG-001` landed 2026-12-26 as `729674b`. Start now
-with `SED-001` step 2, whose scope was corrected after `MIG-001` — read the
-correction notes in that file before you write any code.** `PIN-002` stays
-last and its scope is **not settled**; do not start it.
+**Series `089` is paused, 2026-12-26, pending an owner decision. `MIG-001`
+landed as `729674b` and is accepted. `SED-001` step 2 was handed over earlier
+the same day and is now withdrawn from flight — do not start it, and if you
+have started, stop and keep what you have.** `PIN-002` was never handed over.
+
+**Why, plainly: the architect may have chosen the wrong design for this whole
+series, and `SED-001` step 2 is that design.** `RFC 045 §3` rejected moving
+these two modules to `pool::connect_isolated_test_database` — a fresh,
+uniquely-named, migrated database per test — in favour of fresh identifiers on
+a shared one. Three things have since gone against that choice. The shared
+database has produced **three** distinct races, not one. The cost figure the
+rejection rested on was **wrong** (64, really 37). And
+`connect_isolated_test_database` is **already what the rest of this workspace
+does for these very backends** — `peisear-web`'s integration harness,
+`peisear-notify`, and four `peisear-storage` modules all use it; these two are
+the holdouts. Asking you to add fresh-identifier discipline to the last two
+holdouts, while a `--test-threads=1` pin stays on MariaDB to hide a deadlock,
+is more mechanisms rather than fewer. **The owner decides whether to reopen
+that choice.** Nothing is wrong with your work or with `MIG-001`.
 
 **`MIG-001` is accepted and committed.** The guard works completely: zero
 panics at `migrated_pool()`'s `.expect("migrate")`, down from 18 of 62, on two
@@ -121,5 +136,5 @@ round 1, and it was the architect's.
 | unit | status | what it is |
 |---|---|---|
 | [`MIG-001`](MIG-001-the-migration-runs-once.md) | **accepted and landed 2026-12-26, `729674b`** | The two backend fixtures migrate once per process, not once per test. `RFC 045 §5.3`, `§4.3` for what it measured |
-| [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted; step 2 in flight, handed over 2026-12-26 with its scope corrected** | Step 2 — fresh identifiers — now covers **every** hand-written row whatever conflict clause it carries, and a row counts as covered only when **every** unique column is fresh, `email` included. It closes `RFC 045 §7`'s PostgreSQL `users_email_key` race. It does **not** close MariaDB's `1213`, and is not expected to |
+| [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted; step 2 handed over then PAUSED the same day, 2026-12-26** | Step 2 — fresh identifiers — now covers **every** hand-written row whatever conflict clause it carries, and a row counts as covered only when **every** unique column is fresh, `email` included. It closes `RFC 045 §7`'s PostgreSQL `users_email_key` race. It does **not** close MariaDB's `1213`, and is not expected to |
 | `PIN-002` | **not handed over, and its scope is unsettled** | The repeated run, and `--test-threads=1` leaving `test.yml` and `CONTRIBUTING.md`. `RFC 045 §5.2`. **Last of the three**, and it now also owns the unpinned-green cell. `§8` records that unpinning **MariaDB** may not be achievable within this RFC's bans, in which case that line stays pinned — a scope decision the owner authorizes, not this series |
