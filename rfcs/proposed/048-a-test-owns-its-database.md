@@ -20,7 +20,7 @@ so it is not moved to `accepted/` on the earlier text. What changed: `§2` names
 share**, where the accepted text asserted it was kept; `§4` states that the
 leak figures were measured **with isolation already in place**; `§5.1`'s proof
 must now distinguish a cleanup that survives an interrupted run; `§5.3` gains a
-bound; and **`§7`'s census is corrected — `con005` is not the only sharer.**
+bound; and **`§7`'s census is corrected — `con005` is not the only sharer.** **The isolation unit is also renamed `ISO-002` → `OWN-001`**: `ISO-002` is already a unit of series `076`, with a live handoff at `rfcs/handoffs/076-contention-answered-once/` and a review dated 2026-12-09, and reusing the id would have collided with both — `§9` records what that collision has already cost once.
 
 ## Summary
 
@@ -95,7 +95,7 @@ guard**, and `pool::tests::migrate_reaches_version_26_from_a_fresh_database`
 backend-specific one.** `pool::migrate` is `sqlx::migrate!(…).run(pool)` with
 no `set_locking(false)` anywhere in the workspace, so the migrator locks, and
 **PostgreSQL's `pg_advisory_lock` is real**: the eight serialise. `con005` is
-PostgreSQL-only (`lib.rs:67`), and after `ISO-002` **no MariaDB test shares a
+PostgreSQL-only (`lib.rs:67`), and after `OWN-001` **no MariaDB test shares a
 database at all** — which is what makes this hold, because **MariaDB's
 `GET_LOCK` is inert** (`RFC 045 §4.2`). `ISO-001` exercised exactly this
 configuration: `peisear-storage --lib` green unpinned, twice consecutively,
@@ -149,7 +149,7 @@ Full figures in `ISO-001`'s report; cited, not restated, and in `RFC 045`'s
   `#[tokio::test]` drops the runtime before it is polled. **Long documented**
   (`pool.rs:526-533`, `RFC 042 §7`, `ROADMAP.md:340` and `:2255`); the recorded
   figure was 6, on MariaDB. **Both figures were taken on `measure/iso-001`, so
-  they are the numbers `ISO-002` produces, not today's** — `main`'s own figure
+  they are the numbers `OWN-001` produces, not today's** — `main`'s own figure
   was not measured, and stating one would be the error this series keeps
   recording.
 
@@ -183,7 +183,7 @@ mechanism covering only orderly exits bounds it only for a contributor who
 never interrupts a test — and that is discipline again, which is what `§3`
 is about.
 
-### 5.2 `ISO-002` — the two dialect modules own their databases
+### 5.2 `OWN-001` — the two dialect modules own their databases
 
 `measure/iso-001`'s change, re-done on `main`: each module's `migrated_pool()`
 returns `(Pool, TestDatabase)` from `pool::connect_isolated_test_database()`,
@@ -220,7 +220,7 @@ both lines unpin.**
 
 - `CLN-001`: zero leaked databases, counted on a persistent server, both
   backends.
-- `ISO-002`: both modules green **unpinned, twice consecutively** on a server
+- `OWN-001`: both modules green **unpinned, twice consecutively** on a server
   that is not recreated, with the `1062`/`1213`/`23505` census from each log.
 - `PIN-002`: the documented block timed unpinned against pinned, and the
   repeated run green.
@@ -236,7 +236,7 @@ both lines unpin.**
 
 - **It does not move the tests that share a database — and `con005` is not
   the only one.** The accepted text called it *"the remaining holdout"*; the
-  verification found three more. The full census after `ISO-002`, under the
+  verification found three more. The full census after `OWN-001`, under the
   `postgres` build, and it is **empty** under `mariadb`:
 
   | Test | Writes | Migrates the shared database | Against `§2` |
@@ -281,3 +281,24 @@ there is a success of this document, not a failure.**
 **Nothing here authorizes** a force-push, a tag edit, a workflow change beyond
 the single flag and the repeated run, or any change to repository settings,
 which are the owner's.
+
+## 9 — Unit ids are not unique, and that has already cost something
+
+**Recorded here because this document nearly repeated it.** Unit ids in this
+project are scoped to nothing: series `076` used `ISO-001`, `ISO-002` and
+`ISO-003`, and this series reused **`ISO-001`** for a different unit three
+weeks later. The architect's private review notes are keyed on the bare id, so
+**the 2026-12-26 review almost certainly overwrote the 2026-12-09 one** —
+`076`'s request package survives, both its siblings' notes are dated
+2026-12-09, `ISO-002`'s note cites `ISO-001`'s findings throughout, and that
+path now holds this series' text. It cannot be proved: those notes are outside
+the repository and have no history. **Stated as near-certain, not as fact.**
+
+`§5.2` was about to do it again, which is why it is now `OWN-001`. **`CLN-001`
+and `PIN-002` were checked and are free**, as was `OWN-001`.
+
+**No remedy is proposed here.** The review notes are the owner's and live
+outside this repository, and nothing in `rfcs/handoffs/` is broken — the
+handoff files sit under a series directory and so are already unique. **What
+would fix it is a scope on the id or on the note's path, and both are the
+owner's to choose**; this document's business is to stop adding to it.
