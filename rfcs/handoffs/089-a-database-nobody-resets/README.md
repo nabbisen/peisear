@@ -1,10 +1,30 @@
 # Series 089 — A database nobody resets
 
-**Series `089` is open again, 2026-12-26. Start with
-[`ISO-001`](ISO-001-measure-the-isolated-database.md) — it measures, it does
-not land, and it does not merge.** `MIG-001` landed as `729674b` and is
-accepted. **`SED-001` step 2 stays paused** and `PIN-002` is not handed over;
-neither may start before `ISO-001` reports.
+**Series `089` is holding, 2026-12-26, for one owner decision. `ISO-001` is
+accepted — do not start anything.** `MIG-001` landed as `729674b`;
+`SED-001` step 2 stays paused; `PIN-002` is not handed over.
+
+**`ISO-001` is accepted and every figure in it reproduced at source — the
+first unit in this series where nothing failed verification.** Both backends
+green **unpinned, twice consecutively against a server that was not
+recreated**, with zero traces of all three races this series has raised:
+`1062`, `1213`, `23505`, all nil. Cost on **CI's own runner**, recomputed from
+the API: **+3s** postgres, **+12s** mariadb per step, against a rejection that
+rested on a figure of 64 which was really 37. The diff is **24 lines smaller**
+than `main`, because isolation deletes `MIG-001`'s own once-guard. **You also
+ruled out a confound the report did not claim**: `rust-cache` restored in 8–9s
+on all four jobs, so the two sides had comparable cache weather.
+
+**One thing the unit did not look at, and it is not a mark against the
+report.** Isolated databases are **not cleaned up**: measured on review,
+postgres `--lib` leaves **32 per run, 64 after two, zero cleaned**, because
+`TestDatabase::drop` spawns a detached task and `#[tokio::test]` tears the
+runtime down before it is polled. **This is long documented** —
+`pool.rs:526-533`, `RFC 042 §7`, `ROADMAP.md:340` and `:2255` — so it is not
+yours to have found. It matters now only because adopting isolation moves 37
+more tests onto that pattern, and `ROADMAP.md:2255` records the leak
+**manufacturing reds that are not there**. **The architect's recommendation to
+the owner is that isolation and that fix are one decision, not two.**
 
 **Why, plainly: the architect may have chosen the wrong design for this whole
 series, and `SED-001` step 2 is that design.** `RFC 045 §3` rejected moving
@@ -147,5 +167,5 @@ round 1, and it was the architect's.
 |---|---|---|
 | [`MIG-001`](MIG-001-the-migration-runs-once.md) | **accepted and landed 2026-12-26, `729674b`** | The two backend fixtures migrate once per process, not once per test. `RFC 045 §5.3`, `§4.3` for what it measured |
 | [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted; step 2 handed over then PAUSED the same day, 2026-12-26** | Step 2 — fresh identifiers — now covers **every** hand-written row whatever conflict clause it carries, and a row counts as covered only when **every** unique column is fresh, `email` included. It closes `RFC 045 §7`'s PostgreSQL `users_email_key` race. It does **not** close MariaDB's `1213`, and is not expected to |
-| [`ISO-001`](ISO-001-measure-the-isolated-database.md) | **in flight, handed over 2026-12-26** | Measures `connect_isolated_test_database` for both modules: correctness unpinned on the dev machine, cost on **CI's own runner** via `workflow_dispatch`. Branch only, never merged. `RFC 045 §7`'s fallback clause, commissioned by the owner |
+| [`ISO-001`](ISO-001-measure-the-isolated-database.md) | **accepted 2026-12-26; nothing landed, by design** | Measures `connect_isolated_test_database` for both modules: correctness unpinned on the dev machine, cost on **CI's own runner** via `workflow_dispatch`. Branch only, never merged. `RFC 045 §7`'s fallback clause, commissioned by the owner |
 | `PIN-002` | **not handed over, and its scope is unsettled** | The repeated run, and `--test-threads=1` leaving `test.yml` and `CONTRIBUTING.md`. `RFC 045 §5.2`. **Last of the three**, and it now also owns the unpinned-green cell. `§8` records that unpinning **MariaDB** may not be achievable within this RFC's bans, in which case that line stays pinned — a scope decision the owner authorizes, not this series |
