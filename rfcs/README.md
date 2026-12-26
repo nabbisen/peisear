@@ -75,7 +75,11 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today.** `RFC 044` was proposed 2026-12-24 and accepted the same day,
+| ID | Title | Target |
+|---|---|---|
+| 045 | [A database nobody resets](./proposed/045-a-database-nobody-resets.md) — **proposed 2026-12-26** by the architect. The owner authorized the `0.86.0` row the same day with *“verify carefully each of them matches my fundamental philosophy”*, and **that verification struck three of the architect's own claims and replaced the remedy before this document was written** (`§3`). Accepting it is a separate decision from authorizing that row. | `0.86.0` |
+
+`RFC 044` was proposed 2026-12-24 and accepted the same day,
 and is listed below. `RFC 038` was proposed 2026-12-14 and accepted the same day,
 and is listed below. `RFC 037` was proposed 2026-12-13 and accepted the same day,
 and is listed below. `RFC 036` was proposed 2026-12-12 and accepted the same day,
