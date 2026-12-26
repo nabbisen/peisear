@@ -76,7 +76,16 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today.** `RFC 046` was proposed 2026-12-26 and **withdrawn the same
+- **[`RFC 047` — An accepted RFC takes errata, never scope](proposed/047-errata-not-scope.md)**
+  — proposed 2026-12-26. One test: *does this edit change what anyone must
+  do?* No, and it is errata and belongs in the accepted document; yes, and it
+  is scope and needs a new RFC or a re-acceptance. **It amends `RFC 000`** and
+  is a separate document because editing `RFC 000` would be the thing it
+  forbids. Written after `RFC 045` took amendments to **nine of its twenty
+  sections, plus two added outright, after the owner accepted it** — including
+  a unit he had never read.
+
+`RFC 046` was proposed 2026-12-26 and **withdrawn the same
 day, before acceptance**, when the owner's *“verify carefully it matches my
 fundamental philosophy”* struck its justification and its remedy; it is listed
 under Archive and its surviving measurement is folded into `RFC 045`.

@@ -19,6 +19,41 @@ written** (`§3`). *Proposed 2026-12-26 by the architect.*
 two reported failures turned out to have a different cause than the unit, the
 roadmap row, or this architect first said.*
 
+**Re-acceptance requested 2026-12-26, on this text as it now stands.** The
+owner accepted this document once, on text proposed the same day. **Nine of its
+twenty sections now have amended bodies and two more were added outright** —
+including `§5.3`, an entire unit he had never read, and a struck proof
+obligation at `§6`. Acceptance stopped being a property of the text, and
+*“finally clean”* cannot survive a folder that says accepted about text nobody
+accepted. **[`RFC 047`](../proposed/047-errata-not-scope.md) is the rule that
+stops it recurring** — errata may land in an accepted document, scope may not —
+and this document is the one case it does not apply to retroactively. **Until
+the owner answers, the standing acceptance of 2026-12-26 is what governs**, and
+`§5.3` has already shipped under it; nothing here is being treated as
+unauthorized.
+
+## What you are accepting, as of 2026-12-26
+
+Stated in one place so it need not be reconstructed from nine amended sections.
+**This block adds nothing — every line is already an obligation in the body**,
+and if it disagrees with the body, the body wins.
+
+| | obligation | where | state |
+|---|---|---|---|
+| 1 | The two backend fixtures migrate **once per process**, not once per test | `§5.3` | **done**, `729674b` |
+| 2 | Every hand-written row in both modules carries a **fresh identifier**, and a row counts only when **every** unique column is fresh, `email` included | `§5.1` step 2 | **paused**, see below |
+| 3 | `--test-threads=1` leaves `test.yml` and `CONTRIBUTING.md` in **one commit**, on `PIN-001`'s 43-of-45 evidence | `§5.2` | not started |
+| 4 | Both backend `--lib` lines run **twice in the same job** — the machine-readable reader | `§5.2` | not started |
+| 5 | Both lines green unpinned on a fresh database, timed whole against the pinned figure | `§5.2` | not started |
+| 6 | No move to `connect_isolated_test_database`, no new fixture, nothing in `.github/` beyond the flag and the repeated run | `§5.1`, `§7` | **under measurement** |
+| 7 | Every report states **where each number was taken** — dev machine or CI runner | `§6` | held |
+
+**Two of those are live questions, not settled obligations.** Row 2 is paused
+and row 6 is being measured, because `§3`'s rejection of isolation rested on a
+cost figure that was wrong and on a reading of the owner's own cost sentences
+that inverted both of them. **If the measurement favours isolation, rows 2, 4
+and 6 change — and by `RFC 047` that is a new RFC, not an edit to this one.**
+
 ## Summary
 
 Two test modules cannot be run twice against the same PostgreSQL or MariaDB
@@ -27,15 +62,27 @@ violation, because they seed rows under hand-written identifiers into a
 database that nothing resets. **In CI this is invisible**, because every job
 gets a new service container. **Locally it looks like flakiness.**
 
-This RFC does three things: it states what the modules actually depend on, it
-replaces the hand-written identifiers with fresh ones — **the pattern this
-crate already chose for the identical case** — and it makes the property
-*readable by a machine* rather than written down, by running those tests twice
-in the same job.
+This RFC does four things: it states what the modules actually depend on; it
+makes those modules **migrate once rather than once per test** (`§5.3`,
+`MIG-001`, complete); it replaces the hand-written identifiers with fresh ones
+(`§5.1` step 2); and it makes the property *readable by a machine* rather than
+written down, by running those tests twice in the same job (`§5.2`).
 
 **It also removes `--test-threads=1` from the 43 run lines that `PIN-001`
 measured as not needing it** — but on that unit's evidence and with that
 unit's own caveat, not on the claim this RFC withdraws.
+
+**Two corrections to this summary, 2026-12-26, both errata.** It described
+three things and the document now has four — `MIG-001` was added at `§5.3`
+after the owner accepted this text, and that addition is one of the reasons
+the document is back for re-acceptance. And it called fresh identifiers *“the
+pattern this crate already chose for the identical case”*: **that is wrong.**
+`con005` chose it, but `pool::connect_isolated_test_database` — a fresh,
+uniquely-named, migrated database per test — is what `peisear-web`'s
+integration harness, `peisear-notify` and four `peisear-storage` modules use,
+including for these two backends. **These two modules are the holdouts, not the
+precedent.** `§3` rejected isolation for them and that rejection is now under
+measurement.
 
 ## 1 — What was found, measured at source
 

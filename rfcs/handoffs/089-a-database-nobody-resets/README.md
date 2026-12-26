@@ -1,9 +1,10 @@
 # Series 089 — A database nobody resets
 
-**Series `089` is paused, 2026-12-26, pending an owner decision. `MIG-001`
-landed as `729674b` and is accepted. `SED-001` step 2 was handed over earlier
-the same day and is now withdrawn from flight — do not start it, and if you
-have started, stop and keep what you have.** `PIN-002` was never handed over.
+**Series `089` is open again, 2026-12-26. Start with
+[`ISO-001`](ISO-001-measure-the-isolated-database.md) — it measures, it does
+not land, and it does not merge.** `MIG-001` landed as `729674b` and is
+accepted. **`SED-001` step 2 stays paused** and `PIN-002` is not handed over;
+neither may start before `ISO-001` reports.
 
 **Why, plainly: the architect may have chosen the wrong design for this whole
 series, and `SED-001` step 2 is that design.** `RFC 045 §3` rejected moving
@@ -17,8 +18,17 @@ does for these very backends** — `peisear-web`'s integration harness,
 `peisear-notify`, and four `peisear-storage` modules all use it; these two are
 the holdouts. Asking you to add fresh-identifier discipline to the last two
 holdouts, while a `--test-threads=1` pin stays on MariaDB to hide a deadlock,
-is more mechanisms rather than fewer. **The owner decides whether to reopen
-that choice.** Nothing is wrong with your work or with `MIG-001`.
+is more mechanisms rather than fewer. **The owner reopened that choice on
+2026-12-26** — *"Accepted as recommended."* — and `ISO-001` is the measurement
+he commissioned. Nothing is wrong with your work or with `MIG-001`.
+
+**`ISO-001` is a measurement unit and the first in this series to take a number
+from CI's own runner**, which `PIN-001`, `SED-001` and `MIG-001` all could not.
+It needs **no change to any workflow file**: `CI` already carries
+`workflow_dispatch`. Read its table of *which question goes in which
+environment* before you start — the cost question and the correctness question
+want opposite machines, and mixing them is how this series got `§3` wrong in
+the first place.
 
 **`MIG-001` is accepted and committed.** The guard works completely: zero
 panics at `migrated_pool()`'s `.expect("migrate")`, down from 18 of 62, on two
@@ -137,4 +147,5 @@ round 1, and it was the architect's.
 |---|---|---|
 | [`MIG-001`](MIG-001-the-migration-runs-once.md) | **accepted and landed 2026-12-26, `729674b`** | The two backend fixtures migrate once per process, not once per test. `RFC 045 §5.3`, `§4.3` for what it measured |
 | [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted; step 2 handed over then PAUSED the same day, 2026-12-26** | Step 2 — fresh identifiers — now covers **every** hand-written row whatever conflict clause it carries, and a row counts as covered only when **every** unique column is fresh, `email` included. It closes `RFC 045 §7`'s PostgreSQL `users_email_key` race. It does **not** close MariaDB's `1213`, and is not expected to |
+| [`ISO-001`](ISO-001-measure-the-isolated-database.md) | **in flight, handed over 2026-12-26** | Measures `connect_isolated_test_database` for both modules: correctness unpinned on the dev machine, cost on **CI's own runner** via `workflow_dispatch`. Branch only, never merged. `RFC 045 §7`'s fallback clause, commissioned by the owner |
 | `PIN-002` | **not handed over, and its scope is unsettled** | The repeated run, and `--test-threads=1` leaving `test.yml` and `CONTRIBUTING.md`. `RFC 045 §5.2`. **Last of the three**, and it now also owns the unpinned-green cell. `§8` records that unpinning **MariaDB** may not be achievable within this RFC's bans, in which case that line stays pinned — a scope decision the owner authorizes, not this series |
