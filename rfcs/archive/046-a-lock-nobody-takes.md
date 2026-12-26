@@ -1,14 +1,47 @@
 # RFC 046: A lock nobody takes
 
-**Status**: *Proposed 2026-12-26 by the architect.* Found while reviewing
-`SED-001`'s step-1 measurement, in the one failure that unit's report could not
-place — and traced to a mechanism **neither `RFC 045` nor the report nor the
-architect had**. The owner authorized this document the same day, *"Yes."*,
-after being told what it would say.
+**Status**: **Withdrawn** 2026-12-26, the day it was proposed, **before it was
+accepted**. The owner answered *"Yes. However, verify carefully it matches my
+fundamental philosophy."* — **and the verification struck this document's
+justification, its remedy and one of its own figures.** The finding it is built
+on is real and measured, and **the measurement survives**; it has been folded
+into [`RFC 045` — A database nobody
+resets](../accepted/045-a-database-nobody-resets.md) `§2`, `§4.2`, `§5.3` and
+`§8`, where it belongs. *Proposed 2026-12-26 by the architect.*
 
-**Supersedes nothing. Blocks [`RFC 045` — A database nobody
-resets](../accepted/045-a-database-nobody-resets.md) at `§5.1` step 2 and
-`§5.2` (`PIN-002`).**
+**What the verification struck, all of it the architect's:**
+
+1. **`§1.3`'s harm is a deployment this project does not support.**
+   `NFR-PERF-001` — **P1, Implemented** — reads *“teams of roughly 5–30 users on
+   a single node with SQLite. Horizontal scaling is out of scope.”* This
+   document argued from rolling restarts and second containers **without
+   reading that requirement**, which was one grep away. The product calls
+   `pool::migrate` **once per process** and is not exposed in the shape the
+   project supports.
+2. **`§8`'s *“first user-visible change in four releases”* cannot happen.** In a
+   single-node deployment there is never a second migrator, so the refusal
+   path this document proposed would never fire. A user-visible change was
+   offered to the owner that no supported deployment would ever see.
+3. **`§2`'s rule was universal and `§5`'s remedy covered one backend of
+   three.** `§8` excused **SQLite — the default, and the only backend
+   `NFR-PERF-001` names** — as *“not measured here and not claimed either
+   way”*. `sqlx`'s SQLite migration lock is `Ok(())`, a literal no-op
+   (`sqlx-sqlite/src/migrate.rs:123-125`). **A rule stated for peisear and
+   implemented for a third of it is not a rule.**
+4. **The remedy was larger than the defect.** `§5.1` proposed MariaDB-specific
+   locking code, `set_locking(false)`, a startup refusal and an error path —
+   permanently, to guard an unsupported configuration. **What actually
+   misbehaves is a test fixture calling `migrate()` once per test instead of
+   once**, which no backend guarantees is safe. The replacement is one
+   once-guard in two fixtures: no product change, no new API, no new error
+   variant, nothing user-visible.
+
+**What survives, and is why this file is kept rather than deleted**: `§1.2`'s
+measurement. `sqlx` asks MariaDB for a migration lock with a negative timeout,
+MariaDB rejects it as *“Incorrect timeout value”* with a **warning** rather than
+an error, returns `NULL`, and `sqlx` discards it. That is a real upstream
+defect, measured at a `mariadb:11` server, and `RFC 045 §8` now records it as a
+named prerequisite should `NFR-PERF-001` ever change.
 
 ## Summary
 
@@ -90,6 +123,9 @@ row to collide with and migrators race to apply migration 1; why
 nothing to race; and why the count is 18 one time and 19 the next.
 
 ### 1.3 Where the harm lives
+
+**— Struck in full. See the Status block above: `NFR-PERF-001` puts this
+deployment out of scope, and the product migrates once per process.**
 
 `pool::migrate` is one function per backend and the fixture does not have its
 own. `crates/peisear/src/main.rs:263` calls it at server startup, directly
@@ -268,7 +304,7 @@ claimed either way**.
 cannot fail silently, and `SED-001`'s cases 3 and 4 ran it unpinned on two
 fresh containers, 76/76 both times.
 
-**One user-visible change**, the first in four releases: a MariaDB instance that
+**— Struck.** ~~**One user-visible change**, the first in four releases:~~ a MariaDB instance that
 cannot take the migration lock refuses to start, by name, instead of migrating
 unlocked. That is the point of the change rather than a side effect, and it is
 the owner's to weigh.

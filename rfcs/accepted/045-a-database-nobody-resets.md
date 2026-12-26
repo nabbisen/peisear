@@ -3,7 +3,14 @@
 **Status**: **Accepted** 2026-12-26 by the owner, *"Yes. Accepted."*, proposed
 the same day. **Amended 2026-12-26** by `SED-001`'s measurement — `§4`'s
 falsification was taken and its outcome is recorded at `§4.1`; `§1.1`'s
-population was short by one and is corrected there. He authorized the `0.86.0` row earlier the same
+population was short by one and is corrected there. **Amended again the same day**, after the owner answered
+*"Yes. However, verify carefully it matches my fundamental philosophy."* to a
+separate RFC: that verification **withdrew
+[`RFC 046`](../archive/046-a-lock-nobody-takes.md) before it was accepted** and
+folded its surviving measurement in here — `§2.1` is the companion rule,
+`§4.2` the measurement, `§5.3` the unit, `§8` the bound. **Four of that
+document's claims were the architect's and all four were struck**, including a
+harm argued from a deployment `NFR-PERF-001` puts out of scope. He authorized the `0.86.0` row earlier the same
 day with *"Yes. Authorized. Verify carefully each of them matches my
 fundamental philosophy."* — and **that verification struck three of the
 architect's own claims, and changed the remedy, before this document was
@@ -127,6 +134,26 @@ that release was about. The reader is the property itself: **the two backend
 database fails the second run, immediately, by name, in the job that
 introduced it. Nothing to maintain, nothing to go stale, and no new code.
 
+### 2.1 The companion rule, added 2026-12-26
+
+**A test that shares a database migrates it once, not once per test.**
+
+Same subject as `§2`, same two modules, and found the same way: by measuring.
+`§2` says what a test may not assume about a database's *contents*; this says
+what it may not assume about its *schema*. Both are the precondition nobody
+wrote down, which is what this RFC is about.
+
+**Why it is a rule and not an implementation note**: no backend peisear
+supports guarantees that concurrent `migrate()` calls against one database are
+safe. PostgreSQL happens to be safe because `sqlx` takes a working advisory
+lock. **MariaDB's lock is inert and SQLite's is a literal no-op**, both
+measured in `§4.2`. A fixture that relies on the one backend that happens to
+hold is relying on an accident.
+
+**Read by the same reader**, at no extra cost: the MariaDB `--lib` line
+**unpinned** fails today on a fresh database's *first* run, so `§2`'s repeated
+run covers this rule too. One reader, two rules.
+
 ## 3 — What the verification struck
 
 The owner authorized the row and asked for the check. Three claims in it were
@@ -197,13 +224,70 @@ seeded row. `SED-001` classified it as this series' *"anything else"* and
 correct — `§6` requires both lines green on a second consecutive run *pinned
 and unpinned*, and no amount of fresh identifiers reaches that cell.
 
-The cause is **[`RFC 046` — A lock nobody takes](../proposed/046-a-lock-nobody-takes.md)**:
+The cause is **[`RFC 046` — A lock nobody takes](../archive/046-a-lock-nobody-takes.md)**:
 `sqlx`'s migration lock is inert against MariaDB, so concurrent migrators race.
 It is a product defect, not a fixture one, and it is **not** folded into this
 RFC — this document's rule is test hygiene, that one's is migration safety.
 **`§5.1` step 2 and `§5.2` are both blocked on it.**
 
+### 4.2 Why the fourth axis fails, measured 2026-12-26
+
+**All 19 of `dialect::mariadb_tests`' own tests call `migrated_pool()`, and in
+case 7 all 19 failed** — every panic at `mariadb_tests.rs:26:39`, which is that
+fixture's `.expect("migrate")`. The 43 that passed are the crate's other
+tests. Counted from the log and from the module, not inferred:
+
+```
+17x  Duplicate entry '1' for key 'PRIMARY'   (_sqlx_migrations)
+ 1x  Duplicate entry '2' for key 'PRIMARY'   (_sqlx_migrations)
+ 1x  1146  Table 'peisear_ci.issues' doesn't exist   while applying migration 2
+```
+
+The last is the telling one: a migrator read the tracking table, concluded
+migration 1 was applied, skipped it, and ran migration 2 against tables that
+did not exist. **Nineteen migrators racing, not nineteen tests colliding.**
+
+**`sqlx 0.8.6` does ask for a lock on every backend**, enabled by default
+(`sqlx-core/src/migrate/migrator.rs:49-54`) and held across the apply loop
+(`:147-182`). The three answers differ:
+
+| backend | call | holds? |
+|---|---|---|
+| postgres | `pg_advisory_lock($1)` (`sqlx-postgres/src/migrate.rs:182`) | **yes** — returns void, blocks, cannot fail |
+| mariadb | `GET_LOCK(?, -1)` (`sqlx-mysql/src/migrate.rs:146`) | **no** — see below |
+| sqlite | `Ok(())` (`sqlx-sqlite/src/migrate.rs:123-125`) | **no** — a literal no-op, by design |
+
+**All three discard the return value.** That is harmless for the first and
+meaningless for the third, but not for the second. Measured at a `mariadb:11`
+probe container, server `11.8.10-MariaDB-ubu2404`, the version
+`.github/workflows/test.yml:1641` already names:
+
+```
+SELECT GET_LOCK('t1', -1)  ->  NULL     IS_USED_LOCK('t1')  ->  NULL
+SELECT GET_LOCK('t2', 10)  ->  1        IS_USED_LOCK('t2')  ->  7
+SHOW WARNINGS: 1411  Incorrect timeout value: '-1' for function get_lock
+```
+
+**MariaDB rejects the negative timeout `sqlx` hardcodes**, acquires nothing,
+raises a *warning* rather than an error — so the call succeeds and `?` passes —
+and answers `NULL`, which is thrown away. MySQL reads a negative timeout as
+infinite; MariaDB does not.
+
+**This is not a product defect, and `RFC 046` was withdrawn for saying it
+was.** `NFR-PERF-001` — **P1, Implemented** — is *“teams of roughly 5–30 users
+on a single node with SQLite. Horizontal scaling is out of scope.”* The
+product calls `pool::migrate` **once per process** (`main.rs:263`) and is not
+exposed in the shape this project supports. **The fixture calls it 19 times**,
+which the product never does. `§8` records what would have to change first if
+that requirement ever does.
+
 ## 5 — Units
+
+**The section numbers are identifiers, not the order.** They are cited by the
+handoffs and by `SED-001`'s report, so they do not move. **The order of work
+is `§5.3`, then `§5.1` step 2, then `§5.2`** — set 2026-12-26 on `SED-001`'s
+measurement, because `§5.2` removes the pin and the pin is currently the only
+thing keeping MariaDB migrations safe in CI.
 
 ### 5.1 `SED-001` — rows carry their own identity
 
@@ -219,8 +303,16 @@ and visible in the assertions, so the work is mechanical; what is not
 mechanical is that **assertions naming an id must keep naming the same row**,
 which is what the second run proves.
 
-**Not in this unit**: no change to `migrated_pool()`'s shape, no move to
-`connect_isolated_test_database`, no new fixture.
+**Not in this unit**: no move to `connect_isolated_test_database`, no new
+fixture. **Amended 2026-12-26** — this unit originally also forbade changing
+`migrated_pool()`'s shape. `§5.3` now changes exactly one line of it, so the
+ban is narrowed to: `SED-001` does not change it, `MIG-001` does, and neither
+touches how it connects.
+
+**`SED-001` step 1 is complete and accepted** (2026-12-26). It measured all
+eight cases and stopped, correctly, under `§4`. **Step 2 is blocked on
+`§5.3`**, because `§6` requires the unpinned cell and no amount of fresh
+identifiers reaches it.
 
 ### 5.2 `PIN-002` — the flag leaves, and the property gets its reader
 
@@ -235,12 +327,43 @@ which is what the second run proves.
    pinned figure. The roadmap row carried a 4.7×–9.7× claim built from four
    targets; this replaces an extrapolation with a number.
 
+### 5.3 `MIG-001` — the migration runs once
+
+**Added 2026-12-26, and it runs before `§5.1` step 2 and `§5.2`.** Folded in
+from the withdrawn [`RFC 046`](../archive/046-a-lock-nobody-takes.md), whose
+measurement stands and whose remedy did not.
+
+**The whole of it**: the two backend fixtures call `crate::pool::migrate` once
+per process instead of once per test. `migrated_pool()` keeps its shape — same
+signature, same `DATABASE_URL`, same per-test pool — and only the `migrate`
+call moves behind a process-wide once-guard.
+
+**Nothing in the product changes.** No lock, no `set_locking`, no startup
+refusal, no new `StorageError` variant — which matters, because
+`peisear-web/src/error.rs:216` matches that enum **exhaustively, with no
+wildcard arm**, so a variant is not free. `RFC 046` proposed all four of those
+things and `§3` of that document records why they went.
+
+**One mechanism risk, to measure rather than assume**: each test is its own
+`#[tokio::test]` runtime, so a once-guard is awaited from many runtimes. If the
+chosen guard does not hold across them, **say so and stop** — do not reach for
+a sleep, a retry, or `--test-threads=1`, which is the flag this series exists
+to remove. The guard's shape is the unit's to choose and to justify; this RFC
+fixes the property, not the type.
+
+**Not in this unit**: no change to `pool::migrate` itself, no change to the
+PostgreSQL or SQLite product paths, no row identifiers (`§5.1` step 2), and
+nothing in `.github/`.
+
 ## 6 — Proof required
 
 - The `§5.1` table: **four results per backend, on fresh databases**, each
   classified from its own log, with failing tests named.
 - After the fix: **both backend `--lib` lines green on a second consecutive
   run**, pinned and unpinned, on a database that already ran them.
+- **`§5.3` first**: the MariaDB `--lib` line **green unpinned on a fresh
+  database** — the one cell that is red today, 19 of 19 — and PostgreSQL and
+  SQLite `--lib` still green, to show the fixture edit stayed in the fixture.
 - The whole documented block, **timed unpinned**, against its pinned figure.
 - `fmt`, `clippy -D warnings`, and the full per-target block, per `DEC-007`.
 - **A statement of where every number was taken** — dev machine or CI runner.
@@ -258,6 +381,12 @@ which is what the second run proves.
   message, no configuration — and that makes `0.86.0` the third consecutive
   release with nothing user-visible, which the roadmap row states for the
   owner rather than hides.
+- **It does not fix `sqlx`.** The MariaDB lock defect in `§4.2` is upstream.
+  Reporting it there is **outward-facing and the owner's to decide**.
+- **It does not explain `SED-001`'s third signature.** Case 8's second run
+  failed one test with `1213 Deadlock found when trying to get lock`, on a
+  database whose migrations were already applied, so `§4.2` cannot be its
+  cause. **Unexplained, recorded so it is not lost**, and out of scope.
 - **It adds no requirement**, and the register's population guard stays at
   182.
 - **It does not retrofit the other shared-database modules.** `con005` already
@@ -266,7 +395,19 @@ which is what the second run proves.
 
 ## 8 — Bounds
 
-Two units, two commits, one series. The first unit may stop the release
+**Three units, three commits, one series** — `§5.3` was added 2026-12-26 and
+runs first.
+
+**One thing is recorded here rather than fixed, deliberately.** `§4.2` measured
+that `sqlx`'s migration lock is inert on MariaDB and absent on SQLite. peisear
+is safe from that **only** because `NFR-PERF-001` puts horizontal scaling out
+of scope and the product migrates once per process. **If that requirement ever
+changes, this is a named prerequisite**: two peisear processes migrating one
+MariaDB or SQLite database have nothing serializing them, and the failure is
+not a clean error but a schema recorded as migrated and not migrated. Written
+down so the cost is already known rather than discovered.
+
+The original bound stands:  The first unit may stop the release
 entirely under `§4`, and that is a success rather than a failure of this
 document. Nothing here authorizes a force-push, a tag edit, a workflow change
 beyond the single flag and the repeated run, or any change to repository

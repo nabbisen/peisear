@@ -1,28 +1,42 @@
 # Series 089 — A database nobody resets
 
-**Series `089` is paused, 2026-12-26. Nothing here is in flight. Do not start
-a unit from this series until this line says otherwise.**
+**Series `089` is open, 2026-12-26. Start with `MIG-001`, and read `§1` of
+this file before you read the unit.** `SED-001` step 2 and `PIN-002` are both
+**blocked behind it** and must not start first.
 
-**`SED-001`'s step 1 is accepted** — the measurement was taken on all eight
-cases, the premise holds on three axes of four, and **stopping at step 1 was
-the right call**, confirmed against `§1` of this file and `RFC 045 §6`. Its
-report also surfaced a failure the RFC could not place, and the review traced
-that to a **product defect**: on MariaDB, `sqlx`'s migration lock is inert, so
-`pool::migrate` runs unlocked for every caller including the server's own
-startup. **`SED-001` step 2 and `PIN-002` are both blocked on that being
-fixed**, and the fix is [`RFC 046` — A lock nobody
-takes](../../proposed/046-a-lock-nobody-takes.md), **proposed and not yet
-accepted**. Its unit, `MIG-001`, will be handed over from **its own series**,
-not this one, once the owner accepts it.
+**`SED-001`'s step 1 is accepted.** The measurement was taken on all eight
+cases, `RFC 045 §1` holds on three axes of four, and **stopping at step 1 was
+the right call** — `§6` requires the unpinned cell and no amount of fresh
+identifiers reaches it. Your report also surfaced a failure the RFC could not
+place, and **the architect's own first answer to it was wrong twice over**:
+first in explaining it, then in an entire RFC built on the explanation, which
+the owner's philosophy check withdrew before acceptance
+([`RFC 046`](../../archive/046-a-lock-nobody-takes.md), kept in `archive/` with
+all four struck claims named). **What survives is the measurement**, and it is
+now `RFC 045 §4.2`: `sqlx` asks MariaDB for a migration lock with a negative
+timeout, MariaDB refuses it with a *warning* rather than an error, and the
+`NULL` that says so is discarded — so **19 migrators race**, which is what your
+case 7 measured.
 
-**Nothing in this series is yours to pick up in the meantime.** The row-identity
-fix is mechanical and still correct, and it still must not land first.
+**`MIG-001` is the fix and it is small**: the two fixtures migrate **once per
+process** instead of once per test. **Nothing in the product changes.** If you
+find yourself editing `pool::migrate`, adding an error variant, or reaching
+for `--test-threads=1`, stop — the first RFC tried three of those and none of
+them survived.
+
+**Two corrections of the architect's are yours to know about**, because both
+were in documents you were handed: `SED-001`'s command table specified an
+invocation that cannot compile, now fixed with a note saying whose fault it
+was; and `RFC 045 §1.1`'s identifier list was short by one, which **your report
+found** — `i-move-parent`. Reporting both is the behaviour to keep.
 
 **Governing RFC**: [`RFC 045` — A database nobody
 resets](../../accepted/045-a-database-nobody-resets.md), **accepted
 2026-12-26** by the owner, *"Yes. Accepted."*, proposed the same day and
-**amended that evening** by `SED-001`'s own measurement — `§4.1` records the
-falsification outcome and `§1.1`'s population is corrected by one id.
+**amended twice that evening** — `§4.1` records the falsification outcome,
+`§1.1`'s population is corrected by one id, and `§2.1`/`§4.2`/`§5.3`/`§8`
+carry what survived of the withdrawn `RFC 046`. **One RFC governs this
+series**; no second series was opened.
 
 ## 1 — The premise you are given is derived, not measured, and you may overturn it
 
@@ -78,6 +92,6 @@ round 1, and it was the architect's.
 
 | unit | status | what it is |
 |---|---|---|
-| [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted 2026-12-26; step 2 held** | Step 1 measured the premise on fresh databases and **stopped**, per `§1` of this file. Step 2 — fresh identifiers — is **blocked on `RFC 046`**, whose measurement it needs before its own proof in `RFC 045 §6` can close |
-| `PIN-002` | **not handed over** | The repeated run, and `--test-threads=1` leaving `test.yml` and `CONTRIBUTING.md` in one commit. Specified in `RFC 045 §5.2`; **blocked behind both `RFC 046` and `SED-001` step 2** — the pin is currently the only thing keeping MariaDB migrations safe in CI |
-| `MIG-001` | **not in this series** | The migration lock peisear owns. Specified in `RFC 046 §5.1`; comes from that RFC's own series once it is accepted |
+| [`MIG-001`](MIG-001-the-migration-runs-once.md) | **in flight, handed over 2026-12-26** | The two backend fixtures migrate once per process, not once per test. `RFC 045 §5.3`. **Runs first** |
+| [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted 2026-12-26; step 2 blocked** | Step 1 measured the premise on fresh databases and **stopped**, per `§1` of this file. Step 2 — fresh identifiers — waits for `MIG-001`, because `RFC 045 §6`'s unpinned cell is unreachable until the migration race is gone |
+| `PIN-002` | **not handed over** | The repeated run, and `--test-threads=1` leaving `test.yml` and `CONTRIBUTING.md` in one commit. `RFC 045 §5.2`. **Last of the three** — the pin is currently the only thing keeping MariaDB migrations safe in CI, so it leaves only after `MIG-001` and `SED-001` step 2 |

@@ -76,10 +76,10 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-| ID | Title | Target |
-|---|---|---|
-| 046 | [A lock nobody takes](./proposed/046-a-lock-nobody-takes.md) — **proposed 2026-12-26** by the architect, and the owner authorized writing it the same day, *“Yes.”*, after being told what it would say. **Found while reviewing `SED-001`'s step-1 measurement**, in the one failure that unit's report could not place: on MariaDB, `sqlx` asks for a migration lock, is refused by a *warning* rather than an error, and discards the `NULL` that would have said so — so **peisear migrates unlocked, including at server startup** (`main.rs:263`). Measured at a `mariadb:11` server, not derived (`§1.2`). **Blocks `RFC 045 §5.1` step 2 and `PIN-002`.** Accepting it is a separate decision from authorizing the `0.86.0` row. | `0.86.0` |
-
+**None today.** `RFC 046` was proposed 2026-12-26 and **withdrawn the same
+day, before acceptance**, when the owner's *“verify carefully it matches my
+fundamental philosophy”* struck its justification and its remedy; it is listed
+under Archive and its surviving measurement is folded into `RFC 045`.
 `RFC 045` was proposed 2026-12-26 and accepted the same day,
 and is listed below. `RFC 044` was proposed 2026-12-24 and accepted the same day,
 and is listed below. `RFC 038` was proposed 2026-12-14 and accepted the same day,
@@ -146,7 +146,11 @@ he laid out; nothing here creates one.**
 
 ## Archive
 
-None.
+Withdrawn or superseded.
+
+| ID | Title | Target |
+|---|---|---|
+| 046 | [A lock nobody takes](./archive/046-a-lock-nobody-takes.md) — **Withdrawn 2026-12-26**, the day it was proposed and **before it was accepted**. The owner answered *“Yes. However, verify carefully it matches my fundamental philosophy.”*, **and the verification struck the document's justification, its remedy and one of its own figures** — all four claims the architect's. It argued a production harm from rolling restarts and second containers while **`NFR-PERF-001` (P1, Implemented) puts horizontal scaling out of scope**; it offered a user-visible change that no supported deployment could ever see; it stated a rule for peisear and implemented it for **one backend of three**, excusing **SQLite, the default**, whose `sqlx` migration lock is a literal `Ok(())`; and its remedy — MariaDB locking code, `set_locking(false)`, a startup refusal and an error path — was **larger than the defect**, which is a test fixture calling `migrate()` once per test instead of once. **Its measurement survives and is why the file is kept**: `sqlx` asks MariaDB for a migration lock with a negative timeout, MariaDB refuses it with a *warning* rather than an error, and the `NULL` that says so is discarded. Folded into [`RFC 045`](./accepted/045-a-database-nobody-resets.md) `§2.1`, `§4.2`, `§5.3` and `§8`. | — |
 
 ## Handoffs
 
