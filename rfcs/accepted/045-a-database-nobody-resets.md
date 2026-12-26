@@ -1,7 +1,9 @@
 # RFC 045: A database nobody resets
 
 **Status**: **Accepted** 2026-12-26 by the owner, *"Yes. Accepted."*, proposed
-the same day and **unamended**. He authorized the `0.86.0` row earlier the same
+the same day. **Amended 2026-12-26** by `SED-001`'s measurement — `§4`'s
+falsification was taken and its outcome is recorded at `§4.1`; `§1.1`'s
+population was short by one and is corrected there. He authorized the `0.86.0` row earlier the same
 day with *"Yes. Authorized. Verify carefully each of them matches my
 fundamental philosophy."* — and **that verification struck three of the
 architect's own claims, and changed the remedy, before this document was
@@ -53,6 +55,14 @@ cannot produce one.** Each of those five ids appears **exactly once** in
 `postgres_tests.rs`, each once in `mariadb_tests.rs`, and the two modules are
 behind mutually exclusive features so they never run in one process. A
 collision therefore cannot come from inside a single run.
+
+**Corrected 2026-12-26, after `SED-001` measured it.** *The five above are
+PostgreSQL's.* MariaDB's module seeds a **sixth**, `i-move-parent`
+(`mariadb_tests.rs:335`), which fails a second pinned run with the others — so
+that backend's second run fails **6 of 62**, not five. The reasoning in this
+section is unaffected: each id still appears exactly once per module and the
+modules still never run in one process. **Only the census was short**, which is
+what `§2` of the series README warned this list was not — the population.
 
 ### 1.2 What the modules actually depend on
 
@@ -164,6 +174,34 @@ falsification rather than a formality:
 This is the shape `0.84.0`'s review asked for and `0.85.0`'s philosophy check
 enforced: the claim that carries the work is the claim that gets measured
 first.
+
+### 4.1 The outcome, measured 2026-12-26 by `SED-001`
+
+**Confirmed on three axes of four**, each from its own log, on a fresh
+database per case, dev machine not CI runner:
+
+| backend | pinned ×1 | pinned ×2 | unpinned ×1 | unpinned ×2 |
+|---|---|---|---|---|
+| postgres | 76/76 | **71/76** — `§1.1`'s five ids | 76/76 | **71/76** — same five |
+| mariadb | 62/62 | **56/62** — those five plus `i-move-parent` | **see below** | **see below** |
+
+So `§1` holds, and holds for the stated reason: a second run against a seeded
+database collides on hand-written ids, pinned or not. **The pin was never what
+kept these two modules green**, exactly as `§3` already concluded.
+
+**The fourth axis produced neither outcome this section anticipated.** MariaDB
+unpinned cannot pass even once against a fresh database: 19 of 62 fail inside
+`migrated_pool()`'s own `.expect("migrate")`, with no duplicate key on any
+seeded row. `SED-001` classified it as this series' *"anything else"* and
+**stopped at step 1 rather than editing a test to fit the theory**, which was
+correct — `§6` requires both lines green on a second consecutive run *pinned
+and unpinned*, and no amount of fresh identifiers reaches that cell.
+
+The cause is **[`RFC 046` — A lock nobody takes](../proposed/046-a-lock-nobody-takes.md)**:
+`sqlx`'s migration lock is inert against MariaDB, so concurrent migrators race.
+It is a product defect, not a fixture one, and it is **not** folded into this
+RFC — this document's rule is test hygiene, that one's is migration safety.
+**`§5.1` step 2 and `§5.2` are both blocked on it.**
 
 ## 5 — Units
 

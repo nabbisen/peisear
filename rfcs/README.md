@@ -76,7 +76,11 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-**None today.** `RFC 045` was proposed 2026-12-26 and accepted the same day,
+| ID | Title | Target |
+|---|---|---|
+| 046 | [A lock nobody takes](./proposed/046-a-lock-nobody-takes.md) — **proposed 2026-12-26** by the architect, and the owner authorized writing it the same day, *“Yes.”*, after being told what it would say. **Found while reviewing `SED-001`'s step-1 measurement**, in the one failure that unit's report could not place: on MariaDB, `sqlx` asks for a migration lock, is refused by a *warning* rather than an error, and discards the `NULL` that would have said so — so **peisear migrates unlocked, including at server startup** (`main.rs:263`). Measured at a `mariadb:11` server, not derived (`§1.2`). **Blocks `RFC 045 §5.1` step 2 and `PIN-002`.** Accepting it is a separate decision from authorizing the `0.86.0` row. | `0.86.0` |
+
+`RFC 045` was proposed 2026-12-26 and accepted the same day,
 and is listed below. `RFC 044` was proposed 2026-12-24 and accepted the same day,
 and is listed below. `RFC 038` was proposed 2026-12-14 and accepted the same day,
 and is listed below. `RFC 037` was proposed 2026-12-13 and accepted the same day,

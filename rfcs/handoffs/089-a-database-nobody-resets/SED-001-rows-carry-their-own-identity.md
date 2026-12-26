@@ -22,11 +22,19 @@ run this suite.**
 
 | # | backend | command shape | runs |
 |---|---|---|---|
-| 1 | postgres | `cargo test -p peisear-storage --features postgres --lib -- --test-threads=1` | once |
+| 1 | postgres | `cargo test -p peisear-storage --no-default-features --features postgres --lib -- --test-threads=1` | once |
 | 2 | postgres | the same command | **twice consecutively, same database** |
 | 3 | postgres | the same command without `--test-threads=1` | once |
 | 4 | postgres | the same, unpinned | **twice consecutively, same database** |
-| 5–8 | mariadb | the same four, `--features mariadb` | — |
+| 5–8 | mariadb | the same four, `--no-default-features --features mariadb` | — |
+
+**The `--no-default-features` in that table was added 2026-12-26, after the
+fact.** As first handed over it read `--features postgres`, which **cannot
+compile**: `sqlite` stays on as a default feature and `dialect.rs:182-189`
+refuses the pair by name. The dev team found it, used the CI-matching shape
+from `test.yml:1284`, and said so in its report. **The architect's error** —
+written from memory rather than from the file that runs it, in a series that
+had already cited that file.
 
 **Each numbered case starts from a fresh database.** Say in the report how you
 made it fresh — a new container, or `DROP DATABASE`/`CREATE DATABASE` between
