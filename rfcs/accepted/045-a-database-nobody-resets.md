@@ -1,11 +1,11 @@
 # RFC 045: A database nobody resets
 
-**Status**: **Proposed** 2026-12-26 by the architect. The owner authorized the
-`0.86.0` row the same day with *"Yes. Authorized. Verify carefully each of them
-matches my fundamental philosophy."* — and **that verification struck three of
-the architect's own claims, and changed the remedy, before this document was
-written** (`§3`). Accepting this RFC is a separate decision from authorizing
-that row.
+**Status**: **Accepted** 2026-12-26 by the owner, *"Yes. Accepted."*, proposed
+the same day and **unamended**. He authorized the `0.86.0` row earlier the same
+day with *"Yes. Authorized. Verify carefully each of them matches my
+fundamental philosophy."* — and **that verification struck three of the
+architect's own claims, and changed the remedy, before this document was
+written** (`§3`). *Proposed 2026-12-26 by the architect.*
 *Scoped from `PIN-001`'s measurement of what `--test-threads=1` buys, whose
 two reported failures turned out to have a different cause than the unit, the
 roadmap row, or this architect first said.*
