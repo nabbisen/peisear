@@ -12,31 +12,19 @@ fn validation_key(e: StorageError) -> peisear_i18n::MessageKey {
     key
 }
 
-/// A fresh, fully-migrated PostgreSQL database. Reads `DATABASE_URL`,
-/// the same convention every other real-server test in this crate
-/// uses (`PG-001`'s own `pool::tests` precedent) -- CI's service
-/// container, not a local one.
-///
-/// `MIG-001` (`RFC 045 §5.3`): every test in this module calls this
-/// function, so `migrate` runs once per process behind `MIGRATED`
-/// rather than once per test. PostgreSQL's own advisory lock already
-/// made concurrent migrators safe here (`RFC 045 §4.2`), but the rule
-/// is about the fixture, not about which backend happens to hold --
-/// `mariadb_tests.rs`'s own twin gets the identical guard. `OnceCell`
-/// is `tokio::sync`'s, not `std`'s: each `#[tokio::test]` is its own
-/// runtime, and only a primitive that composes with `.await` -- not
-/// one that blocks a thread -- can be awaited safely from all of them
-/// without risking a deadlock against whichever runtime is migrating.
-async fn migrated_pool() -> Pool {
-    static MIGRATED: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
-
-    let url = std::env::var("DATABASE_URL")
-        .expect("DATABASE_URL must point at a real PostgreSQL server for this test");
-    let pool = crate::pool::connect(&url).await.expect("connect");
-    MIGRATED
-        .get_or_init(|| async { crate::pool::migrate(&pool).await.expect("migrate") })
-        .await;
-    pool
+/// `ISO-001` (`RFC 045 §7`'s fallback, measurement branch only --
+/// never merged): a fresh, uniquely-named, migrated database for this
+/// one test's exclusive use, the same mechanism
+/// `optimistic_lock_guards.rs`'s own PostgreSQL body already calls.
+/// Replaces the shared-database `migrated_pool()` this module used
+/// through `MIG-001` -- see `measure/iso-001`'s own report for why.
+/// Returns the `TestDatabase` guard alongside the pool; the caller
+/// must keep it alive for exactly as long as the pool is used, the
+/// same convention every existing caller follows.
+async fn migrated_pool() -> (Pool, crate::pool::TestDatabase) {
+    let test_database = crate::pool::connect_isolated_test_database().await;
+    let pool = test_database.pool().clone();
+    (pool, test_database)
 }
 
 /// `PG-003` §1: eleven triggers, measured against a live, migrated
@@ -47,7 +35,7 @@ async fn migrated_pool() -> Pool {
 /// schema's own).
 #[tokio::test]
 async fn eleven_triggers_exist_and_none_of_them_are_foreign_key_internals() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     let count: i64 = sqlx::query_scalar("SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal")
         .fetch_one(&pool)
         .await
@@ -63,7 +51,7 @@ async fn eleven_triggers_exist_and_none_of_them_are_foreign_key_internals() {
 /// both ways.
 #[tokio::test]
 async fn the_live_errcodes_and_the_real_registry_agree_both_ways() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     let codes = live_trigger_errcodes_postgres(&pool).await;
     assert!(
         !codes.is_empty(),
@@ -83,7 +71,7 @@ async fn the_live_errcodes_and_the_real_registry_agree_both_ways() {
 /// codes, not a committed file edit.
 #[tokio::test]
 async fn direction_1_catches_an_errcode_with_no_known_registry_entry() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     let mut codes = live_trigger_errcodes_postgres(&pool).await;
     codes.push("ZZ999".to_string());
     let v = every_errcode_is_known_postgres(&codes, TRIGGER_ERROR_CODES_POSTGRES);
@@ -95,7 +83,7 @@ async fn direction_1_catches_an_errcode_with_no_known_registry_entry() {
 /// code is still raised live, so direction 1 now calls it unknown.
 #[tokio::test]
 async fn direction_1_catches_a_known_code_removed_from_the_registry() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     let codes = live_trigger_errcodes_postgres(&pool).await;
     let shrunk: Vec<(&str, peisear_i18n::MessageKey)> = TRIGGER_ERROR_CODES_POSTGRES
         .iter()
@@ -110,7 +98,7 @@ async fn direction_1_catches_a_known_code_removed_from_the_registry() {
 /// at all -- dead rather than mismatched.
 #[tokio::test]
 async fn direction_2_catches_a_known_code_no_live_trigger_raises() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     let codes = live_trigger_errcodes_postgres(&pool).await;
     let mut widened: Vec<(&str, peisear_i18n::MessageKey)> = TRIGGER_ERROR_CODES_POSTGRES.to_vec();
     widened.push((
@@ -151,7 +139,7 @@ async fn seed_one_issue(pool: &Pool, issue_id: &str) {
 /// that out.
 #[tokio::test]
 async fn translate_trigger_error_maps_a_real_self_parent_violation() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     seed_one_issue(&pool, "i-self-parent").await;
 
     let err = sqlx::query(
@@ -173,7 +161,7 @@ async fn translate_trigger_error_maps_a_real_self_parent_violation() {
 /// already covers in detail.
 #[tokio::test]
 async fn translate_trigger_error_maps_all_four_remaining_validations() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
 
     // E_SUB_ISSUE_DEPTH: a sub-issue of a sub-issue.
     seed_one_issue(&pool, "i-parent-1").await;
@@ -257,7 +245,7 @@ async fn translate_trigger_error_maps_all_four_remaining_validations() {
 /// reasoning `dialect::tests`'s own SQLite sibling gives.
 #[tokio::test]
 async fn self_parent_is_refused_even_when_it_is_not_the_first_assignment() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     seed_one_issue(&pool, "i-not-first").await;
 
     let err = sqlx::query(
@@ -277,7 +265,7 @@ async fn self_parent_is_refused_even_when_it_is_not_the_first_assignment() {
 /// `fn_issues_planned_range_check`'s `_update` trigger.
 #[tokio::test]
 async fn planned_range_is_refused_even_when_it_is_not_the_first_assignment() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     seed_one_issue(&pool, "i-dates-not-first").await;
 
     let err = sqlx::query(
@@ -301,7 +289,7 @@ async fn planned_range_is_refused_even_when_it_is_not_the_first_assignment() {
 /// transaction level on PostgreSQL.
 #[tokio::test]
 async fn two_writes_in_one_postgres_transaction_still_advance_the_lock_token() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     seed_one_issue(&pool, "i-token").await;
 
     let mut tx = pool.begin().await.expect("begin");
@@ -482,7 +470,7 @@ fn stale_guard_is_plain_equality_on_postgres() {
 /// takes to run, not a claim the two formulas round differently.
 #[tokio::test]
 async fn age_in_days_matches_julianday_within_a_tenth_of_a_day() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     let five_days_ago = chrono::Utc::now() - chrono::Duration::days(5);
     // `EXTRACT(EPOCH FROM ...)` returns `NUMERIC` on PostgreSQL,
     // always -- regardless of its argument -- so the result needs an
@@ -507,7 +495,7 @@ async fn age_in_days_matches_julianday_within_a_tenth_of_a_day() {
 /// against known-age timestamps on both sides of a 7-day window.
 #[tokio::test]
 async fn a_relative_time_filter_matches_sqlites_own_window() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
 
     let within: bool = sqlx::query_scalar("SELECT ($1::timestamptz >= now() + $2::interval)")
         .bind(chrono::Utc::now() - chrono::Duration::days(3))
@@ -539,7 +527,7 @@ async fn a_relative_time_filter_matches_sqlites_own_window() {
 async fn date_cast_to_text_matches_sqlites_date_function() {
     use chrono::TimeZone;
 
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     let ts = chrono::Utc.with_ymd_and_hms(2026, 3, 7, 23, 59, 0).unwrap();
     let day: String = sqlx::query_scalar("SELECT ($1::timestamptz::date::text)")
         .bind(ts)
@@ -561,7 +549,7 @@ async fn date_cast_to_text_matches_sqlites_date_function() {
 /// actually has: a `SET` list that forgot the column.
 #[tokio::test]
 async fn recapturing_a_sprint_record_still_bumps_captured_at() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     let user_id = uuid::Uuid::new_v4().to_string();
     crate::users::insert(
         &pool,
@@ -634,7 +622,7 @@ async fn recapturing_a_sprint_record_still_bumps_captured_at() {
 /// one production path exercising only one spelling.
 #[tokio::test]
 async fn on_conflicts_column_list_parses_the_same_with_or_without_a_leading_space() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     // A `TEMP TABLE` is scoped to the physical connection that
     // created it, not to the pool -- `PgPool`'s own `.execute(&pool)`
     // may hand each call a different pooled connection, so every
@@ -690,7 +678,7 @@ async fn on_conflicts_column_list_parses_the_same_with_or_without_a_leading_spac
 /// integer columns and are out of this predicate's own scope.
 #[tokio::test]
 async fn no_column_in_this_schemas_own_tables_is_narrower_than_eight_bytes() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     let offenders: Vec<(String, String)> = sqlx::query_as(
         "SELECT table_name, column_name FROM information_schema.columns \
          WHERE table_schema = 'public' AND data_type IN ('integer', 'smallint') \
@@ -716,7 +704,7 @@ async fn no_column_in_this_schemas_own_tables_is_narrower_than_eight_bytes() {
 /// real value to be the read this round's own defect was about.
 #[tokio::test]
 async fn issues_find_returns_a_real_issue_with_a_non_null_effort() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
     let user_id = uuid::Uuid::new_v4().to_string();
     crate::users::insert(
         &pool,
@@ -777,7 +765,7 @@ async fn issues_find_returns_a_real_issue_with_a_non_null_effort() {
 /// only checked "some count comes back"; this one would not.
 #[tokio::test]
 async fn wip_violators_counts_a_user_over_their_effective_limit_but_not_one_at_it() {
-    let pool = migrated_pool().await;
+    let (pool, _test_database) = migrated_pool().await;
 
     let over_id = uuid::Uuid::new_v4().to_string();
     crate::users::insert(
