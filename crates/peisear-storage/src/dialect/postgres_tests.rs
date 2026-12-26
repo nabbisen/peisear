@@ -16,11 +16,26 @@ fn validation_key(e: StorageError) -> peisear_i18n::MessageKey {
 /// the same convention every other real-server test in this crate
 /// uses (`PG-001`'s own `pool::tests` precedent) -- CI's service
 /// container, not a local one.
+///
+/// `MIG-001` (`RFC 045 §5.3`): every test in this module calls this
+/// function, so `migrate` runs once per process behind `MIGRATED`
+/// rather than once per test. PostgreSQL's own advisory lock already
+/// made concurrent migrators safe here (`RFC 045 §4.2`), but the rule
+/// is about the fixture, not about which backend happens to hold --
+/// `mariadb_tests.rs`'s own twin gets the identical guard. `OnceCell`
+/// is `tokio::sync`'s, not `std`'s: each `#[tokio::test]` is its own
+/// runtime, and only a primitive that composes with `.await` -- not
+/// one that blocks a thread -- can be awaited safely from all of them
+/// without risking a deadlock against whichever runtime is migrating.
 async fn migrated_pool() -> Pool {
+    static MIGRATED: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
+
     let url = std::env::var("DATABASE_URL")
         .expect("DATABASE_URL must point at a real PostgreSQL server for this test");
     let pool = crate::pool::connect(&url).await.expect("connect");
-    crate::pool::migrate(&pool).await.expect("migrate");
+    MIGRATED
+        .get_or_init(|| async { crate::pool::migrate(&pool).await.expect("migrate") })
+        .await;
     pool
 }
 

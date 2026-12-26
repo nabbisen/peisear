@@ -19,11 +19,22 @@ fn validation_key(e: StorageError) -> peisear_i18n::MessageKey {
 /// the same convention every other real-server test in this crate
 /// uses (`PG-001`'s own `pool::tests` precedent, carried over by
 /// `postgres_tests.rs`) -- CI's service container, not a local one.
+///
+/// `MIG-001` (`RFC 045 §5.3`): the same once-guard
+/// `postgres_tests.rs`'s own twin carries, and the one this module
+/// actually needs -- `sqlx`'s migration lock is inert against MariaDB
+/// (`RFC 045 §4.2`), so nineteen tests each calling `migrate` used to
+/// race nineteen migrators against one database. See that function's
+/// doc comment for why `tokio::sync::OnceCell`, not `std`'s.
 async fn migrated_pool() -> Pool {
+    static MIGRATED: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
+
     let url = std::env::var("DATABASE_URL")
         .expect("DATABASE_URL must point at a real MariaDB server for this test");
     let pool = crate::pool::connect(&url).await.expect("connect");
-    crate::pool::migrate(&pool).await.expect("migrate");
+    MIGRATED
+        .get_or_init(|| async { crate::pool::migrate(&pool).await.expect("migrate") })
+        .await;
     pool
 }
 
