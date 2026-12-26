@@ -76,6 +76,16 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
+- **[`RFC 048` — A test owns its database, or names its own rows](proposed/048-a-test-owns-its-database.md)**
+  — proposed 2026-12-26. **Supersedes `RFC 045`** rather than amending it, and
+  says why that choice is the architect's and rejectable. `ISO-001` measured
+  both designs: a database per test closes **all three** races this work found,
+  costs **+3s and +12s** per step on CI's own runner, and is **24 lines
+  smaller** because it deletes the guard `RFC 045` itself added. **The cleanup
+  fix lands first** — 32 databases leak per run, and the leak is recorded as
+  manufacturing reds that are not there. `SED-001` step 2 is **cancelled**;
+  both backends **unpin**.
+
 - **[`RFC 047` — An accepted RFC takes errata, never scope](proposed/047-errata-not-scope.md)**
   — proposed 2026-12-26. One test: *does this edit change what anyone must
   do?* No, and it is errata and belongs in the accepted document; yes, and it

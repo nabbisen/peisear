@@ -1,0 +1,209 @@
+# RFC 048: A test owns its database, or names its own rows
+
+**Status**: **Proposed** 2026-12-26 by the architect, on the owner's *"Your
+recommendation is accepted."* **It supersedes
+[`RFC 045`](../accepted/045-a-database-nobody-resets.md)** rather than amending
+it — see `§1` for why that choice, which is the architect's and is his to
+reject. **On acceptance, `RFC 045` moves to `archive/` as Superseded and series
+`089`'s README is repointed here in the same commit**, because
+`entry_criterion_scan` resolves that series through the accepted RFC its README
+names and must not be left dangling for even one commit.
+
+## Summary
+
+`RFC 045` found a real defect and fixed one third of it. Its central design
+choice — fresh identifiers on a shared database, rather than a database per
+test — **has now been measured and does not survive the measurement.**
+`ISO-001` ran both designs: isolation closes all three races, costs **+3s and
++12s** per step on CI's own runner, and is **24 lines smaller** because it
+deletes the guard `RFC 045` itself added.
+
+This RFC adopts isolation, **pairs it with the cleanup fix without which
+isolation makes local runs lie**, and unpins both backends.
+
+## 1 — Why this supersedes rather than amends
+
+`RFC 045` was amended in nine of its twenty sections after it was accepted,
+which is the practice [`RFC 047`](047-errata-not-scope.md) exists to stop.
+**Amending it a tenth time to reverse its own central choice would be that
+practice at its worst.** The alternatives were to amend it, or to replace it.
+
+Replacement is chosen because **one subject should have one live document**.
+Amending would leave `RFC 045`'s `§3` arguing against the design its own `§5`
+then mandates, and a reader would have to hold both. `RFC 000` already provides
+Superseded for exactly this, and `archive/` keeps the reasoning legible — as it
+already does for `RFC 046`.
+
+**What this costs**: `RFC 045`'s pending re-acceptance becomes moot rather than
+answered, and that should be stated plainly rather than quietly banked. The
+owner asked for nothing of the sort; the architect judged that one current
+document beats two, and **if he would rather re-accept `RFC 045` and have this
+be an amendment instead, that is a one-line instruction and this document
+rewrites accordingly.**
+
+## 2 — The rule
+
+**A test either owns its database, or writes only rows it alone names.**
+
+One sentence, two admissible designs, no third. It replaces `RFC 045 §2`'s
+*"a test that writes into a shared database gives every row it creates a fresh
+identifier"* — which was not wrong, but was stated as the only answer while
+`§2` of that document explicitly ruled out the other: *"It is not 'use a
+database per test': that is a second, heavier answer to the same question."*
+**`ISO-001` measured the heavier answer and it is the lighter one.**
+
+`RFC 045 §2.1`'s companion rule — *a test that shares a database migrates it
+once* — **is absorbed, not deleted**. A test that owns its database migrates
+only its own, so the rule is satisfied by construction; for a test that still
+shares, it continues to bind. **`con005_transaction_seam_tests.rs` is the
+remaining sharer and stays one** (`§7`): its fresh-UUID discipline is exactly
+the rule's second branch, and it has never failed.
+
+**The reader is unchanged and still costs nothing**: the two backend `--lib`
+lines run twice in the same job. It proves either branch of the rule, because a
+test that depends on a database nobody reset fails the second run by name.
+
+## 3 — What `RFC 045 §3` got wrong
+
+Recorded because the reasoning is what transfers, not the conclusion.
+
+`§3` rejected a database per test with: *"Against 'I don't care initial cost so
+much but do care about maintenance cost (continuous)' and 'less is more', a
+fresh identifier is one edit with no recurring cost."* **Both halves were
+backwards, and both quotes were the owner's own.**
+
+- **A per-run `CREATE DATABASE` is a machine cost** — that is the *initial*
+  cost he discounts. The **continuous** cost is the one that recurs for
+  people: the discipline every future test in those modules must carry. **Only
+  the rejected-in-favour design had one.**
+- **"Less is more" counts mechanisms.** Isolation needs no once-guard, no
+  identifier discipline, and no pin. The chosen design needed all three.
+- The figure was **64 `CREATE DATABASE` per run; it was 37** — and was never
+  compared against the ~365 call sites in `peisear-web`'s harness already
+  paying it under these same feature builds (**call sites, not runtime
+  invocations**; order-of-magnitude).
+- **Isolation was already this workspace's answer for these backends.**
+  `pool.rs:390` and `:492` implement it; `peisear-web`'s harness,
+  `peisear-notify` and four `peisear-storage` modules call it. **The two
+  dialect modules were the holdouts, and `§3` called the holdout the
+  precedent.**
+
+## 4 — What was measured
+
+Full figures in `ISO-001`'s report; cited, not restated, and in `RFC 045`'s
+`§4.1`–`§4.3` for the earlier rounds.
+
+- **Correctness**: both backends **green unpinned, twice consecutively against
+  a server that was not recreated** — 76/76 and 62/62 — with **zero** `1062`,
+  `1213`, `23505`, or panics. All three races closed at once.
+- **Cost, on CI's own runner** — the first such number in this work:
+  **PostgreSQL +3s** (47→50), **MariaDB +12s** (35→47) per `--lib` step,
+  pinned, two `workflow_dispatch` runs the same day. A cache confound was ruled
+  out on review: `rust-cache` restored in 8–9s on all four jobs.
+- **Size**: **−24 lines**.
+- **And the one the measurement did not cover**: isolated databases are **not
+  cleaned up**. 32 leaked per `peisear-storage --lib` run on PostgreSQL, **64
+  after two, zero cleaned** — `TestDatabase::drop` spawns a detached task and
+  `#[tokio::test]` drops the runtime before it is polled. **Long documented**
+  (`pool.rs:526-533`, `RFC 042 §7`, `ROADMAP.md:340` and `:2255`); the recorded
+  figure was 6, on MariaDB.
+
+## 5 — Units
+
+**The order is forced by the measurement, not chosen.**
+
+### 5.1 `CLN-001` — the cleanup actually runs. **First.**
+
+`TestDatabase::drop` must drop the database it created. **This lands before
+isolation, not after**, because adopting isolation moves 37 more tests onto
+the leaking pattern and `ROADMAP.md:2255` records that leak **manufacturing
+reds that are not there** — 56 leaked databases produced one false `1062`
+where a fresh server gave 53 passed, 0 failed.
+
+**The mechanism is the unit's to choose and to justify.** A cleanup that needs
+no call-site changes is possible if `Drop` hands the work to a runtime that
+outlives the test's; `RFC 042 §7` dismissed the fix as *"continuous cost"*
+without naming a mechanism, and that dismissal is not binding here. **If the
+chosen mechanism needs call-site changes, say so and stop** — that is a larger
+unit than this one.
+
+**Proof**: a run against a persistent server leaves **zero** `peisear_it_*`
+databases, counted on the server, before and after, on both backends.
+
+### 5.2 `ISO-002` — the two dialect modules own their databases
+
+`measure/iso-001`'s change, re-done on `main`: each module's `migrated_pool()`
+returns `(Pool, TestDatabase)` from `pool::connect_isolated_test_database()`,
+following the existing callers. **`MIG-001`'s once-guard is deleted** — it was
+correct for the design it served and that design is gone. **`seed_one_issue`
+keeps its hand-written rows**: `'u'` and `'p'` are safe once no two tests share
+a database, and `SED-001` step 2 is **cancelled, not deferred** (`§7`).
+
+**Not in this unit**: nothing in `.github/`, no change to
+`connect_isolated_test_database` itself, and no row identifiers.
+
+### 5.3 `PIN-002` — the flag leaves, both backends, and the property gets its reader
+
+Carried from `RFC 045 §5.2` **unshrunk**. The architect recommended on
+2026-12-26 that MariaDB stay pinned because its deadlock looked unclosable
+within the bans; **`ISO-001` closed it, so that recommendation is withdrawn and
+both lines unpin.**
+
+1. `--test-threads=1` leaves `test.yml` and `.github/CONTRIBUTING.md` **in one
+   commit**, on `PIN-001`'s 43-of-45 evidence, which `0.84.0` proved identical
+   across both files.
+2. **Both backend `--lib` lines run twice in the same job** — `§2`'s reader.
+3. **Time the documented block unpinned, whole**, against the pinned figure,
+   replacing the roadmap's 4.7×–9.7× extrapolation with a number.
+
+## 6 — Proof required
+
+- `CLN-001`: zero leaked databases, counted on a persistent server, both
+  backends.
+- `ISO-002`: both modules green **unpinned, twice consecutively** on a server
+  that is not recreated, with the `1062`/`1213`/`23505` census from each log.
+- `PIN-002`: the documented block timed unpinned against pinned, and the
+  repeated run green.
+- `fmt`, and **clippy for all three feature sets** — default, `postgres`,
+  `mariadb` — each exit 0. The default line alone cannot lint these files;
+  `dialect.rs` compiles both modules out.
+- The per-target block for anything touched, per `DEC-007`.
+- **Where every number was taken**, per run, with the dev machine's core count.
+  `ISO-001` set the standard by splitting cost onto CI's runner and correctness
+  onto the 32-core machine; keep it.
+
+## 7 — What this does not do
+
+- **It does not move `con005_transaction_seam_tests.rs`.** It shares a database
+  and satisfies `§2`'s second branch, and it has never failed. Moving it is
+  unmeasured and not this document's business; it is **the remaining holdout**
+  and `§2`'s reader covers it.
+- **It does not resume `SED-001` step 2.** That unit is **cancelled**: fresh
+  identifiers answered a question isolation removes, and four of MariaDB's nine
+  failures struck rows that already had fresh identity, so it would not have
+  closed that race anyway.
+- **It does not revisit `MIG-001`.** It shipped, it was correct, and `§5.2`
+  deletes it. A unit that is deleted by a later design was not wasted — it is
+  what made the third race visible.
+- **It does not touch `pool::connect`'s product defaults**, any product path,
+  or anything a user runs. **`0.86.0` remains the third consecutive release
+  with nothing user-visible.**
+- **It does not fix `sqlx`.** `RFC 045 §4.2`'s MariaDB lock defect is upstream
+  and reporting it is **outward-facing and the owner's to decide**.
+- **It adds no requirement** and does not touch the register.
+
+## 8 — Bounds
+
+**Three units, three commits, one series — `089`, continued, not replaced.**
+One subject, one series; opening `090` would split the same subject in two.
+
+**`§5.1` may stop the release.** If the cleanup cannot be made to run without
+touching 400-odd call sites, that is a larger piece of work than `0.86.0`, and
+**isolation must not land without it** — landing it alone trades *"the second
+run fails honestly"* for *"the second run passes while the server accumulates
+databases that later manufacture a failure"*, and the second lies. **Stopping
+there is a success of this document, not a failure.**
+
+**Nothing here authorizes** a force-push, a tag edit, a workflow change beyond
+the single flag and the repeated run, or any change to repository settings,
+which are the owner's.

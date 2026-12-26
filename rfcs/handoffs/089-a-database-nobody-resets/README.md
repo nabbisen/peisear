@@ -1,8 +1,18 @@
 # Series 089 — A database nobody resets
 
-**Series `089` is holding, 2026-12-26, for one owner decision. `ISO-001` is
-accepted — do not start anything.** `MIG-001` landed as `729674b`;
-`SED-001` step 2 stays paused; `PIN-002` is not handed over.
+**Series `089` is holding, 2026-12-26, for one acceptance.
+[`RFC 048`](../../proposed/048-a-test-owns-its-database.md) is proposed and
+names the next three units — do not start any of them until it is accepted.**
+`MIG-001` landed as `729674b`; `ISO-001` is accepted and landed nothing by
+design; **`SED-001` step 2 is cancelled, not paused**; `PIN-002` is carried
+into `RFC 048` unshrunk.
+
+**The series' own design was reversed by its own measurement, and that is the
+headline.** `RFC 045 §3` rejected a database per test; `ISO-001` measured it
+and it wins on correctness, on cost and on size. `RFC 048` supersedes
+`RFC 045` and states one rule: **a test either owns its database, or writes
+only rows it alone names.** The order is **cleanup first, isolation second,
+unpin third**, and that order is forced, not chosen — see below.
 
 **`ISO-001` is accepted and every figure in it reproduced at source — the
 first unit in this series where nothing failed verification.** Both backends
@@ -166,6 +176,6 @@ round 1, and it was the architect's.
 | unit | status | what it is |
 |---|---|---|
 | [`MIG-001`](MIG-001-the-migration-runs-once.md) | **accepted and landed 2026-12-26, `729674b`** | The two backend fixtures migrate once per process, not once per test. `RFC 045 §5.3`, `§4.3` for what it measured |
-| [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted; step 2 handed over then PAUSED the same day, 2026-12-26** | Step 2 — fresh identifiers — now covers **every** hand-written row whatever conflict clause it carries, and a row counts as covered only when **every** unique column is fresh, `email` included. It closes `RFC 045 §7`'s PostgreSQL `users_email_key` race. It does **not** close MariaDB's `1213`, and is not expected to |
+| [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted; step 2 CANCELLED 2026-12-26** | Step 2 — fresh identifiers — now covers **every** hand-written row whatever conflict clause it carries, and a row counts as covered only when **every** unique column is fresh, `email` included. It closes `RFC 045 §7`'s PostgreSQL `users_email_key` race. It does **not** close MariaDB's `1213`, and is not expected to |
 | [`ISO-001`](ISO-001-measure-the-isolated-database.md) | **accepted 2026-12-26; nothing landed, by design** | Measures `connect_isolated_test_database` for both modules: correctness unpinned on the dev machine, cost on **CI's own runner** via `workflow_dispatch`. Branch only, never merged. `RFC 045 §7`'s fallback clause, commissioned by the owner |
-| `PIN-002` | **not handed over, and its scope is unsettled** | The repeated run, and `--test-threads=1` leaving `test.yml` and `CONTRIBUTING.md`. `RFC 045 §5.2`. **Last of the three**, and it now also owns the unpinned-green cell. `§8` records that unpinning **MariaDB** may not be achievable within this RFC's bans, in which case that line stays pinned — a scope decision the owner authorizes, not this series |
+| `PIN-002` | **not handed over; carried into `RFC 048 §5.3` unshrunk** | The repeated run, and `--test-threads=1` leaving `test.yml` and `CONTRIBUTING.md`. `RFC 045 §5.2`. **Last of the three**, and it now also owns the unpinned-green cell. `§8` records that unpinning **MariaDB** may not be achievable within this RFC's bans, in which case that line stays pinned — a scope decision the owner authorizes, not this series |
