@@ -66,8 +66,22 @@ between runs."* Follow it.
 
 - **Derive the set of hand-written identifiers from each module** — every
   `INSERT`, not only `seed_one_issue`'s argument, and not only the ids named
-  in `RFC 045 §1.1`. Project and user ids count too if a test writes them
-  without `ON CONFLICT DO NOTHING`.
+  in `RFC 045 §1.1`. Project and user ids count too.
+  **Corrected 2026-12-26, after `MIG-001`.** This bullet used to end *“…if a
+  test writes them without `ON CONFLICT DO NOTHING`.”* **Struck.** That
+  exclusion excused exactly the row that now fails: `postgres_tests.rs:124`
+  seeds `'u'` **with** `ON CONFLICT (id) DO NOTHING` and still collides on
+  `users_email_key`, because `id` is the only conflict target it names while
+  `migrations-postgres/0001_initial.sql:32` declares
+  `email TEXT NOT NULL UNIQUE` as a separate index. The clause assumed naming
+  one conflict target protects the row — the same mistake the code under test
+  makes. **The architect's error**, the second of its kind in this one
+  handoff.
+- **A row is covered only when every unique column is fresh, not just `id`.**
+  `email` is the one that caught this; derive the rest from each backend's
+  `0001_initial.sql` rather than from the `INSERT` statements, which are what
+  got it wrong. Leaving a shared `email` behind a fresh `id` would close
+  nothing and would read as a fix.
 - **Assertions must keep naming the same row.** Several tests assert on a
   specific id — a parent, a child, a cross-project case. Generating an id per
   row is only correct if each assertion follows its own row; that coupling,
@@ -85,8 +99,21 @@ between runs."* Follow it.
 2. After the fix: **both modules green on a second consecutive run**, pinned
    and unpinned, against a database that already ran them — the property this
    unit exists to create.
-3. `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets --
-   -D warnings`, both exit 0.
+3. `cargo fmt --all -- --check`, and **clippy for all three feature sets**,
+   each exit 0:
+
+   ```
+   cargo clippy --workspace --all-targets -- -D warnings
+   cargo clippy --workspace --all-targets --no-default-features --features postgres -- -D warnings
+   cargo clippy --workspace --all-targets --no-default-features --features mariadb -- -D warnings
+   ```
+
+   **Corrected 2026-12-26.** This item used to name the first line alone. Under
+   default features `dialect.rs` compiles `postgres_tests` and `mariadb_tests`
+   **out**, so that invocation cannot lint the two files this unit edits — the
+   third time this series' handoffs have asked for a command that does not
+   reach its own subject. `MIG-001` ran all three unasked and said so in its
+   gates table; this item now matches what that unit already did.
 4. The per-target block for anything you touched, per `DEC-007`.
 5. **Where every number was taken**: dev machine or CI runner.
 

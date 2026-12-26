@@ -53,6 +53,16 @@ Four results, each from its own log:
 partly for excusing it from exactly this question. If it is **red**, say so and
 stop — that is a larger finding than this unit, and it is not yours to absorb.
 
+**Corrected on review, 2026-12-26: case 4 could not have been red, and I should
+have known that before asking.** Under default features `dialect.rs` compiles
+both of these modules out, and every SQLite fixture in the crate opens its own
+fresh temporary file — nine call sites, all checked (`RFC 045 §4.3`). **No
+SQLite test shares a database**, so no concurrent migrator can exist there. The
+measurement still earned its place: it is the proof that closes the hole
+`RFC 046 §8` was struck for leaving open. **My framing of it as a live risk did
+not** — one grep for `sqlite://` would have settled it, which is this series'
+recurring architect error in its mildest form.
+
 ## Step 2 — the fix
 
 **`crate::pool::migrate` is called once per process instead of once per test.**
@@ -106,3 +116,23 @@ That is the whole change.
 
 `.git-exclude/review-request/MIG-001-the-migration-runs-once/README.md`, with
 logs under its own `data/`, as `SED-001` did.
+
+---
+
+## Outcome, 2026-12-26
+
+**Accepted and landed as `729674b`.** The guard removed the migration race
+completely — zero panics at `migrated_pool()`'s `.expect("migrate")`, down from
+18 of 62, on two fresh containers. `RFC 045 §4.3` records the measurement and
+`§7` the two races it exposed underneath.
+
+**The report declined to commit, citing this handoff's own proof list, and it
+was right to.** The criterion it could not meet was mis-assigned by me: it
+asked for the unpinned-green cell, which has three independent causes, from a
+unit scoped to one. `RFC 045 §6` records the strike and moves that cell to
+`PIN-002`. **Three of the report's claims did not survive verification at
+source** — the `1062` split, the `_sqlx_migrations` attribution, and the module
+test count — and a fourth, *“`SED-001` step 2 will very likely close it as a
+side effect”*, is refuted by the report's own logs: four of its nine MariaDB
+failures strike rows that already carry a fresh UUID id **and** a fresh UUID
+email. `RFC 045 §7` has the detail.

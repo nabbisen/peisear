@@ -224,24 +224,46 @@ seeded row. `SED-001` classified it as this series' *"anything else"* and
 correct — `§6` requires both lines green on a second consecutive run *pinned
 and unpinned*, and no amount of fresh identifiers reaches that cell.
 
-The cause is **[`RFC 046` — A lock nobody takes](../archive/046-a-lock-nobody-takes.md)**:
+~~The cause is **[`RFC 046` — A lock nobody takes](../archive/046-a-lock-nobody-takes.md)**:
 `sqlx`'s migration lock is inert against MariaDB, so concurrent migrators race.
 It is a product defect, not a fixture one, and it is **not** folded into this
 RFC — this document's rule is test hygiene, that one's is migration safety.
-**`§5.1` step 2 and `§5.2` are both blocked on it.**
+**`§5.1` step 2 and `§5.2` are both blocked on it.**~~
+
+**Struck 2026-12-26, and it should have gone with the withdrawal.** Only the
+first sentence survives: the lock *is* inert against MariaDB. It is **not** a
+product defect — that claim is what `§3` records being struck — the finding
+**is** folded into this RFC as `§5.3`, and `§5.1` step 2 is no longer blocked.
+When `RFC 046` was withdrawn the fold updated `§2.1`, `§4.2`, `§5.3` and `§8`
+and **left this paragraph asserting the opposite two sections earlier**, where
+a reader meets it first. Found by a hand scan, not by a tool: as with the two
+dead links the same withdrawal left behind, **nothing in this repository checks
+`rfcs/` for either stale cross-references or broken links.**
 
 ### 4.2 Why the fourth axis fails, measured 2026-12-26
 
 **All 19 of `dialect::mariadb_tests`' own tests call `migrated_pool()`, and in
 case 7 all 19 failed** — every panic at `mariadb_tests.rs:26:39`, which is that
 fixture's `.expect("migrate")`. The 43 that passed are the crate's other
-tests. Counted from the log and from the module, not inferred:
+tests. **The counts** are from the log and the module; **the table name in
+parentheses is not** — see the note below it:
 
 ```
 17x  Duplicate entry '1' for key 'PRIMARY'   (_sqlx_migrations)
  1x  Duplicate entry '2' for key 'PRIMARY'   (_sqlx_migrations)
  1x  1146  Table 'peisear_ci.issues' doesn't exist   while applying migration 2
 ```
+
+**Two corrections to this block, 2026-12-26.** First, `_sqlx_migrations`
+**never appears in the log** — MariaDB's `1062` message names the key, not the
+table. The attribution is a sound inference (the panic is inside `migrate`, and
+that table's primary key is `version`, so version 1 is entry `'1'`) but it was
+printed under a line reading *“not inferred”*, which it was. `MIG-001`'s report
+made the identical move and is told so; this document made it first. Second,
+**these counts are one run's, not the signature**: `MIG-001` reproduced the
+same defect and measured **18× `'1'` and no `'2'`**. Anyone citing a split
+here must read their own log — `MIG-001`'s report carried this line's numbers
+instead of its own, which is the error this series keeps recording.
 
 The last is the telling one: a migrator read the tracking table, concluded
 migration 1 was applied, skipped it, and ran migration 2 against tables that
@@ -281,6 +303,34 @@ exposed in the shape this project supports. **The fixture calls it 19 times**,
 which the product never does. `§8` records what would have to change first if
 that requirement ever does.
 
+### 4.3 What `MIG-001` measured, 2026-12-26
+
+**The guard works, completely.** MariaDB `--lib`, unpinned, on a fresh
+container: **before, 18 of 62 failed**, every panic at
+`mariadb_tests.rs:26:39` — the fixture's own `.expect("migrate")` — and all
+18 `Duplicate entry '1' for key 'PRIMARY'`. **After, zero panics at that
+site**, on two separate fresh containers. Pinned MariaDB is 62/62 either way;
+PostgreSQL and SQLite `--lib` are unaffected in the pinned CI shape.
+
+**SQLite shares no database at all, which is the answer `RFC 046 §8` should
+have given.** Under default features `dialect::mariadb_tests` and
+`dialect::postgres_tests` are compiled out entirely, and **every** SQLite
+fixture in this crate opens `sqlite://{path}` on its own fresh temporary
+file — verified at all seven call sites: `dialect/tests.rs:15`,
+`pool/tests.rs:32`, `:127`, `:494`, `notifications/tests.rs:15`,
+`optimistic_lock_guards.rs:66`, `session_generation_write_race.rs:24`,
+`con005_transaction_seam_tests.rs:59` and `issue_comments.rs:160`. **No
+SQLite test shares a database, so no concurrent migrator can exist there**,
+and `§4.2`'s no-op lock is harmless in this crate's tests for a structural
+reason rather than by luck. `RFC 046 §8` excused SQLite as *“not claimed
+either way”* and was struck for it; this is the claim it owed.
+
+**And removing the migration race exposed two further races underneath it,
+on rows rather than on migrations.** Both were there before and neither is
+`§4.2`'s. They are recorded at `§7` and they are why `§6`'s third bullet was
+wrong. **Neither is closed by `§5.1` step 2 as that unit was originally
+worded** — the correction is at `§5.1`.
+
 ## 5 — Units
 
 **The section numbers are identifiers, not the order.** They are cited by the
@@ -310,9 +360,19 @@ ban is narrowed to: `SED-001` does not change it, `MIG-001` does, and neither
 touches how it connects.
 
 **`SED-001` step 1 is complete and accepted** (2026-12-26). It measured all
-eight cases and stopped, correctly, under `§4`. **Step 2 is blocked on
-`§5.3`**, because `§6` requires the unpinned cell and no amount of fresh
-identifiers reaches it.
+eight cases and stopped, correctly, under `§4`.
+
+**Step 2's scope corrected 2026-12-26, after `MIG-001`.** The handoff told the
+unit to derive the identifier set from *“every `INSERT` … Project and user ids
+count too **if a test writes them without `ON CONFLICT DO NOTHING`**.”* That
+exclusion excuses exactly the row that now fails: `postgres_tests.rs`'s seeded
+`'u'` **has** `ON CONFLICT (id) DO NOTHING` and still collides on
+`users_email_key` (`§7`). The clause assumed that naming one conflict target
+protects a row — **the same mistake the code under test makes**, reproduced in
+the remedy. It is struck. **Step 2 covers every hand-written row these two
+modules create, whatever conflict clause it carries**, and a row is only
+covered when *all* of its unique columns are fresh, `email` included, not just
+its `id`. **`MIG-001` unblocked step 2**; it is no longer blocked on `§5.3`.
 
 ### 5.2 `PIN-002` — the flag leaves, and the property gets its reader
 
@@ -326,6 +386,11 @@ identifiers reaches it.
 3. **Time the documented block unpinned, whole**, and record it beside the
    pinned figure. The roadmap row carried a 4.7×–9.7× claim built from four
    targets; this replaces an extrapolation with a number.
+4. **The unpinned-green cell, moved here from `§6` on 2026-12-26.** Both
+   backend `--lib` lines green unpinned on a fresh database is **this** unit's
+   proof, because this is the unit that removes the pin. It is not reachable
+   until `§7`'s two residuals are answered, and `§8` records that the answer
+   for MariaDB may be *the pin stays*.
 
 ### 5.3 `MIG-001` — the migration runs once
 
@@ -355,15 +420,37 @@ fixes the property, not the type.
 PostgreSQL or SQLite product paths, no row identifiers (`§5.1` step 2), and
 nothing in `.github/`.
 
+**Complete, 2026-12-26.** The guard is `tokio::sync::OnceCell`, chosen and
+justified by the unit as this section asked: `std::sync::OnceLock` has no
+async `get_or_init`, and driving a migration through it from inside a running
+`#[tokio::test]` would mean blocking that runtime's own thread. The mechanism
+risk this section named did not materialise — `§4.3` has the measurement. The
+diff is the two fixtures and nothing else, 28 lines including doc comments.
+**The unit declined to commit** because `§6`'s third bullet required a cell it
+could not reach; that bullet was mis-assigned, not unmet, and the correction is
+recorded there. Landed as `729674b` on review.
+
 ## 6 — Proof required
 
 - The `§5.1` table: **four results per backend, on fresh databases**, each
   classified from its own log, with failing tests named.
 - After the fix: **both backend `--lib` lines green on a second consecutive
   run**, pinned and unpinned, on a database that already ran them.
-- **`§5.3` first**: the MariaDB `--lib` line **green unpinned on a fresh
+- **`§5.3` first**: ~~the MariaDB `--lib` line **green unpinned on a fresh
   database** — the one cell that is red today, 19 of 19 — and PostgreSQL and
-  SQLite `--lib` still green, to show the fixture edit stayed in the fixture.
+  SQLite `--lib` still green, to show the fixture edit stayed in the fixture.~~
+  **Struck and re-assigned 2026-12-26.** This asked `MIG-001` for a *state of
+  the world after the fix*, in the slot where *what the unit must do* belongs.
+  The unpinned-red cell turned out to have **three independent causes** and the
+  unit was scoped to one; before the fix the other two were masked, every one
+  of the 18 failures being the migration race, so the criterion read as a
+  requirement while it was really a prediction. **An exit criterion states what
+  the unit must do, not what the world must then look like, when the world's
+  state has causes outside the unit's scope.** `MIG-001`'s real obligation —
+  *no panic at `migrated_pool()`'s `.expect("migrate")`, on a fresh database,
+  unpinned* — was met in full and twice. **The unpinned-green cell moves to
+  `§5.2`**, which is the unit that removes the pin and therefore the unit that
+  must prove the pin is removable.
 - The whole documented block, **timed unpinned**, against its pinned figure.
 - `fmt`, `clippy -D warnings`, and the full per-target block, per `DEC-007`.
 - **A statement of where every number was taken** — dev machine or CI runner.
@@ -383,10 +470,35 @@ nothing in `.github/`.
   owner rather than hides.
 - **It does not fix `sqlx`.** The MariaDB lock defect in `§4.2` is upstream.
   Reporting it there is **outward-facing and the owner's to decide**.
-- **It does not explain `SED-001`'s third signature.** Case 8's second run
-  failed one test with `1213 Deadlock found when trying to get lock`, on a
-  database whose migrations were already applied, so `§4.2` cannot be its
-  cause. **Unexplained, recorded so it is not lost**, and out of scope.
+- **It does not explain MariaDB's `1213`, which `MIG-001` reproduced at
+  scale.** `SED-001`'s case 8 failed **one** test with `1213 Deadlock found
+  when trying to get lock` on an already-migrated database. With the
+  migration race gone, the same signature failed **9 of 62, twice, 8 of the 9
+  the same named tests** — and it is **two sites, not one**. Five panic at
+  `mariadb_tests.rs:132`, the `.unwrap()` on `seed_one_issue`'s shared
+  `INSERT IGNORE INTO users … ('u', 'u@example.test', …)`. **The other four
+  panic at `:549`, `:654`, `:803` and `:876`, every one a
+  `crate::users::insert` whose id is `uuid::Uuid::new_v4()` and whose email
+  is `format!("{user_id}@example.test")` — both already unique.** Those four
+  rows already carry their own identity, which is exactly what `§5.1` step 2
+  proposes to give the rest, and they deadlock anyway. **So `§5.1` step 2
+  cannot close this**, and `MIG-001`'s report was wrong to expect it to.
+  `INSERT IGNORE` also ignores *every* duplicate-key error, not one named
+  conflict, which is why zero `1062` appears on any seeded row: this is
+  InnoDB lock contention, not a constraint-coverage gap. **Unexplained,
+  reproduced, localized to two sites, and still out of scope.**
+- **It does not fix PostgreSQL's `users_email_key` race, which is a
+  constraint-coverage gap and a different disease.** `postgres_tests.rs:124`
+  writes `INSERT INTO users … ON CONFLICT (id) DO NOTHING`, and `id` is the
+  only conflict target it names, while `0001_initial.sql:32` declares
+  `email TEXT NOT NULL UNIQUE` — a separate index. Under real concurrency two
+  first-time inserts can both pass the id check before either commits and
+  then collide on the index `ON CONFLICT` was never told about: **`23505 …
+  "users_email_key" … Key (email)=(u@example.test) already exists`**, 1 of 76
+  on the first post-fix run and 2 of 76 on the second, against **three**
+  pre-fix runs of 76/76 on this unit's own measurement — one at step 1 and
+  two from a `git worktree` baseline at the untouched commit. This one **is**
+  `§5.1` step 2's subject, once that unit stops excusing the row.
 - **It adds no requirement**, and the register's population guard stays at
   182.
 - **It does not retrofit the other shared-database modules.** `con005` already
@@ -406,6 +518,19 @@ changes, this is a named prerequisite**: two peisear processes migrating one
 MariaDB or SQLite database have nothing serializing them, and the failure is
 not a clean error but a schema recorded as migrated and not migrated. Written
 down so the cost is already known rather than discovered.
+
+**`PIN-002` may not be able to unpin both backends, and that is now the
+likely outcome rather than a risk.** `§7`'s two residuals both stand between
+the pin and its removal, and only one of them is in this series' scope.
+PostgreSQL's is `§5.1` step 2's to close. MariaDB's `1213` is an InnoDB
+deadlock that already strikes rows carrying fresh UUID identity, on a backend
+`NFR-PERF-001` does not name, in a test fixture, measured on a 32-core dev
+machine rather than CI's runner. **If closing it requires anything this RFC
+bans — a retry, a sleep, a reorder — then MariaDB's `--lib` line stays pinned
+and `§5.2` records why instead of removing the flag from both.** A pin that is
+documented as load-bearing is cleaner than a race made rarer. **Which of those
+`PIN-002` becomes is a scope decision and the owner's to authorize**, not a
+thing to settle inside the unit.
 
 The original bound stands:  The first unit may stop the release
 entirely under `§4`, and that is a success rather than a failure of this

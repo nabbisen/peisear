@@ -1,13 +1,41 @@
 # Series 089 — A database nobody resets
 
-**Series `089` is open, 2026-12-26. Start with `MIG-001`, and read `§1` of
-this file before you read the unit.** `SED-001` step 2 and `PIN-002` are both
-**blocked behind it** and must not start first.
+**Series `089` is open. `MIG-001` landed 2026-12-26 as `729674b`. Start now
+with `SED-001` step 2, whose scope was corrected after `MIG-001` — read the
+correction notes in that file before you write any code.** `PIN-002` stays
+last and its scope is **not settled**; do not start it.
+
+**`MIG-001` is accepted and committed.** The guard works completely: zero
+panics at `migrated_pool()`'s `.expect("migrate")`, down from 18 of 62, on two
+fresh containers. **The unit declined to commit because `RFC 045 §6`'s third
+bullet asked it for a cell it could not reach — and that bullet was the
+architect's mistake, not yours.** It demanded a state of the world after the
+fix, in the slot where *what the unit must do* belongs; the unpinned-red cell
+has three independent causes and your unit was scoped to one. The criterion has
+been struck and re-assigned to `PIN-002`. **Declining to commit against the
+criterion as written was correct**, and the report that said so is why the
+criterion got fixed. Your gates table running all three clippy feature sets
+unasked is also now written into `SED-001`'s own proof list.
+
+**Three of your report's claims did not survive review at source**, and one of
+them reverses its own recommendation — the details are in `RFC 045 §4.3` and
+`§7`. The short form: the `1062` census was `18× '1'` and **no** `'2'`, not
+`17 + 1` (that figure is the architect's, measured on `SED-001`'s case 7 log,
+and carrying a number from another document is the exact error this series
+keeps recording); `_sqlx_migrations` **never appears in the log**, so naming it
+was a sound inference stated as a reading; the module has **31** tests, not 62,
+which is the whole `--lib` count. And the load-bearing one: **`SED-001` step 2
+cannot close the MariaDB finding.** Four of your nine post-fix failures panic
+at `:549`, `:654`, `:803` and `:876` — every one a `users::insert` with a fresh
+UUID id *and* a fresh UUID email. Those rows already carry their own identity
+and deadlock anyway.
 
 **`SED-001`'s step 1 is accepted.** The measurement was taken on all eight
 cases, `RFC 045 §1` holds on three axes of four, and **stopping at step 1 was
-the right call** — `§6` requires the unpinned cell and no amount of fresh
-identifiers reaches it. Your report also surfaced a failure the RFC could not
+the right call** — the unpinned cell was unreachable while the migration race
+stood, and it is **still** unreachable now that `MIG-001` has removed it, for
+two further reasons (`RFC 045 §7`). That cell was never `SED-001`'s to reach
+and is no longer `MIG-001`'s either; it is `PIN-002`'s. Your report also surfaced a failure the RFC could not
 place, and **the architect's own first answer to it was wrong twice over**:
 first in explaining it, then in an entire RFC built on the explanation, which
 the owner's philosophy check withdrew before acceptance
@@ -92,6 +120,6 @@ round 1, and it was the architect's.
 
 | unit | status | what it is |
 |---|---|---|
-| [`MIG-001`](MIG-001-the-migration-runs-once.md) | **in flight, handed over 2026-12-26** | The two backend fixtures migrate once per process, not once per test. `RFC 045 §5.3`. **Runs first** |
-| [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted 2026-12-26; step 2 blocked** | Step 1 measured the premise on fresh databases and **stopped**, per `§1` of this file. Step 2 — fresh identifiers — waits for `MIG-001`, because `RFC 045 §6`'s unpinned cell is unreachable until the migration race is gone |
-| `PIN-002` | **not handed over** | The repeated run, and `--test-threads=1` leaving `test.yml` and `CONTRIBUTING.md` in one commit. `RFC 045 §5.2`. **Last of the three** — the pin is currently the only thing keeping MariaDB migrations safe in CI, so it leaves only after `MIG-001` and `SED-001` step 2 |
+| [`MIG-001`](MIG-001-the-migration-runs-once.md) | **accepted and landed 2026-12-26, `729674b`** | The two backend fixtures migrate once per process, not once per test. `RFC 045 §5.3`, `§4.3` for what it measured |
+| [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted; step 2 in flight, handed over 2026-12-26 with its scope corrected** | Step 2 — fresh identifiers — now covers **every** hand-written row whatever conflict clause it carries, and a row counts as covered only when **every** unique column is fresh, `email` included. It closes `RFC 045 §7`'s PostgreSQL `users_email_key` race. It does **not** close MariaDB's `1213`, and is not expected to |
+| `PIN-002` | **not handed over, and its scope is unsettled** | The repeated run, and `--test-threads=1` leaving `test.yml` and `CONTRIBUTING.md`. `RFC 045 §5.2`. **Last of the three**, and it now also owns the unpinned-green cell. `§8` records that unpinning **MariaDB** may not be achievable within this RFC's bans, in which case that line stays pinned — a scope decision the owner authorizes, not this series |
