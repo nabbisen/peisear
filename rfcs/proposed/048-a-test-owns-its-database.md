@@ -9,6 +9,19 @@ reject. **On acceptance, `RFC 045` moves to `archive/` as Superseded and series
 `entry_criterion_scan` resolves that series through the accepted RFC its README
 names and must not be left dangling for even one commit.
 
+**Corrected 2026-12-27, and back for acceptance on its current text rather than
+moved.** The owner accepted this document 2026-12-26 — *"Yes. Accepted."* —
+with *"verify carefully each of them matches my fundamental philosophy"*, and
+the verification **found three false statements in it and changed the rule it
+states**. Changing a rule after acceptance is what `RFC 047` and `§1` forbid,
+so it is not moved to `accepted/` on the earlier text. What changed: `§2` names
+**one** design and enumerates the exceptions instead of offering two as equals;
+**`§2.1` records that migrate-once is broken today by the tests that still
+share**, where the accepted text asserted it was kept; `§4` states that the
+leak figures were measured **with isolation already in place**; `§5.1`'s proof
+must now distinguish a cleanup that survives an interrupted run; `§5.3` gains a
+bound; and **`§7`'s census is corrected — `con005` is not the only sharer.**
+
 ## Summary
 
 `RFC 045` found a real defect and fixed one third of it. Its central design
@@ -43,25 +56,54 @@ rewrites accordingly.**
 
 ## 2 — The rule
 
-**A test either owns its database, or writes only rows it alone names.**
+**A test owns its database.**
 
-One sentence, two admissible designs, no third. It replaces `RFC 045 §2`'s
-*"a test that writes into a shared database gives every row it creates a fresh
-identifier"* — which was not wrong, but was stated as the only answer while
-`§2` of that document explicitly ruled out the other: *"It is not 'use a
-database per test': that is a second, heavier answer to the same question."*
-**`ISO-001` measured the heavier answer and it is the lighter one.**
+Where it provably cannot, it writes only rows it alone names — and `§7` lists
+every test on that branch, so the exceptions are **read rather than
+remembered**. **The second form is a recorded exception, not a choice on
+offer.** The text accepted 2026-12-26 stated the two as co-equal — *"either
+owns its database, or writes only rows it alone names"* — which invites the
+next test to take the branch `§3` of this document shows to be worse on every
+one of the owner's criteria. One rule, one design, an enumerated exception
+list.
+
+It replaces `RFC 045 §2`'s *"a test that writes into a shared database gives
+every row it creates a fresh identifier"* — which was not wrong, but was
+stated as the only answer while `§2` of that document explicitly ruled out the
+other: *"It is not 'use a database per test': that is a second, heavier answer
+to the same question."* **`ISO-001` measured the heavier answer and it is the
+lighter one.**
+
+**The reader is unchanged and still costs nothing**: the two backend `--lib`
+lines run twice in the same job. It proves either form, because a test that
+depends on a database nobody reset fails the second run by name.
+
+### 2.1 — Migrate once, and the two places it is broken
 
 `RFC 045 §2.1`'s companion rule — *a test that shares a database migrates it
 once* — **is absorbed, not deleted**. A test that owns its database migrates
-only its own, so the rule is satisfied by construction; for a test that still
-shares, it continues to bind. **`con005_transaction_seam_tests.rs` is the
-remaining sharer and stays one** (`§7`): its fresh-UUID discipline is exactly
-the rule's second branch, and it has never failed.
+only its own, so it is satisfied by construction.
 
-**The reader is unchanged and still costs nothing**: the two backend `--lib`
-lines run twice in the same job. It proves either branch of the rule, because a
-test that depends on a database nobody reset fails the second run by name.
+**For the tests that still share it is broken today, and the accepted text
+asserted the opposite.** `con005_transaction_seam_tests.rs:55` calls
+`pool::migrate` on the shared database **once per test, seven tests, with no
+guard**, and `pool::tests::migrate_reaches_version_26_from_a_fresh_database`
+(`pool/tests.rs:490`) calls it an eighth time on that same database. Unpinned
+— which is what `§5.3` does — those eight run concurrently.
+
+**It has not failed, and there is a mechanism that explains why — a
+backend-specific one.** `pool::migrate` is `sqlx::migrate!(…).run(pool)` with
+no `set_locking(false)` anywhere in the workspace, so the migrator locks, and
+**PostgreSQL's `pg_advisory_lock` is real**: the eight serialise. `con005` is
+PostgreSQL-only (`lib.rs:67`), and after `ISO-002` **no MariaDB test shares a
+database at all** — which is what makes this hold, because **MariaDB's
+`GET_LOCK` is inert** (`RFC 045 §4.2`). `ISO-001` exercised exactly this
+configuration: `peisear-storage --lib` green unpinned, twice consecutively,
+76/76, with `con005`'s seven and `pool`'s three among them.
+
+**So the rule stands, the exception is named, and `§5.3` carries the bound it
+implies**: a MariaDB test that shares a database and migrates it would
+deadlock, and none may be added.
 
 ## 3 — What `RFC 045 §3` got wrong
 
@@ -106,7 +148,10 @@ Full figures in `ISO-001`'s report; cited, not restated, and in `RFC 045`'s
   after two, zero cleaned** — `TestDatabase::drop` spawns a detached task and
   `#[tokio::test]` drops the runtime before it is polled. **Long documented**
   (`pool.rs:526-533`, `RFC 042 §7`, `ROADMAP.md:340` and `:2255`); the recorded
-  figure was 6, on MariaDB.
+  figure was 6, on MariaDB. **Both figures were taken on `measure/iso-001`, so
+  they are the numbers `ISO-002` produces, not today's** — `main`'s own figure
+  was not measured, and stating one would be the error this series keeps
+  recording.
 
 ## 5 — Units
 
@@ -127,8 +172,16 @@ without naming a mechanism, and that dismissal is not binding here. **If the
 chosen mechanism needs call-site changes, say so and stop** — that is a larger
 unit than this one.
 
-**Proof**: a run against a persistent server leaves **zero** `peisear_it_*`
-databases, counted on the server, before and after, on both backends.
+**Proof, in two parts.** A **completed** run against a persistent server
+leaves **zero** `peisear_it_*` databases, counted on the server before and
+after, on both backends. **And the unit must state what its mechanism does not
+survive**: a cleanup that runs in `Drop` cannot survive a kill, a `Ctrl-C` or a
+cancelled job, and this project has already had a job cancelled under it.
+Either show that an **interrupted** run also leaves zero, or record the gap
+plainly. The harm at `ROADMAP.md:2255` is accumulation *across* runs, so a
+mechanism covering only orderly exits bounds it only for a contributor who
+never interrupts a test — and that is discipline again, which is what `§3`
+is about.
 
 ### 5.2 `ISO-002` — the two dialect modules own their databases
 
@@ -155,6 +208,13 @@ both lines unpin.**
 2. **Both backend `--lib` lines run twice in the same job** — `§2`'s reader.
 3. **Time the documented block unpinned, whole**, against the pinned figure,
    replacing the roadmap's 4.7×–9.7× extrapolation with a number.
+4. **Record what unpinning does to the shared database.** It puts **eight
+   unguarded, concurrent `pool::migrate` callers** on one PostgreSQL database
+   (`§2.1`) — `con005`'s seven plus `pool/tests.rs:490`. That holds only
+   because `pg_advisory_lock` is real and `con005` is PostgreSQL-only; **the
+   same shape on MariaDB would deadlock**, its `GET_LOCK` being inert. Say so
+   in the report, and carry *no MariaDB test shares a database* as a standing
+   bound.
 
 ## 6 — Proof required
 
@@ -174,10 +234,24 @@ both lines unpin.**
 
 ## 7 — What this does not do
 
-- **It does not move `con005_transaction_seam_tests.rs`.** It shares a database
-  and satisfies `§2`'s second branch, and it has never failed. Moving it is
-  unmeasured and not this document's business; it is **the remaining holdout**
-  and `§2`'s reader covers it.
+- **It does not move the tests that share a database — and `con005` is not
+  the only one.** The accepted text called it *"the remaining holdout"*; the
+  verification found three more. The full census after `ISO-002`, under the
+  `postgres` build, and it is **empty** under `mariadb`:
+
+  | Test | Writes | Migrates the shared database | Against `§2` |
+  | --- | --- | --- | --- |
+  | `con005_transaction_seam_tests.rs`, 7 tests | yes, every row a fresh UUID | **yes, 7×, unguarded** | exception, named |
+  | `pool/tests.rs:272` `connect_opens_a_real_connection…` | no, `SELECT 1` | no | conforms — writes nothing |
+  | `pool/tests.rs:490` `migrate_reaches_version_26_from_a_fresh_database` | yes, `_sqlx_migrations` | **yes, 1×, unguarded** | **neither form** |
+  | `pool/tests.rs:521` `postgres_current_timestamp_resolution…` | no | no | conforms — writes nothing |
+
+  **The third conforms to neither form of `§2`**, and its name says *fresh*
+  about a database that is not. Having it own its database is a three-line
+  change that would make its name true for the first time — **and it is not in
+  this release**: the unit list is three deep already and `§2.1` explains why
+  it passes. Recorded as a holdout with its fix named, which is the least this
+  document owes a rule it states.
 - **It does not resume `SED-001` step 2.** That unit is **cancelled**: fresh
   identifiers answered a question isolation removes, and four of MariaDB's nine
   failures struck rows that already had fresh identity, so it would not have

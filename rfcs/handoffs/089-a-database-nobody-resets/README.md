@@ -1,8 +1,12 @@
 # Series 089 — A database nobody resets
 
-**Series `089` is holding, 2026-12-26, for one acceptance.
+**Series `089` is holding, 2026-12-27, for one acceptance.
 [`RFC 048`](../../proposed/048-a-test-owns-its-database.md) is proposed and
 names the next three units — do not start any of them until it is accepted.**
+**It was accepted 2026-12-26 and is back for acceptance on corrected text**:
+the philosophy check that followed found three false statements in it and
+changed the rule it states, so it stays in `proposed/` rather than moving on
+text that was wrong. Nothing here is startable either way.
 `MIG-001` landed as `729674b`; `ISO-001` is accepted and landed nothing by
 design; **`SED-001` step 2 is cancelled, not paused**; `PIN-002` is carried
 into `RFC 048` unshrunk.
@@ -10,8 +14,9 @@ into `RFC 048` unshrunk.
 **The series' own design was reversed by its own measurement, and that is the
 headline.** `RFC 045 §3` rejected a database per test; `ISO-001` measured it
 and it wins on correctness, on cost and on size. `RFC 048` supersedes
-`RFC 045` and states one rule: **a test either owns its database, or writes
-only rows it alone names.** The order is **cleanup first, isolation second,
+`RFC 045` and states one rule: **a test owns its database** — with writing
+only rows it alone names kept as a **named, enumerated exception** rather than
+an equal second option, which is what the corrected `§2` changed. The order is **cleanup first, isolation second,
 unpin third**, and that order is forced, not chosen — see below.
 
 **`ISO-001` is accepted and every figure in it reproduced at source — the
