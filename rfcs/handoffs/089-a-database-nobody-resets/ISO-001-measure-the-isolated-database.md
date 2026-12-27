@@ -1,7 +1,7 @@
 # `ISO-001` — measure the isolated database, on CI's own runner
 
 **Series**: [`089`](README.md) — read its `§1` and `§3` before this file.
-**Governs**: [`RFC 045 §7`](../../accepted/045-a-database-nobody-resets.md)'s
+**Governs**: [`RFC 045 §7`](../../archive/045-a-database-nobody-resets.md)'s
 own fallback clause, and the owner's commission of 2026-12-26.
 **This unit measures. It does not decide and it does not merge.**
 

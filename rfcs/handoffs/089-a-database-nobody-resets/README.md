@@ -1,23 +1,30 @@
 # Series 089 — A database nobody resets
 
-**Series `089` is holding, 2026-12-27, for one acceptance.
-[`RFC 048`](../../proposed/048-a-test-owns-its-database.md) is proposed and
-names the next three units — do not start any of them until it is accepted.**
-**It was accepted 2026-12-26 and is back for acceptance on corrected text**:
-the philosophy check that followed found three false statements in it and
-changed the rule it states, so it stays in `proposed/` rather than moving on
-text that was wrong. Nothing here is startable either way.
+**Series `089` is open. Start
+[`CLN-001`](CLN-001-the-cleanup-actually-runs.md) — it is the only startable
+unit, and nothing else here may begin until it lands or is reported as too
+large.**
+[`RFC 048`](../../accepted/048-a-test-owns-its-database.md) was **accepted
+2026-12-27** and governs this series from here; `RFC 045` is **Superseded by
+RFC 048** and now sits in
+[`archive/`](../../archive/045-a-database-nobody-resets.md). The order is
+**cleanup first, isolation second, unpin third** — `CLN-001`, `OWN-001`,
+`PIN-002` — and it is forced by the measurement, not chosen.
 `MIG-001` landed as `729674b`; `ISO-001` is accepted and landed nothing by
 design; **`SED-001` step 2 is cancelled, not paused**; `PIN-002` is carried
-into `RFC 048` unshrunk.
+into `RFC 048 §5.3` unshrunk **except for the repeated run, which moved into
+`OWN-001`** so that the rule and the check that reads it arrive in one commit.
 
 **The series' own design was reversed by its own measurement, and that is the
 headline.** `RFC 045 §3` rejected a database per test; `ISO-001` measured it
 and it wins on correctness, on cost and on size. `RFC 048` supersedes
 `RFC 045` and states one rule: **a test owns its database** — with writing
 only rows it alone names kept as a **named, enumerated exception** rather than
-an equal second option, which is what the corrected `§2` changed. The order is **cleanup first, isolation second,
-unpin third**, and that order is forced, not chosen — see below.
+an equal second option. That rule was accepted three times: the first two
+acceptances each came with *"verify carefully it matches my fundamental
+philosophy"*, and each check found three false statements in the document — all
+six being present-tense claims about this repository that carried no citation.
+The order below is forced by the measurement, not chosen.
 
 **`ISO-001` is accepted and every figure in it reproduced at source — the
 first unit in this series where nothing failed verification.** Both backends
@@ -119,7 +126,7 @@ was; and `RFC 045 §1.1`'s identifier list was short by one, which **your report
 found** — `i-move-parent`. Reporting both is the behaviour to keep.
 
 **Governing RFC**: [`RFC 045` — A database nobody
-resets](../../accepted/045-a-database-nobody-resets.md), **accepted
+resets](../../archive/045-a-database-nobody-resets.md), **accepted
 2026-12-26** by the owner, *"Yes. Accepted."*, proposed the same day and
 **amended twice that evening** — `§4.1` records the falsification outcome,
 `§1.1`'s population is corrected by one id, and `§2.1`/`§4.2`/`§5.3`/`§8`
@@ -183,6 +190,6 @@ round 1, and it was the architect's.
 | [`MIG-001`](MIG-001-the-migration-runs-once.md) | **accepted and landed 2026-12-26, `729674b`** | The two backend fixtures migrate once per process, not once per test. `RFC 045 §5.3`, `§4.3` for what it measured |
 | [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted; step 2 CANCELLED 2026-12-26** | Step 2 — fresh identifiers — now covers **every** hand-written row whatever conflict clause it carries, and a row counts as covered only when **every** unique column is fresh, `email` included. It closes `RFC 045 §7`'s PostgreSQL `users_email_key` race. It does **not** close MariaDB's `1213`, and is not expected to |
 | [`ISO-001`](ISO-001-measure-the-isolated-database.md) | **accepted 2026-12-26; nothing landed, by design** | Measures `connect_isolated_test_database` for both modules: correctness unpinned on the dev machine, cost on **CI's own runner** via `workflow_dispatch`. Branch only, never merged. `RFC 045 §7`'s fallback clause, commissioned by the owner |
-| `CLN-001` | **not handed over; `RFC 048 §5.1`, and it goes first** | `TestDatabase::drop` must actually drop. Mechanism is the unit's to choose and justify, and **it must say what its mechanism does not survive** — `Drop` survives neither a kill, a `Ctrl-C` nor a cancelled job. Proof: a completed run leaves **zero** `peisear_it_*` databases on a persistent server, both backends, **and** either an interrupted run does too or the gap is recorded. `§8` says plainly that this unit **may stop the release**, and that stopping there is a success |
+| [`CLN-001`](CLN-001-the-cleanup-actually-runs.md) | **handed over 2026-12-27; `RFC 048 §5.1`, and it goes first — START HERE** | `TestDatabase::drop` must actually drop. Mechanism is the unit's to choose and justify, and **it must say what its mechanism does not survive** — `Drop` survives neither a kill, a `Ctrl-C` nor a cancelled job. Proof: a completed run leaves **zero** `peisear_it_*` databases on a persistent server, both backends, **and** either an interrupted run does too or the gap is recorded. `§8` says plainly that this unit **may stop the release**, and that stopping there is a success |
 | `OWN-001` | **not handed over; `RFC 048 §5.2`, second** | The two dialect modules own their databases; `MIG-001`'s once-guard is deleted; `seed_one_issue` is untouched. **Renamed from `ISO-002`**, which is already a unit of series `076` — see `RFC 048 §9` |
-| `PIN-002` | **not handed over; carried into `RFC 048 §5.3` unshrunk, third** | The repeated run, and `--test-threads=1` leaving `test.yml` and `CONTRIBUTING.md`. **Both backends unpin**: the architect's recommendation that MariaDB stay pinned is **withdrawn**, because `ISO-001` closed the deadlock that recommendation rested on. It also owns the unpinned-green cell, and a new bound — **no MariaDB test shares a database** |
+| `PIN-002` | **not handed over; carried into `RFC 048 §5.3`, third** | `--test-threads=1` leaves `test.yml` and `CONTRIBUTING.md` in one commit. **The repeated run is no longer here — it moved into `OWN-001`.** **Both backends unpin**: the architect's recommendation that MariaDB stay pinned is **withdrawn**, because `ISO-001` closed the deadlock that recommendation rested on. It also owns the unpinned-green cell, and a new bound — **no MariaDB test shares a database** |

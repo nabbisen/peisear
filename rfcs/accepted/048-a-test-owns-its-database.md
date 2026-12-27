@@ -1,21 +1,30 @@
 # RFC 048: A test owns its database
 
-**Status**: **Proposed** 2026-12-26 by the architect, on the owner's *"Your
-recommendation is accepted."* **It supersedes
-[`RFC 045`](../accepted/045-a-database-nobody-resets.md)** rather than amending
-it — see `§1` for why that choice, which is the architect's and is his to
-reject. **On acceptance, `RFC 045` moves to `archive/` as Superseded and series
-`089`'s README is repointed here in the same commit**, because
-`entry_criterion_scan` resolves that series through the accepted RFC its README
-names and must not be left dangling for even one commit.
+**Status**: **Accepted** 2026-12-27 by the owner, *"Yes."* — to the
+architect's recommendation that the rule's reader move out of `§5.3` and into
+`§5.2`, so the rule arrives in the same commit as the check that reads it.
+**Proposed 2026-12-26** by the architect on the owner's *"Your recommendation
+is accepted."* **It supersedes `RFC 045`**, which has moved to
+[`archive/`](../archive/045-a-database-nobody-resets.md) as **Superseded by
+RFC 048** — see `§1` for why replacement rather than amendment, a choice that
+was the architect's and was rejectable.
 
-**Corrected twice while in `proposed/`, and back for acceptance on its current
-text rather than moved.** The owner accepted this document on 2026-12-26 and
-again on 2026-12-27, each time with *"verify carefully it matches my
-fundamental philosophy"*, and **each verification found false statements in
-it**. Changing a document's rule or its facts after acceptance is what
-`RFC 047` and `§1` forbid, so it is corrected here and returned rather than
-moved on text that has since changed.
+**Accepted three times; the first two were of text that then changed.** Each
+of the first two acceptances came with the owner's *"verify carefully it
+matches my fundamental philosophy"*, and each verification found false
+statements in the document — six in all, every one a present-tense claim about
+the repository carrying no citation. They are itemised in the two correction
+notes below, and every statement corrected now cites `file:line`. Series
+`089`'s README was repointed to this document in the same commit as the move,
+because `entry_criterion_scan` resolves that series through the first link in
+its README that lands under `rfcs/accepted/` and must not be left dangling for
+even one commit.
+
+**Both corrections were made while this document was in `proposed/`, and it
+was returned for acceptance each time rather than moved.** Changing a
+document's rule or its facts after acceptance is what `RFC 047` and `§1`
+forbid, so neither round was applied on the way to `accepted/`. The two rounds
+are recorded here because the reasoning is what transfers.
 
 **First round, 2026-12-27 — three false statements and the rule itself.** `§2`
 now names **one** design and enumerates the exceptions instead of offering two
@@ -43,9 +52,11 @@ rather than a count. `§3`'s *~365* was the same error, one population earlier.
 `§5.1` now answers the half of `RFC 042 §7`'s dismissal that matters — *the
 leak is contributor-only* — rather than only its first three words.
 
-**Every one of the eight was a present-tense claim about the repository that
-carried no citation**, and every corrected statement now carries one. That is
-the pattern, and it is the architect's to fix, not this document's.
+**All six were present-tense claims about the repository that carried no
+citation** — three in each round, counted by enumerating them rather than by
+recollection, which is the same error one level up. Every corrected statement
+now carries a `file:line`. That pattern is the architect's to fix, not this
+document's.
 
 ## Summary
 
@@ -62,7 +73,7 @@ isolation makes local runs lie**, and unpins both backends.
 ## 1 — Why this supersedes rather than amends
 
 `RFC 045` was amended in nine of its twenty sections after it was accepted,
-which is the practice [`RFC 047`](047-errata-not-scope.md) exists to stop.
+which is the practice [`RFC 047`](../proposed/047-errata-not-scope.md) exists to stop.
 **Amending it a tenth time to reverse its own central choice would be that
 practice at its worst.** The alternatives were to amend it, or to replace it.
 
@@ -100,22 +111,26 @@ other: *"It is not 'use a database per test': that is a second, heavier answer
 to the same question."* **`ISO-001` measured the heavier answer and it is the
 lighter one.**
 
-**The rule has no reader today. `§5.3` is the unit that gives it one.**
-`test.yml` runs each backend `--lib` line **once** — `:1284` under `postgres`,
-`:1780` under `mariadb` — so nothing in CI currently distinguishes a test that
-owns its database from one that depends on a database nobody reset. The
-repeated run of `§5.3` item 2 is that reader, and it still costs nothing,
-because it re-runs two steps that already exist. It proves either form,
+**The rule has no reader today, and `§5.2` is the unit that gives it one —
+the same unit that starts enforcing the rule.** `test.yml` runs each backend
+`--lib` line **once**: `:1284` under `postgres`, `:1780` under `mariadb`. So
+nothing in CI currently distinguishes a test that owns its database from one
+that depends on a database nobody reset. The reader is the **repeated run** —
+the two lines run twice in the same job — and it costs nothing, because it
+re-runs two steps that already exist. It proves either form of the rule,
 because a test that depends on a database nobody reset fails the second run by
 name.
 
-**The consequence belongs to `§8`, so it is stated here too**: the reader
-arrives in the **last** of three units, behind the unit `§8` expressly permits
-to stop the release. So this rule can be accepted, and in force, with nothing
-reading it — which is the objection the architect raised against
-[`RFC 047`](047-errata-not-scope.md) on 2026-12-27, applied to this document.
-The earlier text asserted the repeated run in the present tense, as something
-CI already does.
+**It is in `§5.2` because a rule and its reader must arrive together.** The
+proposed text put it in `§5.3`, the **last** of three units, behind the unit
+`§8` expressly permits to stop the release — so the rule could have been
+accepted, and in force, with nothing reading it. That is the objection the
+architect raised against
+[`RFC 047`](../proposed/047-errata-not-scope.md) on 2026-12-27, and `RFC 041`'s
+accepted rule says it in the project's own words: *a claim about this
+repository is read by a check, or it is removed.* **The owner accepted the move
+on 2026-12-27.** The earlier text had also asserted the repeated run in the
+present tense, as something CI already does.
 
 ### 2.1 — Migrate once, and the two places it is broken
 
@@ -238,10 +253,19 @@ correct for the design it served and that design is gone. **`seed_one_issue`
 keeps its hand-written rows**: `'u'` and `'p'` are safe once no two tests share
 a database, and `SED-001` step 2 is **cancelled, not deferred** (`§7`).
 
-**Not in this unit**: nothing in `.github/`, no change to
-`connect_isolated_test_database` itself, and no row identifiers.
+**And the rule's reader lands in this unit, not in `§5.3`.** Both backend
+`--lib` lines run **twice in the same job** in `test.yml`, so the commit that
+makes the rule true is the commit that starts checking it. It works with the
+pin still in place, because the pin sets thread count while the reader turns
+on the server not being reset between the two runs. **Proof**: the second run
+green, and — on a deliberately planted test that reads a row it did not
+create — the second run **red by name**, so the reader is shown to read
+rather than assumed to.
 
-### 5.3 `PIN-002` — the flag leaves, both backends, and the property gets its reader
+**Not in this unit**: nothing in `.github/` **beyond that repeated run**, no
+change to `connect_isolated_test_database` itself, and no row identifiers.
+
+### 5.3 `PIN-002` — the flag leaves, both backends
 
 Carried from `RFC 045 §5.2` **unshrunk**. The architect recommended on
 2026-12-26 that MariaDB stay pinned because its deadlock looked unclosable
@@ -251,10 +275,9 @@ both lines unpin.**
 1. `--test-threads=1` leaves `test.yml` and `.github/CONTRIBUTING.md` **in one
    commit**, on `PIN-001`'s 43-of-45 evidence, which `0.84.0` proved identical
    across both files.
-2. **Both backend `--lib` lines run twice in the same job** — `§2`'s reader.
-3. **Time the documented block unpinned, whole**, against the pinned figure,
+2. **Time the documented block unpinned, whole**, against the pinned figure,
    replacing the roadmap's 4.7×–9.7× extrapolation with a number.
-4. **Record what unpinning does to the shared database.** It puts **eight
+3. **Record what unpinning does to the shared database.** It puts **eight
    unguarded, concurrent `pool::migrate` callers** on one PostgreSQL database
    (`§2.1`) — `con005`'s seven plus `pool/tests.rs:490`. That holds only
    because `pg_advisory_lock` is real and `con005` is PostgreSQL-only; **the
@@ -267,7 +290,9 @@ both lines unpin.**
 - `CLN-001`: zero leaked databases, counted on a persistent server, both
   backends.
 - `OWN-001`: both modules green **unpinned, twice consecutively** on a server
-  that is not recreated, with the `1062`/`1213`/`23505` census from each log.
+  that is not recreated, with the `1062`/`1213`/`23505` census from each log;
+  **and the repeated run in `test.yml` shown to read** — green on the real
+  tree, red by name on a planted test that reads a row it did not create.
 - `PIN-002`: the documented block timed unpinned against pinned, and the
   repeated run green.
 - `fmt`, and **clippy for all three feature sets** — default, `postgres`,

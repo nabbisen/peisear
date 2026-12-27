@@ -16,7 +16,7 @@ about text nobody accepted.**
 
 ## 1 — What happened, measured
 
-[`RFC 045`](../accepted/045-a-database-nobody-resets.md) was accepted on
+[`RFC 045`](../archive/045-a-database-nobody-resets.md) was accepted on
 2026-12-26 with *"Yes. Accepted."*, on text proposed the same day. By the end
 of the following day **nine of its twenty sections had amended bodies and two
 more had been added outright** — eight carrying dated amendment markers, two

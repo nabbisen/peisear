@@ -6,7 +6,7 @@ fundamental philosophy."* — **and the verification struck this document's
 justification, its remedy and one of its own figures.** The finding it is built
 on is real and measured, and **the measurement survives**; it has been folded
 into [`RFC 045` — A database nobody
-resets](../accepted/045-a-database-nobody-resets.md) `§2`, `§4.2`, `§5.3` and
+resets](045-a-database-nobody-resets.md) `§2`, `§4.2`, `§5.3` and
 `§8`, where it belongs. *Proposed 2026-12-26 by the architect.*
 
 **What the verification struck, all of it the architect's:**

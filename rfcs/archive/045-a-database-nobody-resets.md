@@ -1,12 +1,25 @@
 # RFC 045: A database nobody resets
 
-**Status**: **Accepted** 2026-12-26 by the owner, *"Yes. Accepted."*, proposed
+**Status**: **Superseded by RFC 048** 2026-12-27. Its central design choice —
+fresh identifiers on a shared database rather than a database per test — was
+measured by `ISO-001` and **did not survive the measurement**: isolation closes
+all three races this work found, costs +3s and +12s per `--lib` step on CI's
+own runner, and is 24 lines smaller because it deletes the guard this document
+added. The replacement is
+[`RFC 048` — A test owns its database](../accepted/048-a-test-owns-its-database.md), which
+explains at its `§1` why it replaces rather than amends, and records at its
+`§3` what this document's `§3` got wrong. **The finding here is real and the
+measurements stand**; what was reversed is the design chosen from them. Series
+[`089`](../handoffs/089-a-database-nobody-resets/README.md) continues under
+`RFC 048` and keeps its name, which is this document's slug.
+
+*Previously:* **Accepted** 2026-12-26 by the owner, *"Yes. Accepted."*, proposed
 the same day. **Amended 2026-12-26** by `SED-001`'s measurement — `§4`'s
 falsification was taken and its outcome is recorded at `§4.1`; `§1.1`'s
 population was short by one and is corrected there. **Amended again the same day**, after the owner answered
 *"Yes. However, verify carefully it matches my fundamental philosophy."* to a
 separate RFC: that verification **withdrew
-[`RFC 046`](../archive/046-a-lock-nobody-takes.md) before it was accepted** and
+[`RFC 046`](046-a-lock-nobody-takes.md) before it was accepted** and
 folded its surviving measurement in here — `§2.1` is the companion rule,
 `§4.2` the measurement, `§5.3` the unit, `§8` the bound. **Four of that
 document's claims were the architect's and all four were struck**, including a
@@ -271,7 +284,7 @@ seeded row. `SED-001` classified it as this series' *"anything else"* and
 correct — `§6` requires both lines green on a second consecutive run *pinned
 and unpinned*, and no amount of fresh identifiers reaches that cell.
 
-~~The cause is **[`RFC 046` — A lock nobody takes](../archive/046-a-lock-nobody-takes.md)**:
+~~The cause is **[`RFC 046` — A lock nobody takes](046-a-lock-nobody-takes.md)**:
 `sqlx`'s migration lock is inert against MariaDB, so concurrent migrators race.
 It is a product defect, not a fixture one, and it is **not** folded into this
 RFC — this document's rule is test hygiene, that one's is migration safety.
@@ -442,7 +455,7 @@ its `id`. **`MIG-001` unblocked step 2**; it is no longer blocked on `§5.3`.
 ### 5.3 `MIG-001` — the migration runs once
 
 **Added 2026-12-26, and it runs before `§5.1` step 2 and `§5.2`.** Folded in
-from the withdrawn [`RFC 046`](../archive/046-a-lock-nobody-takes.md), whose
+from the withdrawn [`RFC 046`](046-a-lock-nobody-takes.md), whose
 measurement stands and whose remedy did not.
 
 **The whole of it**: the two backend fixtures call `crate::pool::migrate` once

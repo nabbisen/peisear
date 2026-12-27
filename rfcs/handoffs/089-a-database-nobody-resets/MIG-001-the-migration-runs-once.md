@@ -1,7 +1,7 @@
 # `MIG-001` — the migration runs once
 
 **Series**: [`089`](README.md) — read its `§1` and `§3` before this file.
-**Governs**: [`RFC 045 §5.3`](../../accepted/045-a-database-nobody-resets.md).
+**Governs**: [`RFC 045 §5.3`](../../archive/045-a-database-nobody-resets.md).
 **Runs first.** `SED-001` step 2 and `PIN-002` are blocked behind it.
 
 ## What is wrong

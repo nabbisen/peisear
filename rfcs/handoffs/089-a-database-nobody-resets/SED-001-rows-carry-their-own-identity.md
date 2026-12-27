@@ -1,6 +1,6 @@
 # `SED-001` — Rows carry their own identity
 
-**Series**: [`089`](README.md) · **RFC**: [`RFC 045 §5.1`](../../accepted/045-a-database-nobody-resets.md)
+**Series**: [`089`](README.md) · **RFC**: [`RFC 045 §5.1`](../../archive/045-a-database-nobody-resets.md)
 **Handed over**: 2026-12-26 · **Round**: 1
 
 **Read `README.md §1` and `§2` first.** The premise below is derived from the
