@@ -419,10 +419,42 @@ pub async fn connect_isolated_test_database() -> TestDatabase {
     }
 }
 
-/// Best-effort cleanup -- same reasoning as the PostgreSQL `Drop`
-/// body below: `Drop` cannot be `async`, nothing in CI needs the
-/// result since the whole service container is discarded at the end
-/// of the job regardless.
+/// `CLN-001` (`RFC 048 §5.1`): drops the database for real, on a
+/// dedicated OS thread the `Drop` blocks on -- `tokio::spawn` put the
+/// cleanup task on the *caller's* runtime, which `#[tokio::test]`
+/// drops the instant the test function returns, so the task was
+/// queued and then discarded, never polled. The replacement thread
+/// has entered no Tokio runtime of its own, so it is free to build
+/// one and `block_on` it; `Drop::drop` then blocks on
+/// `JoinHandle::join` -- a plain `std` primitive, not a Tokio
+/// `block_on`, so it does not trip Tokio's "cannot start a runtime
+/// from within a runtime" guard even though the calling thread is
+/// mid-`#[tokio::test]`.
+///
+/// `pool` is dropped with a plain, synchronous `drop(pool)` --
+/// **not** `pool.close().await`. `close()` waits for every one of
+/// the pool's connections to actually finish closing, which can
+/// require polling a socket this same pool's connections first
+/// registered with the *caller's* runtime (`#[tokio::test]`'s own,
+/// current-thread, one-worker-thread by default) -- the one this
+/// very `Drop::drop` is blocking via `JoinHandle::join`. Measured on
+/// `peisear-web`'s own `smoke` integration suite
+/// (`a_second_navigation_does_not_refetch_the_asset_body`, which
+/// idles a `TestServer` on the same runtime): calling `close()` here
+/// deadlocked every run, forever -- the caller's one worker thread
+/// can never drive the socket to readiness while it is itself
+/// parked on `join`, and the cleanup thread's own fresh runtime can
+/// never make that socket ready on its behalf. A plain `drop(pool)`
+/// needs no such cooperation: closing the client side of a `sqlx`
+/// connection on `drop` is synchronous, and the server side is
+/// reclaimed by the `DROP DATABASE ... WITH (FORCE)` immediately
+/// below regardless.
+///
+/// This survives an orderly process exit (the common case: one
+/// test, then the next); it does **not** survive a `SIGKILL`, a
+/// `Ctrl-C`, or a cancelled CI job, none of which run a `Drop` body
+/// at all -- that gap is recorded, not closed, per `RFC 048 §5.1`'s
+/// own proof requirement.
 #[cfg(all(
     feature = "mariadb",
     not(any(feature = "sqlite", feature = "postgres"))
@@ -434,18 +466,25 @@ impl Drop for TestDatabase {
         };
         let name = self.name.clone();
         let admin_url = self.admin_url.clone();
-        tokio::spawn(async move {
-            pool.close().await;
-            let Ok(opts) = MySqlConnectOptions::from_str(&admin_url) else {
-                return;
-            };
-            let Ok(admin_pool) = MySqlPoolOptions::new().connect_with(opts).await else {
-                return;
-            };
-            let _ = sqlx::query(&format!("DROP DATABASE IF EXISTS `{name}`"))
-                .execute(&admin_pool)
-                .await;
+        let cleanup = std::thread::spawn(move || {
+            drop(pool);
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .expect("build the dedicated runtime that actually runs this cleanup");
+            rt.block_on(async move {
+                let Ok(opts) = MySqlConnectOptions::from_str(&admin_url) else {
+                    return;
+                };
+                let Ok(admin_pool) = MySqlPoolOptions::new().connect_with(opts).await else {
+                    return;
+                };
+                let _ = sqlx::query(&format!("DROP DATABASE IF EXISTS `{name}`"))
+                    .execute(&admin_pool)
+                    .await;
+            });
         });
+        let _ = cleanup.join();
     }
 }
 
@@ -523,16 +562,28 @@ pub async fn connect_isolated_test_database() -> TestDatabase {
     }
 }
 
-/// Best-effort cleanup: closes this test's own pool, then drops the
-/// database, inside a detached task -- `Drop` cannot be `async`, and
-/// nothing in this project's CI needs the result, since the whole
-/// service container (every database it holds, with it) is discarded
-/// at the end of the job regardless. A long-lived local server
-/// accumulates `peisear_it_*` databases across local runs the same
-/// way a cancelled local run can leave a `peisear-web-it-*` directory
-/// under `/tmp` -- `tests/common/server.rs`'s own doc comment names
-/// that trade-off for SQLite; this is the same trade-off for
-/// PostgreSQL, not a new one.
+/// `CLN-001` (`RFC 048 §5.1`): drops the database for real -- see
+/// `mariadb`'s own `Drop` body (above) for why `tokio::spawn` onto the
+/// caller's own runtime left the cleanup queued and never polled, why
+/// a dedicated thread's own runtime, joined synchronously here, is
+/// not the same "cannot start a runtime from within a runtime" case,
+/// and why `pool` is dropped with a plain `drop(pool)` rather than
+/// `pool.close().await` -- the latter deadlocked `peisear-web`'s own
+/// `smoke` suite every run.
+///
+/// `WITH (FORCE)` (PostgreSQL 13+): a plain `drop(pool)` only lets go
+/// of the *client* side -- the server's own backend process for this
+/// test's connection(s) can still be mid-teardown, and a bare
+/// `DROP DATABASE` racing that gives "is being accessed by other
+/// users" (measured, `CLN-001`'s own report). `FORCE` terminates any
+/// remaining session on the target database and drops it in one
+/// statement, so the drop no longer depends on winning that race.
+///
+/// A long-lived local server still accumulates `peisear_it_*`
+/// databases across a **kill**, a **Ctrl-C**, or a **cancelled CI
+/// job** -- none of which run a `Drop` body at all -- the same
+/// trade-off `tests/common/server.rs`'s own doc comment already names
+/// for SQLite's `/tmp` leftovers, recorded rather than closed.
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
 impl Drop for TestDatabase {
     fn drop(&mut self) {
@@ -541,18 +592,25 @@ impl Drop for TestDatabase {
         };
         let name = self.name.clone();
         let admin_url = self.admin_url.clone();
-        tokio::spawn(async move {
-            pool.close().await;
-            let Ok(opts) = PgConnectOptions::from_str(&admin_url) else {
-                return;
-            };
-            let Ok(admin_pool) = PgPoolOptions::new().connect_with(opts).await else {
-                return;
-            };
-            let _ = sqlx::query(&format!(r#"DROP DATABASE IF EXISTS "{name}""#))
-                .execute(&admin_pool)
-                .await;
+        let cleanup = std::thread::spawn(move || {
+            drop(pool);
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .expect("build the dedicated runtime that actually runs this cleanup");
+            rt.block_on(async move {
+                let Ok(opts) = PgConnectOptions::from_str(&admin_url) else {
+                    return;
+                };
+                let Ok(admin_pool) = PgPoolOptions::new().connect_with(opts).await else {
+                    return;
+                };
+                let _ = sqlx::query(&format!(r#"DROP DATABASE IF EXISTS "{name}" WITH (FORCE)"#))
+                    .execute(&admin_pool)
+                    .await;
+            });
         });
+        let _ = cleanup.join();
     }
 }
 
