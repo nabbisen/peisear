@@ -1,4 +1,4 @@
-# RFC 048: A test owns its database, or names its own rows
+# RFC 048: A test owns its database
 
 **Status**: **Proposed** 2026-12-26 by the architect, on the owner's *"Your
 recommendation is accepted."* **It supersedes
@@ -9,18 +9,43 @@ reject. **On acceptance, `RFC 045` moves to `archive/` as Superseded and series
 `entry_criterion_scan` resolves that series through the accepted RFC its README
 names and must not be left dangling for even one commit.
 
-**Corrected 2026-12-27, and back for acceptance on its current text rather than
-moved.** The owner accepted this document 2026-12-26 — *"Yes. Accepted."* —
-with *"verify carefully each of them matches my fundamental philosophy"*, and
-the verification **found three false statements in it and changed the rule it
-states**. Changing a rule after acceptance is what `RFC 047` and `§1` forbid,
-so it is not moved to `accepted/` on the earlier text. What changed: `§2` names
-**one** design and enumerates the exceptions instead of offering two as equals;
-**`§2.1` records that migrate-once is broken today by the tests that still
-share**, where the accepted text asserted it was kept; `§4` states that the
-leak figures were measured **with isolation already in place**; `§5.1`'s proof
-must now distinguish a cleanup that survives an interrupted run; `§5.3` gains a
-bound; and **`§7`'s census is corrected — `con005` is not the only sharer.** **The isolation unit is also renamed `ISO-002` → `OWN-001`**: `ISO-002` is already a unit of series `076`, with a live handoff at `rfcs/handoffs/076-contention-answered-once/` and a review dated 2026-12-09, and reusing the id would have collided with both — `§9` records what that collision has already cost once.
+**Corrected twice while in `proposed/`, and back for acceptance on its current
+text rather than moved.** The owner accepted this document on 2026-12-26 and
+again on 2026-12-27, each time with *"verify carefully it matches my
+fundamental philosophy"*, and **each verification found false statements in
+it**. Changing a document's rule or its facts after acceptance is what
+`RFC 047` and `§1` forbid, so it is corrected here and returned rather than
+moved on text that has since changed.
+
+**First round, 2026-12-27 — three false statements and the rule itself.** `§2`
+now names **one** design and enumerates the exceptions instead of offering two
+as equals; **`§2.1` records that migrate-once is broken today by the tests
+that still share**, where the accepted text asserted it was kept; `§4` states
+that the leak figures were measured **with isolation already in place**;
+`§5.1`'s proof must now distinguish a cleanup that survives an interrupted
+run; `§5.3` gains a bound; and **`§7`'s census is corrected — `con005` is not
+the only sharer.** The isolation unit was also renamed **`ISO-002` →
+`OWN-001`**: `ISO-002` is already a unit of series `076`, with a live handoff
+at `rfcs/handoffs/076-contention-answered-once/` and a review dated
+2026-12-09, and reusing the id would have collided with both. `§9` records
+what that collision has already cost once.
+
+**Second round, 2026-12-27 — the title, the reader, and a bound that could not
+fire.** The **title** still read *"or names its own rows"*, offering as equals
+the two designs the first round had just stopped offering as equals — the
+file name never did, and `rfcs/README.md` carried the stale form. **`§2`
+claimed the rule already had a reader**: `test.yml` runs each backend `--lib`
+line **once** (`:1284`, `:1780`), so the repeated run is something `§5.3` must
+add, behind the unit `§8` permits to stop the release. **`§8`'s bar was
+*"400-odd call sites"* against a real figure of 19**, so the clause that
+guards the release could not fire; it is now stated against the contract
+rather than a count. `§3`'s *~365* was the same error, one population earlier.
+`§5.1` now answers the half of `RFC 042 §7`'s dismissal that matters — *the
+leak is contributor-only* — rather than only its first three words.
+
+**Every one of the eight was a present-tense claim about the repository that
+carried no citation**, and every corrected statement now carries one. That is
+the pattern, and it is the architect's to fix, not this document's.
 
 ## Summary
 
@@ -58,11 +83,12 @@ rewrites accordingly.**
 
 **A test owns its database.**
 
-Where it provably cannot, it writes only rows it alone names — and `§7` lists
-every test on that branch, so the exceptions are **read rather than
-remembered**. **The second form is a recorded exception, not a choice on
-offer.** The text accepted 2026-12-26 stated the two as co-equal — *"either
-owns its database, or writes only rows it alone names"* — which invites the
+Where it provably cannot, it writes only rows it alone names — and `§7`
+censuses **every test that shares a database**, marking which of them are on
+that branch, so the exceptions are **read rather than remembered**. **The
+second form is a recorded exception, not a choice on offer.** The text
+accepted 2026-12-26 stated the two as co-equal — *"either owns its database,
+or writes only rows it alone names"* — which invites the
 next test to take the branch `§3` of this document shows to be worse on every
 one of the owner's criteria. One rule, one design, an enumerated exception
 list.
@@ -74,9 +100,22 @@ other: *"It is not 'use a database per test': that is a second, heavier answer
 to the same question."* **`ISO-001` measured the heavier answer and it is the
 lighter one.**
 
-**The reader is unchanged and still costs nothing**: the two backend `--lib`
-lines run twice in the same job. It proves either form, because a test that
-depends on a database nobody reset fails the second run by name.
+**The rule has no reader today. `§5.3` is the unit that gives it one.**
+`test.yml` runs each backend `--lib` line **once** — `:1284` under `postgres`,
+`:1780` under `mariadb` — so nothing in CI currently distinguishes a test that
+owns its database from one that depends on a database nobody reset. The
+repeated run of `§5.3` item 2 is that reader, and it still costs nothing,
+because it re-runs two steps that already exist. It proves either form,
+because a test that depends on a database nobody reset fails the second run by
+name.
+
+**The consequence belongs to `§8`, so it is stated here too**: the reader
+arrives in the **last** of three units, behind the unit `§8` expressly permits
+to stop the release. So this rule can be accepted, and in force, with nothing
+reading it — which is the objection the architect raised against
+[`RFC 047`](047-errata-not-scope.md) on 2026-12-27, applied to this document.
+The earlier text asserted the repeated run in the present tense, as something
+CI already does.
 
 ### 2.1 — Migrate once, and the two places it is broken
 
@@ -121,9 +160,11 @@ backwards, and both quotes were the owner's own.**
 - **"Less is more" counts mechanisms.** Isolation needs no once-guard, no
   identifier discipline, and no pin. The chosen design needed all three.
 - The figure was **64 `CREATE DATABASE` per run; it was 37** — and was never
-  compared against the ~365 call sites in `peisear-web`'s harness already
-  paying it under these same feature builds (**call sites, not runtime
-  invocations**; order-of-magnitude).
+  compared against `peisear-web`'s harness, where **every test that spawns the
+  app already pays one** under these same feature builds. No count is given
+  because the comparison does not need one: this document previously carried
+  *~365* here and *400-odd* in `§8`, two different unsourced figures for two
+  different populations, both called *call sites*, and neither was.
 - **Isolation was already this workspace's answer for these backends.**
   `pool.rs:390` and `:492` implement it; `peisear-web`'s harness,
   `peisear-notify` and four `peisear-storage` modules call it. **The two
@@ -167,8 +208,13 @@ where a fresh server gave 53 passed, 0 failed.
 
 **The mechanism is the unit's to choose and to justify.** A cleanup that needs
 no call-site changes is possible if `Drop` hands the work to a runtime that
-outlives the test's; `RFC 042 §7` dismissed the fix as *"continuous cost"*
-without naming a mechanism, and that dismissal is not binding here. **If the
+outlives the test's. `RFC 042 §7` dismissed the fix — *"cleanup in an async
+`Drop` is continuous cost for a cost CI does not pay"* — and **the half of
+that this document owes an answer to is the second**: the leak is
+contributor-only, because CI runs both servers as per-job service containers.
+The answer is `ROADMAP.md:2255`, where exactly that harm landed on a
+contributor's machine and was read as a code defect. The dismissal named no
+mechanism, and is not binding here. **If the
 chosen mechanism needs call-site changes, say so and stop** — that is a larger
 unit than this one.
 
@@ -271,11 +317,23 @@ both lines unpin.**
 **Three units, three commits, one series — `089`, continued, not replaced.**
 One subject, one series; opening `090` would split the same subject in two.
 
-**`§5.1` may stop the release.** If the cleanup cannot be made to run without
-touching 400-odd call sites, that is a larger piece of work than `0.86.0`, and
-**isolation must not land without it** — landing it alone trades *"the second
-run fails honestly"* for *"the second run passes while the server accumulates
-databases that later manufacture a failure"*, and the second lies. **Stopping
+**`§5.1` may stop the release — but not on the bar the earlier text set.** It
+read *"if the cleanup cannot be made to run without touching 400-odd call
+sites"*, and that figure was unsourced and wrong:
+`connect_isolated_test_database` is called at **19 sites in 8 files**, and
+`peisear-web`'s harness holds its handle in `TestApp`'s private
+`_test_database` field (`tests/common/server.rs:58` and `:63`), so **no test
+touches it**. Nineteen sites is not a larger piece of work than `0.86.0`, so
+that bar could not be reached and the clause read as a safeguard while being
+unable to fire.
+
+**The real condition is the contract, not the count.** If the only cleanup
+that works requires every *test* to act — making the handle something tests
+hold and call rather than something the harness drops — then it is a larger
+piece of work than `0.86.0`, and **isolation must not land without it** —
+landing it alone trades *"the second run fails honestly"* for *"the second run
+passes while the server accumulates databases that later manufacture a
+failure"*, and the second lies. **Stopping
 there is a success of this document, not a failure.**
 
 **Nothing here authorizes** a force-push, a tag edit, a workflow change beyond

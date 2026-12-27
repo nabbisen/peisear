@@ -76,7 +76,7 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-- **[`RFC 048` — A test owns its database, or names its own rows](proposed/048-a-test-owns-its-database.md)**
+- **[`RFC 048` — A test owns its database](proposed/048-a-test-owns-its-database.md)**
   — proposed 2026-12-26. **Supersedes `RFC 045`** rather than amending it, and
   says why that choice is the architect's and rejectable. `ISO-001` measured
   both designs: a database per test closes **all three** races this work found,
