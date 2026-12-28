@@ -99,7 +99,7 @@ cargo test -p peisear-core    --lib
 cargo test -p peisear-auth    --lib
 cargo test -p peisear-storage --lib
 cargo test -p peisear-i18n
-cargo test -p peisear-notify  -- --test-threads=1
+cargo test -p peisear-notify
 for t in aggregate_privacy assignee_candidates auth_boundary basis_route \
          board_card_lock_value board_keyboard breadcrumb calendar calendar_surfaces \
          capacity_atomicity chart_equivalence \
@@ -110,7 +110,7 @@ for t in aggregate_privacy assignee_candidates auth_boundary basis_route \
          status_segment sub_issues today_panel touch_target \
          undo_toast_attachment_scan updated_at_authority view_state \
          workload_privacy write_permission; do
-  cargo test -p peisear-web --test "$t" -- --test-threads=1
+  cargo test -p peisear-web --test "$t"
 done
 cargo test -p peisear-web --lib
 cargo test -p peisear

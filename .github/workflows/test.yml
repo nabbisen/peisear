@@ -653,7 +653,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test updated_at_authority -- --test-threads=1
+      - run: cargo test -p peisear-web --test updated_at_authority
       # SPEC-005: see test-peisear-web-view-state's own comment.
       - name: SPEC-005 -- requirements.md's own test-count citation matches the runner
         run: |
@@ -682,7 +682,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test aggregate_privacy -- --test-threads=1
+      - run: cargo test -p peisear-web --test aggregate_privacy
       # SPEC-005: see test-peisear-web-view-state's own comment.
       - name: SPEC-005 -- requirements.md's own test-count citation matches the runner
         run: |
@@ -711,7 +711,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test smoke -- --test-threads=1
+      - run: cargo test -p peisear-web --test smoke
 
   test-peisear-web-auth-boundary:
     name: peisear-web / auth_boundary
@@ -720,7 +720,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test auth_boundary -- --test-threads=1
+      - run: cargo test -p peisear-web --test auth_boundary
 
   test-peisear-web-breadcrumb:
     name: peisear-web / breadcrumb
@@ -729,7 +729,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test breadcrumb -- --test-threads=1
+      - run: cargo test -p peisear-web --test breadcrumb
 
   # `SPEC-005`: `requirements.md`'s own `*Acceptance*: \`name\` (N
   # tests)` citations, checked against the binary they name --
@@ -751,7 +751,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test view_state -- --test-threads=1
+      - run: cargo test -p peisear-web --test view_state
       - name: SPEC-005 -- requirements.md's own test-count citation matches the runner
         run: |
           set -eu
@@ -779,7 +779,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test search -- --test-threads=1
+      - run: cargo test -p peisear-web --test search
 
   test-peisear-web-optimistic-lock:
     name: peisear-web / optimistic_lock
@@ -788,7 +788,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test optimistic_lock -- --test-threads=1
+      - run: cargo test -p peisear-web --test optimistic_lock
       # SPEC-005: see test-peisear-web-view-state's own comment.
       - name: SPEC-005 -- requirements.md's own test-count citation matches the runner
         run: |
@@ -817,7 +817,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test response_outcomes -- --test-threads=1
+      - run: cargo test -p peisear-web --test response_outcomes
 
   test-peisear-web-issue-comments:
     name: peisear-web / issue_comments
@@ -826,7 +826,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test issue_comments -- --test-threads=1
+      - run: cargo test -p peisear-web --test issue_comments
 
   test-peisear-web-issue-edit-url:
     name: peisear-web / issue_edit_url
@@ -835,7 +835,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test issue_edit_url -- --test-threads=1
+      - run: cargo test -p peisear-web --test issue_edit_url
       # SPEC-005: see test-peisear-web-view-state's own comment.
       - name: SPEC-005 -- requirements.md's own test-count citation matches the runner
         run: |
@@ -864,7 +864,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test nav_destination_naming -- --test-threads=1
+      - run: cargo test -p peisear-web --test nav_destination_naming
 
   test-peisear-web-navbar:
     name: peisear-web / navbar
@@ -873,7 +873,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test navbar -- --test-threads=1
+      - run: cargo test -p peisear-web --test navbar
 
   test-peisear-web-status-segment:
     name: peisear-web / status_segment
@@ -882,7 +882,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test status_segment -- --test-threads=1
+      - run: cargo test -p peisear-web --test status_segment
 
   test-peisear-web-basis-route:
     name: peisear-web / basis_route
@@ -891,7 +891,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test basis_route -- --test-threads=1
+      - run: cargo test -p peisear-web --test basis_route
 
   test-peisear-web-board-card-lock-value:
     name: peisear-web / board_card_lock_value
@@ -900,7 +900,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test board_card_lock_value -- --test-threads=1
+      - run: cargo test -p peisear-web --test board_card_lock_value
 
   test-peisear-web-board-keyboard:
     name: peisear-web / board_keyboard
@@ -909,7 +909,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test board_keyboard -- --test-threads=1
+      - run: cargo test -p peisear-web --test board_keyboard
 
   test-peisear-web-capacity-atomicity:
     name: peisear-web / capacity_atomicity
@@ -918,7 +918,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test capacity_atomicity -- --test-threads=1
+      - run: cargo test -p peisear-web --test capacity_atomicity
 
   test-peisear-web-ordering:
     name: peisear-web / ordering
@@ -927,7 +927,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test ordering -- --test-threads=1
+      - run: cargo test -p peisear-web --test ordering
 
   test-peisear-web-race-guards:
     name: peisear-web / race_guards
@@ -936,7 +936,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test race_guards -- --test-threads=1
+      - run: cargo test -p peisear-web --test race_guards
 
   test-peisear-web-sprint-record:
     name: peisear-web / sprint_record
@@ -945,7 +945,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test sprint_record -- --test-threads=1
+      - run: cargo test -p peisear-web --test sprint_record
 
   test-peisear-web-optimistic-lock-atomicity:
     name: peisear-web / optimistic_lock_atomicity
@@ -954,7 +954,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test optimistic_lock_atomicity -- --test-threads=1
+      - run: cargo test -p peisear-web --test optimistic_lock_atomicity
 
   test-peisear-web-workload-privacy:
     name: peisear-web / workload_privacy
@@ -963,7 +963,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test workload_privacy -- --test-threads=1
+      - run: cargo test -p peisear-web --test workload_privacy
 
   test-peisear-web-write-permission:
     name: peisear-web / write_permission
@@ -972,7 +972,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test write_permission -- --test-threads=1
+      - run: cargo test -p peisear-web --test write_permission
 
   test-peisear-web-health-explainability:
     name: peisear-web / health_explainability
@@ -981,7 +981,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test health_explainability -- --test-threads=1
+      - run: cargo test -p peisear-web --test health_explainability
 
   test-peisear-web-today-panel:
     name: peisear-web / today_panel
@@ -990,7 +990,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test today_panel -- --test-threads=1
+      - run: cargo test -p peisear-web --test today_panel
 
   test-peisear-web-sub-issues:
     name: peisear-web / sub_issues
@@ -999,7 +999,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test sub_issues -- --test-threads=1
+      - run: cargo test -p peisear-web --test sub_issues
 
   test-peisear-web-assignee-candidates:
     name: peisear-web / assignee_candidates
@@ -1008,7 +1008,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test assignee_candidates -- --test-threads=1
+      - run: cargo test -p peisear-web --test assignee_candidates
 
   test-peisear-web-sprint-plan:
     name: peisear-web / sprint_plan
@@ -1017,7 +1017,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test sprint_plan -- --test-threads=1
+      - run: cargo test -p peisear-web --test sprint_plan
 
   test-peisear-web-status-control:
     name: peisear-web / status_control
@@ -1026,7 +1026,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test status_control -- --test-threads=1
+      - run: cargo test -p peisear-web --test status_control
 
   test-peisear-web-calendar:
     name: peisear-web / calendar
@@ -1035,7 +1035,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test calendar -- --test-threads=1
+      - run: cargo test -p peisear-web --test calendar
 
   test-peisear-web-calendar-surfaces:
     name: peisear-web / calendar_surfaces
@@ -1044,7 +1044,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test calendar_surfaces -- --test-threads=1
+      - run: cargo test -p peisear-web --test calendar_surfaces
 
   test-peisear-web-chart-equivalence:
     name: peisear-web / chart_equivalence
@@ -1053,7 +1053,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test chart_equivalence -- --test-threads=1
+      - run: cargo test -p peisear-web --test chart_equivalence
       # SPEC-005: see test-peisear-web-view-state's own comment.
       - name: SPEC-005 -- requirements.md's own test-count citation matches the runner
         run: |
@@ -1082,7 +1082,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test inbox_refinements -- --test-threads=1
+      - run: cargo test -p peisear-web --test inbox_refinements
 
   test-peisear-web-confirmation:
     name: peisear-web / confirmation
@@ -1091,7 +1091,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test confirmation -- --test-threads=1
+      - run: cargo test -p peisear-web --test confirmation
 
   test-peisear-web-contention:
     name: peisear-web / contention
@@ -1100,7 +1100,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test contention -- --test-threads=1
+      - run: cargo test -p peisear-web --test contention
 
   test-peisear-web-touch-target:
     name: peisear-web / touch_target
@@ -1109,7 +1109,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test touch_target -- --test-threads=1
+      - run: cargo test -p peisear-web --test touch_target
 
   # `DM-TEST-001`/`DM-TEST-002` item 4: a source scan over
   # `static/*.js`, not a browser and not a DOM assertion -- no server
@@ -1122,7 +1122,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-web --test undo_toast_attachment_scan -- --test-threads=1
+      - run: cargo test -p peisear-web --test undo_toast_attachment_scan
       # SPEC-005: see test-peisear-web-view-state's own comment. This
       # name is cited twice in requirements.md; the loop below checks
       # both against the runner, not only the first.
@@ -1186,7 +1186,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p peisear-notify -- --test-threads=1
+      - run: cargo test -p peisear-notify
 
   # Library-only test runs for crates without integration tests
   # currently. Cheap; catches doctests and unit tests as those land.
@@ -1281,7 +1281,7 @@ jobs:
       # duality) stay `#[cfg(feature = "sqlite")]`-gated and compile
       # into no build this step runs, named in their own doc comments
       # rather than silently excluded.
-      - run: "cargo test -p peisear-storage --no-default-features --features postgres --lib -- --test-threads=1"
+      - run: "cargo test -p peisear-storage --no-default-features --features postgres --lib"
       # `OWN-001` (`RFC 048 §2`, §5.2's own "the rule's reader lands in
       # this unit"): the line above runs again, in the same job,
       # against the same service container, never recreated between
@@ -1294,7 +1294,7 @@ jobs:
       # test depends on a row, a sequence value, or a migration state
       # some other test left behind -- a green first run alone cannot
       # tell that from a correctly-isolated one.
-      - run: "cargo test -p peisear-storage --no-default-features --features postgres --lib -- --test-threads=1"
+      - run: "cargo test -p peisear-storage --no-default-features --features postgres --lib"
       # `FEAT-001` (`RFC 034` §9): `test-peisear-notify`'s own job
       # (below) only ever builds this crate's default `sqlite`
       # feature -- `peisear-notify`'s dispatch path had no test at all
@@ -1302,7 +1302,7 @@ jobs:
       # project publishes. `fresh_pool`'s own postgres/mariadb bodies
       # read `DATABASE_URL`, the same service-container variable this
       # job already sets for `peisear-storage`/`peisear-web` above.
-      - run: "cargo test -p peisear-notify --no-default-features --features postgres -- --test-threads=1"
+      - run: "cargo test -p peisear-notify --no-default-features --features postgres"
       # `SUP-006` (`RFC 030` §3, `RFC 021` §4 condition 3): the
       # population is derived from `cargo metadata`, not hand-written
       # -- the hand-written list this replaced had never gone stale
@@ -1333,7 +1333,7 @@ jobs:
           failed=()
           for t in "${targets[@]}"; do
             echo "::group::$t"
-            if cargo test -p peisear-web --no-default-features --features postgres --test "$t" -- --test-threads=1; then
+            if cargo test -p peisear-web --no-default-features --features postgres --test "$t"; then
               :
             else
               failed+=("$t")
@@ -1790,19 +1790,19 @@ jobs:
       # what actually proves the migrations applied and the eleven
       # trigger rules hold, rather than proving that some chosen
       # subset's names still exist.
-      - run: "cargo test -p peisear-storage --no-default-features --features mariadb --lib -- --test-threads=1"
+      - run: "cargo test -p peisear-storage --no-default-features --features mariadb --lib"
       # `OWN-001` (`RFC 048 §2`): the same second, unreset run as
       # `test-postgres-connection`'s own equivalent pair above -- see
-      # that comment for why. Works with `--test-threads=1` still in
-      # place: the pin sets thread count within one run, this reader
-      # is about the server not being reset *between* two runs, which
-      # the pin was never load-bearing for.
-      - run: "cargo test -p peisear-storage --no-default-features --features mariadb --lib -- --test-threads=1"
+      # that comment for why. `PIN-002` removed `--test-threads=1` from
+      # both this line and its own pair, below -- the reader was never
+      # about thread count; it is about the server not being reset
+      # *between* the two runs, which still holds unpinned.
+      - run: "cargo test -p peisear-storage --no-default-features --features mariadb --lib"
       # `FEAT-001` (`RFC 034` §9): the same gap, and the same fix, as
       # `test-postgres-connection`'s own equivalent step above --
       # `peisear-notify`'s dispatch path had no test at all under
       # `mariadb` before this line.
-      - run: "cargo test -p peisear-notify --no-default-features --features mariadb -- --test-threads=1"
+      - run: "cargo test -p peisear-notify --no-default-features --features mariadb"
       # `SUP-006` (`RFC 030` §3, `RFC 021` §4 condition 3): the same
       # derived-population mechanism as `test-postgres-connection`'s
       # own step above, pointed at this backend. Expected, measured
@@ -1827,7 +1827,7 @@ jobs:
           failed=()
           for t in "${targets[@]}"; do
             echo "::group::$t"
-            if cargo test -p peisear-web --no-default-features --features mariadb --test "$t" -- --test-threads=1; then
+            if cargo test -p peisear-web --no-default-features --features mariadb --test "$t"; then
               :
             else
               failed+=("$t")
