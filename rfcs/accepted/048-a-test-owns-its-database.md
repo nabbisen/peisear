@@ -52,6 +52,14 @@ rather than a count. `§3`'s *~365* was the same error, one population earlier.
 `§5.1` now answers the half of `RFC 042 §7`'s dismissal that matters — *the
 leak is contributor-only* — rather than only its first three words.
 
+**Third correction, 2026-12-28 — errata, after `OWN-001`: `§4`'s cost figure
+is withdrawn.** It is the only change made to this document since acceptance;
+it changes no unit, no decision and nothing anyone must do. The `+3s`/`+12s`
+per-step figures were taken across two runs, and four runs of CI's own API now
+show the same step varying **14s–48s on unchanged code**, with the stated
+cache control inverted. `§5.3` takes over producing that number and must take
+both arms inside one job. The adoption stands on correctness, size and `§3`.
+
 **All six were present-tense claims about the repository that carried no
 citation** — three in each round, counted by enumerating them rather than by
 recollection, which is the same error one level up. Every corrected statement
@@ -73,7 +81,8 @@ isolation makes local runs lie**, and unpins both backends.
 ## 1 — Why this supersedes rather than amends
 
 `RFC 045` was amended in nine of its twenty sections after it was accepted,
-which is the practice [`RFC 047`](../proposed/047-errata-not-scope.md) exists to stop.
+which is the practice [`RFC 047`](../proposed/047-errata-not-scope.md) exists
+to stop.
 **Amending it a tenth time to reverse its own central choice would be that
 practice at its worst.** The alternatives were to amend it, or to replace it.
 
@@ -194,10 +203,25 @@ Full figures in `ISO-001`'s report; cited, not restated, and in `RFC 045`'s
 - **Correctness**: both backends **green unpinned, twice consecutively against
   a server that was not recreated** — 76/76 and 62/62 — with **zero** `1062`,
   `1213`, `23505`, or panics. All three races closed at once.
-- **Cost, on CI's own runner** — the first such number in this work:
-  **PostgreSQL +3s** (47→50), **MariaDB +12s** (35→47) per `--lib` step,
-  pinned, two `workflow_dispatch` runs the same day. A cache confound was ruled
-  out on review: `rust-cache` restored in 8–9s on all four jobs.
+- **Cost — withdrawn as not established, 2026-12-28, after `OWN-001`.** This
+  bullet read *"the first such number in this work: PostgreSQL +3s (47→50),
+  MariaDB +12s (35→47) per `--lib` step, pinned, two `workflow_dispatch` runs
+  the same day"*, with a cache confound *"ruled out on review: `rust-cache`
+  restored in 8–9s on all four jobs"*. **Neither the figure nor its control
+  survives.** The same PostgreSQL `--lib` step, read from CI's own API across
+  four runs on three commits that did not touch it, was **41s, 14s, 48s** — a
+  3.4× spread with no code change — while `clippy` in the same job swung
+  20s↔95s in the same two-mode pattern. A +3s effect cannot be read out of a
+  band three times its own width. And the control is inverted: across those
+  four runs the **8–9s cache restores are the slow runs** and the 20–33s
+  restores are the fast ones, so equal restore time is not equal runner
+  condition. **The adoption does not rest on this** — it rests on three closed
+  races, −24 lines, and `§3`'s continuous-cost argument, none of which is
+  affected. **`§5.3` now owns producing a cost figure, and must produce it
+  inside a single job**, two arms on one container, because across-run
+  comparison here cannot resolve anything smaller than about a minute. The
+  architect's own **+79 s** figure for `CLN-001` is withdrawn on the same
+  evidence.
 - **Size**: **−24 lines**.
 - **And the one the measurement did not cover**: isolated databases are **not
   cleaned up**. 32 leaked per `peisear-storage --lib` run on PostgreSQL, **64
@@ -276,7 +300,10 @@ both lines unpin.**
    commit**, on `PIN-001`'s 43-of-45 evidence, which `0.84.0` proved identical
    across both files.
 2. **Time the documented block unpinned, whole**, against the pinned figure,
-   replacing the roadmap's 4.7×–9.7× extrapolation with a number.
+   replacing the roadmap's 4.7×–9.7× extrapolation with a number — **and take
+   both arms inside one job, on one container.** `§4` records why: the same
+   `--lib` step varies 14s–48s across runs on unchanged code, so a figure
+   compared across runs measures the runner and not the change.
 3. **Record what unpinning does to the shared database.** It puts **eight
    unguarded, concurrent `pool::migrate` callers** on one PostgreSQL database
    (`§2.1`) — `con005`'s seven plus `pool/tests.rs:490`. That holds only

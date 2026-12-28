@@ -1,13 +1,15 @@
 # Series 089 — A database nobody resets
 
 **Series `089` is open. Start
-[`OWN-001`](OWN-001-the-dialect-modules-own-their-databases.md) — it is the
-only startable unit, and `PIN-002` does not begin until it lands.**
-[`CLN-001`](CLN-001-the-cleanup-actually-runs.md) is **accepted and landed
-2026-12-28** (`e72030d`, `9d2c74a`): `TestDatabase::drop` now really drops,
-on a dedicated thread the `Drop` blocks on. **Read `OWN-001`'s own *"The `_`
-that now destroys a database"* section before you write a line of it** — the
-cleanup being real changes what a discarded handle costs.
+[`PIN-002`](PIN-002-the-flag-leaves-both-backends.md) — it is the only
+startable unit and the last one in this series.** `CLN-001` and `OWN-001` are
+both **accepted and landed 2026-12-28** (`e72030d`, `9d2c74a`, `5b039df`):
+`TestDatabase::drop` really drops, the two dialect modules own their
+databases, and `RFC 048 §2`'s rule now has a reader — the `--lib` line runs
+twice in the same job, shown to fail by name on a planted test that bypassed
+isolation. **`RFC 048 §4`'s cost figures were withdrawn as not established on
+2026-12-28; producing one is now part of `PIN-002`, and the method is part of
+the unit.**
 [`RFC 048`](../../accepted/048-a-test-owns-its-database.md) was **accepted
 2026-12-27** and governs this series from here; `RFC 045` is **Superseded by
 RFC 048** and now sits in
@@ -195,5 +197,5 @@ round 1, and it was the architect's.
 | [`SED-001`](SED-001-rows-carry-their-own-identity.md) | **step 1 accepted; step 2 CANCELLED 2026-12-26** | Step 2 — fresh identifiers — now covers **every** hand-written row whatever conflict clause it carries, and a row counts as covered only when **every** unique column is fresh, `email` included. It closes `RFC 045 §7`'s PostgreSQL `users_email_key` race. It does **not** close MariaDB's `1213`, and is not expected to |
 | [`ISO-001`](ISO-001-measure-the-isolated-database.md) | **accepted 2026-12-26; nothing landed, by design** | Measures `connect_isolated_test_database` for both modules: correctness unpinned on the dev machine, cost on **CI's own runner** via `workflow_dispatch`. Branch only, never merged. `RFC 045 §7`'s fallback clause, commissioned by the owner |
 | [`CLN-001`](CLN-001-the-cleanup-actually-runs.md) | **accepted and landed 2026-12-28, `e72030d` + `9d2c74a`** | `TestDatabase::drop` must actually drop. Mechanism is the unit's to choose and justify, and **it must say what its mechanism does not survive** — `Drop` survives neither a kill, a `Ctrl-C` nor a cancelled job. Proof: a completed run leaves **zero** `peisear_it_*` databases on a persistent server, both backends, **and** either an interrupted run does too or the gap is recorded. `§8` says plainly that this unit **may stop the release**, and that stopping there is a success |
-| [`OWN-001`](OWN-001-the-dialect-modules-own-their-databases.md) | **handed over 2026-12-28; `RFC 048 §5.2`, second — START HERE** | The two dialect modules own their databases; `MIG-001`'s once-guard is deleted; `seed_one_issue` is untouched. **Renamed from `ISO-002`**, which is already a unit of series `076` — see `RFC 048 §9` |
-| `PIN-002` | **not handed over; carried into `RFC 048 §5.3`, third** | `--test-threads=1` leaves `test.yml` and `CONTRIBUTING.md` in one commit. **The repeated run is no longer here — it moved into `OWN-001`.** **Both backends unpin**: the architect's recommendation that MariaDB stay pinned is **withdrawn**, because `ISO-001` closed the deadlock that recommendation rested on. It also owns the unpinned-green cell, and a new bound — **no MariaDB test shares a database** |
+| [`OWN-001`](OWN-001-the-dialect-modules-own-their-databases.md) | **accepted and landed 2026-12-28, `5b039df`** | The two dialect modules own their databases; `MIG-001`'s once-guard is deleted; `seed_one_issue` is untouched. **Renamed from `ISO-002`**, which is already a unit of series `076` — see `RFC 048 §9` |
+| [`PIN-002`](PIN-002-the-flag-leaves-both-backends.md) | **handed over 2026-12-28; `RFC 048 §5.3`, third and last — START HERE** | `--test-threads=1` leaves `test.yml` and `CONTRIBUTING.md` in one commit. **The repeated run is no longer here — it moved into `OWN-001`.** **Both backends unpin**: the architect's recommendation that MariaDB stay pinned is **withdrawn**, because `ISO-001` closed the deadlock that recommendation rested on. It also owns the unpinned-green cell, and a new bound — **no MariaDB test shares a database** |
