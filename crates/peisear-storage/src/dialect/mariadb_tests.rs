@@ -15,27 +15,31 @@ fn validation_key(e: StorageError) -> peisear_i18n::MessageKey {
     key
 }
 
-/// A fresh, fully-migrated MariaDB database. Reads `DATABASE_URL`,
-/// the same convention every other real-server test in this crate
-/// uses (`PG-001`'s own `pool::tests` precedent, carried over by
-/// `postgres_tests.rs`) -- CI's service container, not a local one.
+/// `OWN-001` (`RFC 048 §5.2`): a fresh, uniquely-named, migrated
+/// MariaDB database per test, the same fixture `postgres_tests.rs`'s
+/// own twin now uses (and the same one `issue_comments.rs:165-169`
+/// and three other modules in this crate already used). `MIG-001`'s
+/// once-guard (`static MIGRATED: tokio::sync::OnceCell<()>`) is
+/// deleted -- `sqlx`'s migration lock being inert against MariaDB
+/// (`RFC 045 §4.2`) no longer matters once no two tests ever share a
+/// database to race over. **Standing bound, `RFC 048 §2.1`**: no
+/// MariaDB test may share a database with another, now or in any
+/// test added later -- `GET_LOCK` is inert here the same way the
+/// migration lock was, so a shared MariaDB database can never be
+/// made safe the way PostgreSQL's real `pg_advisory_lock` makes
+/// `con005_transaction_seam_tests.rs`'s eight unguarded migrators
+/// safe.
 ///
-/// `MIG-001` (`RFC 045 §5.3`): the same once-guard
-/// `postgres_tests.rs`'s own twin carries, and the one this module
-/// actually needs -- `sqlx`'s migration lock is inert against MariaDB
-/// (`RFC 045 §4.2`), so nineteen tests each calling `migrate` used to
-/// race nineteen migrators against one database. See that function's
-/// doc comment for why `tokio::sync::OnceCell`, not `std`'s.
-async fn migrated_pool() -> Pool {
-    static MIGRATED: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
-
-    let url = std::env::var("DATABASE_URL")
-        .expect("DATABASE_URL must point at a real MariaDB server for this test");
-    let pool = crate::pool::connect(&url).await.expect("connect");
-    MIGRATED
-        .get_or_init(|| async { crate::pool::migrate(&pool).await.expect("migrate") })
-        .await;
-    pool
+/// Returns the `TestDatabase` alongside the `Pool` -- the caller must
+/// keep it in scope for the test's whole body. Since `CLN-001`,
+/// `TestDatabase::drop` really drops the database, synchronously,
+/// the moment the binding goes out of scope; `let (pool, _) = ...`
+/// would drop it *before the test body runs* rather than merely leak
+/// it. Name the binding `_db`, never `_`.
+async fn migrated_pool() -> (Pool, crate::pool::TestDatabase) {
+    let test_database = crate::pool::connect_isolated_test_database().await;
+    let pool = test_database.pool().clone();
+    (pool, test_database)
 }
 
 /// `MDB-001`: eleven triggers, measured against a live, migrated
@@ -48,7 +52,7 @@ async fn migrated_pool() -> Pool {
 /// holds only the eleven this project's own migrations create.
 #[tokio::test]
 async fn eleven_triggers_exist_in_this_schema() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()",
     )
@@ -66,7 +70,7 @@ async fn eleven_triggers_exist_in_this_schema() {
 /// both ways.
 #[tokio::test]
 async fn the_live_sqlstates_and_the_real_registry_agree_both_ways() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let codes = live_trigger_sqlstates_mariadb(&pool).await;
     assert!(
         !codes.is_empty(),
@@ -84,7 +88,7 @@ async fn the_live_sqlstates_and_the_real_registry_agree_both_ways() {
 /// `postgres_tests.rs`'s own direction-1 plant.
 #[tokio::test]
 async fn direction_1_catches_a_sqlstate_with_no_known_registry_entry() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let mut codes = live_trigger_sqlstates_mariadb(&pool).await;
     codes.push("ZZ999".to_string());
     let v = every_sqlstate_is_known_mariadb(&codes, TRIGGER_ERROR_CODES_MARIADB);
@@ -96,7 +100,7 @@ async fn direction_1_catches_a_sqlstate_with_no_known_registry_entry() {
 /// code is still raised live, so direction 1 now calls it unknown.
 #[tokio::test]
 async fn direction_1_catches_a_known_code_removed_from_the_registry() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let codes = live_trigger_sqlstates_mariadb(&pool).await;
     let shrunk: Vec<(&str, peisear_i18n::MessageKey)> = TRIGGER_ERROR_CODES_MARIADB
         .iter()
@@ -111,7 +115,7 @@ async fn direction_1_catches_a_known_code_removed_from_the_registry() {
 /// at all -- dead rather than mismatched.
 #[tokio::test]
 async fn direction_2_catches_a_known_code_no_live_trigger_raises() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let codes = live_trigger_sqlstates_mariadb(&pool).await;
     let mut widened: Vec<(&str, peisear_i18n::MessageKey)> = TRIGGER_ERROR_CODES_MARIADB.to_vec();
     widened.push((
@@ -148,7 +152,7 @@ async fn seed_one_issue(pool: &Pool, issue_id: &str) {
 /// backend. Same scenario, same assertion, the other pool.
 #[tokio::test]
 async fn translate_trigger_error_maps_a_real_self_parent_violation() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     seed_one_issue(&pool, "i-self-parent").await;
 
     let err = sqlx::query(
@@ -169,7 +173,7 @@ async fn translate_trigger_error_maps_a_real_self_parent_violation() {
 /// equivalent, now against a real MariaDB server.
 #[tokio::test]
 async fn translate_trigger_error_maps_all_four_remaining_validations() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
 
     // E_SUB_ISSUE_DEPTH: a sub-issue of a sub-issue.
     seed_one_issue(&pool, "i-parent-1").await;
@@ -251,7 +255,7 @@ async fn translate_trigger_error_maps_all_four_remaining_validations() {
 /// style) would have made this test's own two updates indistinguishable.
 #[tokio::test]
 async fn two_writes_in_one_mariadb_transaction_still_advance_the_lock_token() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     seed_one_issue(&pool, "i-token").await;
 
     let mut tx = pool.begin().await.expect("begin");
@@ -290,7 +294,7 @@ async fn two_writes_in_one_mariadb_transaction_still_advance_the_lock_token() {
 /// clause; this is the regression test that keeps it dropped.
 #[tokio::test]
 async fn self_parent_is_refused_even_when_it_is_not_the_first_assignment() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     seed_one_issue(&pool, "i-not-first").await;
 
     let err = sqlx::query(
@@ -312,7 +316,7 @@ async fn self_parent_is_refused_even_when_it_is_not_the_first_assignment() {
 /// shape is what production always does).
 #[tokio::test]
 async fn planned_range_is_refused_even_when_it_is_not_the_first_assignment() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     seed_one_issue(&pool, "i-dates-not-first").await;
 
     let err = sqlx::query(
@@ -342,7 +346,7 @@ async fn planned_range_is_refused_even_when_it_is_not_the_first_assignment() {
 /// out of scope, measured and accepted rather than chased.
 #[tokio::test]
 async fn moving_a_sub_issue_alone_to_another_project_is_refused_on_this_backend() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     seed_one_issue(&pool, "i-move-parent").await;
     sqlx::query(
         "INSERT INTO issues (id, project_id, author_id, title, status, parent_issue_id) \
@@ -480,7 +484,7 @@ fn stale_guard_is_plain_equality_on_mariadb() {
 /// `postgres_tests.rs`'s own equivalent proves for its own syntax.
 #[tokio::test]
 async fn a_relative_time_filter_matches_sqlites_own_window() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
 
     let within: bool = sqlx::query_scalar("SELECT (? >= NOW() - INTERVAL ? DAY)")
         .bind(chrono::Utc::now() - chrono::Duration::days(3))
@@ -517,7 +521,7 @@ async fn a_relative_time_filter_matches_sqlites_own_window() {
 async fn date_cast_to_text_matches_sqlites_date_function() {
     use chrono::TimeZone;
 
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let ts = chrono::Utc.with_ymd_and_hms(2026, 3, 7, 23, 59, 0).unwrap();
     let day: String = sqlx::query_scalar("SELECT CAST(DATE(?) AS CHAR)")
         .bind(ts)
@@ -536,7 +540,7 @@ async fn date_cast_to_text_matches_sqlites_date_function() {
 /// UPDATE`.
 #[tokio::test]
 async fn recapturing_a_sprint_record_still_bumps_captured_at() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let user_id = uuid::Uuid::new_v4().to_string();
     crate::users::insert(
         &pool,
@@ -612,7 +616,7 @@ async fn recapturing_a_sprint_record_still_bumps_captured_at() {
 /// column this crate's Rust layer ever reads into `i64`.
 #[tokio::test]
 async fn no_column_in_this_schemas_own_tables_is_narrower_than_eight_bytes() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let offenders: Vec<(String, String)> = sqlx::query_as(
         "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.columns \
          WHERE TABLE_SCHEMA = DATABASE() \
@@ -640,7 +644,7 @@ async fn no_column_in_this_schemas_own_tables_is_narrower_than_eight_bytes() {
 /// one over their limit (violating), one exactly at it (not).
 #[tokio::test]
 async fn wip_violators_counts_a_user_over_their_effective_limit_but_not_one_at_it() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
 
     let over_id = uuid::Uuid::new_v4().to_string();
     crate::users::insert(
@@ -739,7 +743,7 @@ async fn wip_violators_counts_a_user_over_their_effective_limit_but_not_one_at_i
 /// by accident.
 #[tokio::test]
 async fn no_upsert_table_carries_an_unexpected_second_unique_key() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let rows: Vec<(String, String)> = sqlx::query_as(
         "SELECT TABLE_NAME, INDEX_NAME FROM information_schema.STATISTICS \
          WHERE TABLE_SCHEMA = DATABASE() AND NON_UNIQUE = 0 \
@@ -790,7 +794,7 @@ async fn no_upsert_table_carries_an_unexpected_second_unique_key() {
 /// locked read in this module already exercises.
 #[tokio::test]
 async fn lock_issue_set_for_sprint_runs_without_error() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let user_id = uuid::Uuid::new_v4().to_string();
     crate::users::insert(
         &pool,
@@ -863,7 +867,7 @@ async fn lock_issue_set_for_sprint_runs_without_error() {
 /// fails loudly rather than silently passing.
 #[tokio::test]
 async fn update_guarded_sees_a_concurrent_unguarded_delete_instead_of_raising_1020() {
-    let pool = migrated_pool().await;
+    let (pool, _db) = migrated_pool().await;
     let user_id_str = uuid::Uuid::new_v4().to_string();
     crate::users::insert(
         &pool,

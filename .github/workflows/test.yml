@@ -1282,6 +1282,19 @@ jobs:
       # into no build this step runs, named in their own doc comments
       # rather than silently excluded.
       - run: "cargo test -p peisear-storage --no-default-features --features postgres --lib -- --test-threads=1"
+      # `OWN-001` (`RFC 048 §2`, §5.2's own "the rule's reader lands in
+      # this unit"): the line above runs again, in the same job,
+      # against the same service container, never recreated between
+      # the two runs. `RFC 048`'s rule -- *a test owns its database* --
+      # had no reader before this unit: run once, a test that still
+      # wrote to a name another test also used could pass by luck,
+      # the same way the pre-isolation shared-database design did for
+      # years before `ISO-001` measured the races it caused. A second
+      # run against a server nothing reset is what actually proves no
+      # test depends on a row, a sequence value, or a migration state
+      # some other test left behind -- a green first run alone cannot
+      # tell that from a correctly-isolated one.
+      - run: "cargo test -p peisear-storage --no-default-features --features postgres --lib -- --test-threads=1"
       # `FEAT-001` (`RFC 034` §9): `test-peisear-notify`'s own job
       # (below) only ever builds this crate's default `sqlite`
       # feature -- `peisear-notify`'s dispatch path had no test at all
@@ -1777,6 +1790,13 @@ jobs:
       # what actually proves the migrations applied and the eleven
       # trigger rules hold, rather than proving that some chosen
       # subset's names still exist.
+      - run: "cargo test -p peisear-storage --no-default-features --features mariadb --lib -- --test-threads=1"
+      # `OWN-001` (`RFC 048 §2`): the same second, unreset run as
+      # `test-postgres-connection`'s own equivalent pair above -- see
+      # that comment for why. Works with `--test-threads=1` still in
+      # place: the pin sets thread count within one run, this reader
+      # is about the server not being reset *between* two runs, which
+      # the pin was never load-bearing for.
       - run: "cargo test -p peisear-storage --no-default-features --features mariadb --lib -- --test-threads=1"
       # `FEAT-001` (`RFC 034` §9): the same gap, and the same fix, as
       # `test-postgres-connection`'s own equivalent step above --
