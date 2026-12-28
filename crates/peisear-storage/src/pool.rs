@@ -446,9 +446,11 @@ pub async fn connect_isolated_test_database() -> TestDatabase {
 /// parked on `join`, and the cleanup thread's own fresh runtime can
 /// never make that socket ready on its behalf. A plain `drop(pool)`
 /// needs no such cooperation: closing the client side of a `sqlx`
-/// connection on `drop` is synchronous, and the server side is
-/// reclaimed by the `DROP DATABASE ... WITH (FORCE)` immediately
-/// below regardless.
+/// connection on `drop` is synchronous -- but, measured separately
+/// (`peisear-web`'s own `calendar.rs`, `trigger_error_maps_to_
+/// message_key_with_identical_text`), does not promptly close every
+/// connection *server-side*, which is exactly why the `KILL` step
+/// below exists.
 ///
 /// This survives an orderly process exit (the common case: one
 /// test, then the next); it does **not** survive a `SIGKILL`, a
@@ -479,6 +481,27 @@ impl Drop for TestDatabase {
                 let Ok(admin_pool) = MySqlPoolOptions::new().connect_with(opts).await else {
                     return;
                 };
+                // MariaDB's `DROP DATABASE` has no `WITH (FORCE)`
+                // equivalent -- it waits forever for a metadata lock
+                // that an idle-but-still-open client connection to
+                // this database keeps held (measured, `CLN-001`'s own
+                // report: a plain `drop(pool)` does not promptly close
+                // every connection server-side). `KILL` each session
+                // on this database first, so the drop below no longer
+                // depends on those sockets ever actually closing.
+                if let Ok(ids) = sqlx::query_scalar::<_, i64>(
+                    "SELECT id FROM information_schema.processlist WHERE db = ?",
+                )
+                .bind(&name)
+                .fetch_all(&admin_pool)
+                .await
+                {
+                    for id in ids {
+                        let _ = sqlx::query(&format!("KILL {id}"))
+                            .execute(&admin_pool)
+                            .await;
+                    }
+                }
                 let _ = sqlx::query(&format!("DROP DATABASE IF EXISTS `{name}`"))
                     .execute(&admin_pool)
                     .await;
