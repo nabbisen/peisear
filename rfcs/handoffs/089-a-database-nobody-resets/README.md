@@ -1,15 +1,17 @@
 # Series 089 — A database nobody resets
 
-**Series `089` is open. Start
-[`PIN-002`](PIN-002-the-flag-leaves-both-backends.md) — it is the only
-startable unit and the last one in this series.** `CLN-001` and `OWN-001` are
-both **accepted and landed 2026-12-28** (`e72030d`, `9d2c74a`, `5b039df`):
-`TestDatabase::drop` really drops, the two dialect modules own their
-databases, and `RFC 048 §2`'s rule now has a reader — the `--lib` line runs
-twice in the same job, shown to fail by name on a planted test that bypassed
-isolation. **`RFC 048 §4`'s cost figures were withdrawn as not established on
-2026-12-28; producing one is now part of `PIN-002`, and the method is part of
-the unit.**
+**Series `089` is closed, 2026-12-29. Do not start anything here.** All
+**six** units are closed, and two of them deliberately never landed:
+`MIG-001` (`729674b`), `SED-001` (step 1 accepted, **step 2 cancelled** on
+its own measurement), `ISO-001` (accepted; **branch only, nothing merged, by
+design**), `CLN-001` (`e72030d`, `9d2c74a`), `OWN-001` (`5b039df`) and
+`PIN-002` (`7cec5ef`). **`--test-threads=1` is gone from all
+47 command lines in `test.yml` and both in `CONTRIBUTING.md`**, the two
+modules own their databases, `TestDatabase::drop` really drops, and
+`RFC 048 §2`'s rule has a reader that was shown to fail by name on a planted
+test. **Wait for the next series' own README.** `0.86.0` is ready for the
+owner's cut, which is exit criterion 7 and his alone; nothing in this series
+authorizes a tag, a publish or a release.
 [`RFC 048`](../../accepted/048-a-test-owns-its-database.md) was **accepted
 2026-12-27** and governs this series from here; `RFC 045` is **Superseded by
 RFC 048** and now sits in
@@ -198,4 +200,4 @@ round 1, and it was the architect's.
 | [`ISO-001`](ISO-001-measure-the-isolated-database.md) | **accepted 2026-12-26; nothing landed, by design** | Measures `connect_isolated_test_database` for both modules: correctness unpinned on the dev machine, cost on **CI's own runner** via `workflow_dispatch`. Branch only, never merged. `RFC 045 §7`'s fallback clause, commissioned by the owner |
 | [`CLN-001`](CLN-001-the-cleanup-actually-runs.md) | **accepted and landed 2026-12-28, `e72030d` + `9d2c74a`** | `TestDatabase::drop` must actually drop. Mechanism is the unit's to choose and justify, and **it must say what its mechanism does not survive** — `Drop` survives neither a kill, a `Ctrl-C` nor a cancelled job. Proof: a completed run leaves **zero** `peisear_it_*` databases on a persistent server, both backends, **and** either an interrupted run does too or the gap is recorded. `§8` says plainly that this unit **may stop the release**, and that stopping there is a success |
 | [`OWN-001`](OWN-001-the-dialect-modules-own-their-databases.md) | **accepted and landed 2026-12-28, `5b039df`** | The two dialect modules own their databases; `MIG-001`'s once-guard is deleted; `seed_one_issue` is untouched. **Renamed from `ISO-002`**, which is already a unit of series `076` — see `RFC 048 §9` |
-| [`PIN-002`](PIN-002-the-flag-leaves-both-backends.md) | **handed over 2026-12-28; `RFC 048 §5.3`, third and last — START HERE** | `--test-threads=1` leaves `test.yml` and `CONTRIBUTING.md` in one commit. **The repeated run is no longer here — it moved into `OWN-001`.** **Both backends unpin**: the architect's recommendation that MariaDB stay pinned is **withdrawn**, because `ISO-001` closed the deadlock that recommendation rested on. It also owns the unpinned-green cell, and a new bound — **no MariaDB test shares a database** |
+| [`PIN-002`](PIN-002-the-flag-leaves-both-backends.md) | **accepted and landed 2026-12-29, `7cec5ef`** | `--test-threads=1` leaves `test.yml` and `CONTRIBUTING.md` in one commit. **The repeated run is no longer here — it moved into `OWN-001`.** **Both backends unpin**: the architect's recommendation that MariaDB stay pinned is **withdrawn**, because `ISO-001` closed the deadlock that recommendation rested on. It also owns the unpinned-green cell, and a new bound — **no MariaDB test shares a database** |

@@ -4217,6 +4217,34 @@ concurrency — it is not, on those two lines; that every target is proved
 parallel-safe — 20 runs is 20 runs, and the entry above says so; or that the
 pin should be removed, which is a later release's question under its own RFC.
 
+*That later release arrived — 0.86.0, 2026-12-29, `RFC 048 §5.3`, `PIN-002`.*
+**The pin is gone**, from all 47 command lines in `.github/workflows/test.yml`
+and both in `.github/CONTRIBUTING.md`, so three statements in this entry are
+now historical rather than current, and are corrected here rather than
+rewritten above. **One of them inverts.** *"A developer running `cargo test`
+without `--test-threads=1` does not reproduce it"* was true when written and
+is now backwards: CI no longer pins, so an **unpinned** run is the one that
+reproduces the gate. The count *"derived from that file"* is **zero** — the
+sentence deliberately fixed no number, which is why it drifted into falsity
+without ever stating a wrong one. And *"the suite is green at any concurrency
+— it is not, on those two lines"* no longer holds: `OWN-001` moved both
+`dialect` modules onto `pool::connect_isolated_test_database()`, removing the
+shared database and the hand-written primary keys that collided, and
+`PIN-002` then measured **both lines green unpinned, twice consecutively on
+both backends against a server that was not recreated, with a zero
+`1062`/`1213`/`23505` census and zero leaked databases**. The fixture gap
+this entry correctly refused to call a product defect was closed as a
+fixture, not papered over. **What is still not claimed**: that every target
+is proved parallel-safe — `PIN-001`'s 39 targets at 20 unpinned runs each is
+still 20 runs each, and a cost figure for the removal exists for exactly one
+step (`peisear-storage --features postgres --lib`, pinned 12s against
+unpinned 4s, both arms inside one CI job with the order flipped between two
+pairs), not for the documented block as a whole. *`§10`'s own note at the
+`0.21.0`-era entry — "every integration target runs in its own job with
+`--test-threads=1`, so CI has no concurrency to expose" — reads in the
+present tense and is historical for the same reason; it is left as the record
+of why that defect escaped CI at the time.*
+
 **NFR-REL-005 — Reproducibility**
 The release procedure SHOULD be reproducible and verifiable.
 *Source*: derived. *Status*: Not defined. *Priority*: P2.
