@@ -1,6 +1,6 @@
 # CAL-004 — a move control for the keyboard
 
-**RFC**: [0015](../../accepted/015-rescheduling-without-a-pointer.md),
+**RFC**: [0015](../../done/015-rescheduling-without-a-pointer.md),
 **`DEC-059`**. **Target**: 0.45.0. `DM-TEST-001`/`DM-TEST-002` are closed, so
 the tests that pinned this surface have settled and the behaviour may move.
 

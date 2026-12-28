@@ -1,6 +1,6 @@
 # Handoffs — RFC 015, rescheduling without a pointer
 
-RFC: [0015](../../accepted/015-rescheduling-without-a-pointer.md) — accepted
+RFC: [0015](../../done/015-rescheduling-without-a-pointer.md) — accepted
 2026-10-08, **`DEC-059`**.
 
 **The handoff is written** (`CAL-004`). This file kept the start condition
