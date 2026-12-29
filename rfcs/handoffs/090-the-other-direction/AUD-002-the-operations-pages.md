@@ -19,7 +19,7 @@ open an issue if they want one.
 { "ok" }`; it has been there since **`d789503`, the v0.2 migration**.
 `external-design.md:618` lists it as *"Liveness probe (no UI) | Any"*.
 `deployment.md:177` and `first-run.md:136-140` both document it
-correctly. **Four workflows request it, across 31 call sites** —
+correctly. **Four workflows request it, across 32 call sites** —
 `release.yml`, `image.yml`, `test.yml` and `env-example-walk.yml`; first
 occurrences at `release.yml:206`, `image.yml:100`, `test.yml:192`,
 `env-example-walk.yml:131`. The four line numbers are entry points, not

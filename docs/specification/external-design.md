@@ -11,7 +11,7 @@ cited for is the whole shape of the release — its `GET /health` entry at
 `:618` specifies an endpoint that `docs/operations/observability.md` had been
 telling operators does not exist. **This document was right and the page
 contradicting it was wrong**, for long enough that four CI workflows request
-that endpoint across 31 call sites while the page invited readers to file an
+that endpoint across 32 call sites while the page invited readers to file an
 issue asking for it.)
 
 **What did change is that this document is read by something.** Until

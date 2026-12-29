@@ -21,16 +21,17 @@ changes is whether the pages you follow tell you the truth.
 told you peisear has **no liveness endpoint**, suggested polling `/login`
 instead, and invited you to open an issue asking for one. `GET /health` has
 shipped since the v0.2 migration, is specified at `external-design.md:618`,
-and is requested by **four CI workflows across 31 call sites**. Anyone who
+and is requested by **four CI workflows across 32 call sites**. Anyone who
 followed that page built monitoring against a login form while the endpoint
 they wanted was already there.
 
-**The oldest correction had stood for 73 of this project's 80 releases**:
-`docs/architecture/overview.md` denied that peisear has a team concept, which
-Teams shipped at `0.16.0`. Across 22 files, 45 claims were measured against
-the tree and corrected — stale backend support, a tree diagram replaced by a
-map, an index that had drifted from the pages it lists, and a handoffs table
-that disproved what it stood beside.
+**The oldest correction had stood through 73 tagged releases**:
+`docs/architecture/overview.md` denied that peisear has a team concept, while
+Teams shipped across `0.14.0`–`0.16.0` — 73 being the number of tagged
+releases after the one that completed it. Across 22 files, 45 claims were
+measured against the tree and corrected — stale backend support, a tree
+diagram replaced by a map, an index that had drifted from the pages it
+lists, and a handoffs table that disproved what it stood beside.
 
 **One security document is corrected, and it is a documentation defect and
 explicitly not a vulnerability.** `docs/security/hardening.md` argued for the
