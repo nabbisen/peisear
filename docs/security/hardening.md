@@ -16,9 +16,16 @@ seriously:
 - **External attackers** accessing the HTTP endpoint (SQLi, XSS,
   CSRF, session hijacking, enumeration).
 - **Local users on a shared host** with shell access (mitigated by
-  the systemd hardening directives, not by peisear itself).
-- **A lost or compromised session token** (mitigated by JWT rotation
-  via `JWT_SECRET` changes and short TTL).
+  the systemd hardening directives, **and since `0.78.0` by peisear
+  itself**: `NFR-SEC-008` keeps credentials out of `argv` in every
+  documented procedure, so a local `ps` cannot read one there).
+- **A lost or compromised session token** (mitigated first by
+  **logout, which revokes the session server-side** — `SES-001`,
+  `handlers/auth.rs`'s `advance_session_generation` call invalidates
+  every outstanding token for that session immediately, not just the
+  one presented — and, if the secret itself is suspected
+  compromised, by rotating `JWT_SECRET`, which invalidates every
+  session at once).
 
 Threats it does **not** try to handle on its own:
 
@@ -61,9 +68,17 @@ Threats it does **not** try to handle on its own:
 
 ### SQL injection
 
-Every query uses `?N` parameter binding through sqlx. There is no
-string interpolation into SQL, anywhere, in any crate. A grep will
-confirm this.
+All database access uses parameter binding through sqlx — bare `?`
+placeholders in the source, rewritten per dialect (`$N` on
+PostgreSQL, left as bare `?` on SQLite and MariaDB). `NFR-SEC-001`'s
+requirement is narrow and exact: *"String interpolation **of user
+input** into SQL MUST NOT occur"* — not an absence of interpolation
+as such. Five `peisear-storage` files build query text with
+`format!`, but only to splice in a **dialect-selected static
+predicate**, never user data; `placeholder_order`
+(`crates/peisear-storage/src/placeholder_order.rs`) is a standing
+guard that every production query's placeholders still read
+left-to-right as bare `?`, with `dialect.rs` itself excluded by name.
 
 ### XSS
 
@@ -72,10 +87,18 @@ default. User-controlled content (project names, issue titles,
 descriptions, email addresses) is safe the moment it flows through
 any component.
 
-The one piece of hand-written JS, `static/board.js`, reads the
-project id from a `data-project-id` attribute rather than a string
-interpolated into a JS literal position. User content is never
-emitted into a JavaScript code position.
+Five shipped scripts are hand-written JS, not one — `search.js`
+(loaded on every page), `board.js`, `calendar.js`, `dm.js` and
+`plan.js`. Four of the five (`board.js`, `calendar.js`, `dm.js`,
+`plan.js`) read data from `data-*` attributes or `.textContent`,
+never building an HTML or JS string from it. `search.js` is the
+exception: it builds the typeahead dropdown's markup and assigns it
+via `innerHTML`, so every interpolated value is passed through its
+own `escapeText`/`escapeAttr` first — belt-and-braces on top of the
+`/api/search` response already being safely serialised, per the
+comment at its own call site. None of the five emits user content
+into a JavaScript code position (`eval`, `new Function`, or a string
+later executed as code).
 
 ### CSRF
 
@@ -108,10 +131,12 @@ The `it_session` cookie carries a JWT signed with `JWT_SECRET`:
 | `Path` | `/` |
 | `Max-Age` | 7 days |
 
-The JWT payload contains `{ sub: user_id, email, iat, exp }`. On every
-authenticated request, peisear re-fetches the user row from the
-database — so deleting a user invalidates their sessions immediately,
-without waiting for the JWT to expire.
+The JWT payload contains `{ sub: user_id, email, iat, exp, ses }` —
+`ses` is the session generation the token was issued under
+(`SES-001`, `RFC 024` §4.3). On every authenticated request, peisear
+re-fetches the user row from the database — so deleting a user
+invalidates their sessions immediately, without waiting for the JWT
+to expire.
 
 ### Timing-attack mitigation on login
 
@@ -126,15 +151,29 @@ looking at response latency.
 All mutations scope by `(owner_id, project_id)`. For example:
 
 ```rust
-// From peisear-storage::projects::update
-UPDATE projects
-SET name = ?3, description = ?4, updated_at = CURRENT_TIMESTAMP
-WHERE id = ?1 AND owner_id = ?2
+// From peisear-storage::projects::update_guarded, which projects::update calls
+let query = format!(
+    r#"
+    UPDATE projects
+    SET name = ?, description = ?
+    WHERE id = ? AND owner_id = ?
+      AND {}
+    "#,
+    crate::dialect::stale_guard(5)
+);
 ```
 
 Even if a handler forgot to verify ownership, the query would simply
-affect zero rows. This is defence in depth: two separate layers have
-to fail for an authorization bypass.
+affect zero rows — that's defence against a forgetful handler. But
+the adversary this scoping actually matters against is the
+**authorised colleague**: a logged-in team administrator whose UI
+never offers another member's project, but whose browser can still
+be pointed at any id. `NFR-PRIV-003` — *"No route, UI or API, MUST
+exist by which an administrator can read another member's personal
+data"* — is the requirement this satisfies, backed by `NFR-PRIV-004`
+(the API, not the UI, is the security boundary), `NFR-PRIV-005`
+(storage functions verify identity themselves, not only the handler)
+and `NFR-PRIV-008`'s automated authorisation regression tests.
 
 ### Error surface
 
@@ -143,6 +182,31 @@ render a generic "An internal error occurred" to the client while
 logging the detail at `tracing::error!` level internally. Database
 errors never leak table names, constraint names, or row contents to
 the HTTP response.
+
+### No credential in `argv`
+
+`NFR-SEC-008`: no procedure this project documents for operators may
+place a password, token, or a URL containing one, in a command's
+arguments — `argv` is readable by any other local user via the
+process table. `backup.md`'s PostgreSQL and MariaDB sections both
+supply the database password through an environment variable
+(`PGPASSWORD`) rather than embedding it in the command line,
+confirmed directly via `strace -e trace=execve` against a real
+server, for both the dump and restore commands and for both a
+password-bearing and a password-less `DATABASE_URL`, not inferred
+from reading the script.
+
+### Secrets are not printable
+
+`NFR-SEC-009`: a type holding a credential in plaintext, or a hash of
+one, must not expose it through `Debug` or `Display` — and where
+printing it at all is unavoidable, the implementation prints a
+redaction marker instead of the value. Five types carry a hand-written
+redacting `Debug`: `Config` (`jwt_secret`), `SmtpConfig` (`password`),
+`User` (`password_hash`), `RegisterForm`/`LoginForm` (`password`), and
+`ChangePasswordForm` (`current_password`, `new_password`,
+`confirm_password`). `secret_debug_scan` asserts over the whole tree
+that no sixth type exists without the same treatment.
 
 ## What the operator does
 
@@ -170,9 +234,9 @@ against still works (a new key is generated on the next start), but
 invalidates every session that existed at backup time.
 
 **This whole generated-file mechanism is the SQLite backend's.**
-`NFR-CMP-003` is scoped to it explicitly as of 0.56.0. PostgreSQL has
-no database file to generate a key beside — `JWT_SECRET` MUST be set
-explicitly there, or the server refuses to start; see
+`NFR-CMP-003` is scoped to it explicitly as of 0.56.0. PostgreSQL and
+MariaDB have no database file to generate a key beside — `JWT_SECRET`
+MUST be set explicitly on either, or the server refuses to start; see
 [`../operations/scaling.md`](../operations/scaling.md).
 
 **Setting `JWT_SECRET` explicitly still works and still wins** — for a
