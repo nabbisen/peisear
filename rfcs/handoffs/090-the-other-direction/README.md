@@ -1,10 +1,11 @@
 # Series 090 — The other direction
 
-**Series `090` is open, 2026-12-29. Start with `AUD-001`.** Ten units, in
-three rounds, and **the order is load-bearing**: every correction lands
+**Series `090` is open, 2026-12-29. Start with `AUD-001`.** Eleven units,
+in three rounds, and **the order is load-bearing**: every correction lands
 before either rule does. A rule that reads a claim goes red while the
-claims are still wrong, so `AUD-009` and `AUD-010` are last — the same
-ordering `TT-007` records. Nothing in this series authorizes a tag, a
+claims are still wrong, so `AUD-009` and `AUD-010` are last — the ordering
+`DOCS-005` set for this very module: *"a scan written first would fail on
+day one and acquire exceptions."* Nothing in this series authorizes a tag, a
 publish or a release; the cut is **exit criterion 7** and the owner's
 alone.
 
@@ -12,7 +13,9 @@ This series is the whole of `0.87.0`'s documentation scope, authorized by
 the owner on 2026-12-29. It carries **45 corrections across 22 files**,
 two restructurings, one security-document edit, and **two new `docs_scan`
 rules — 11 and 12**, which are the first rules in this project that run
-**tree → document** instead of document → tree.
+**tree → document** instead of document → tree. It is governed by
+[`RFC 049`](../../proposed/049-the-other-direction.md), and **may not start
+a unit until that RFC is accepted** (entry criterion 1, `RFC 029 §3.4`).
 
 ## Why this series exists
 
@@ -25,8 +28,10 @@ the product — does the document that should say so, say so?*
 A rule that reads a claim can only ever be as complete as the claims that
 happen to be written. **Omission is invisible to it by construction, not
 by narrowness** — widening any existing rule along its own axis would not
-have caught one item below. That is why 38 releases of a working scan
-suite left all of this standing.
+have caught one item below. That is why a complete, passing scan suite left
+all of this standing — the oldest of them for **73 releases**, measured
+against this repository's 80 release tags (`overview.md` still denied a team
+concept after Teams shipped at `0.16.0`).
 
 The three findings that show the cost, and they are the three to read
 first:
@@ -39,8 +44,9 @@ first:
   (`release.yml:206`, `image.yml:100`, `test.yml:192`,
   `env-example-walk.yml:131`). `AUD-002`.
 - **`upgrade-runbook.md` contains zero occurrences of "postgres" or
-  "mariadb"** across 200 lines, and every command in it is `sqlite3` — in
-  the one document in this tree that can destroy data. `AUD-002`.
+  "mariadb"** across 200 lines, and **every database command in it is
+  `sqlite3`** (2 of them, beside 4 backend-agnostic `systemctl` and 4 `cp`)
+  — in the one document in this tree that can destroy data. `AUD-002`.
 - **`peisear-storage`'s crates.io landing page is wrong in five ways**,
   including a `peisear-storage-postgres` crate that never existed. These
   are the highest-visibility documents the project publishes. `AUD-004`.
@@ -86,8 +92,12 @@ argued from the widened version. Fix the prose; do not touch the queries.
 | [`AUD-005`](./AUD-005-the-map-replaces-the-tree.md) | `workspace-layout.md`: **write the map, then delete the tree** | 7, 41 |
 | [`AUD-006`](./AUD-006-the-handoffs-table.md) | `rfcs/README.md`: **retire the table and correct what it proved** | 44, 45 |
 | [`AUD-007`](./AUD-007-the-index-that-cannot-drift.md) | `docs/README.md` becomes exhaustive | 16, 17, 40, 43 |
+| [`AUD-011`](./AUD-011-the-pages-rule-11-will-fail.md) | The four pages rule 11 fails that no other unit corrects | — |
 
 **Round 3 — the rules. Last, and only once rounds 1 and 2 are green.**
+`AUD-009` depends on `AUD-011` specifically: rule 11's derived population
+has **10 failures today**, and without `AUD-011` four of them survive into
+round 3 and the rule arrives red.
 
 | Unit | Subject | Errata rows |
 |---|---|---|
@@ -125,7 +135,7 @@ claim; "Right" is what the tree says.
 | 10 | `docs/architecture/leptos-ssr.md` | 39–41 | only JS is `board.js`, ~2 KB, board view only | five files, 72,806 B, `search.js` every page |
 | 11 | `docs/operations/observability.md` | 73–91 | no liveness endpoint; use `/login`; open an issue | `GET /health`, public, since `v0.2` |
 | 12 | `docs/operations/upgrade-runbook.md` | 9, 13, 138–141 | binary plus a `static/` directory to copy | embedded since `FIV-005` |
-| 13 | `docs/operations/upgrade-runbook.md` | 79, 98, 102, 133, 161 | every command assumes SQLite | three backends; scope or cover each |
+| 13 | `docs/operations/upgrade-runbook.md` | 79, 98, 102, 133, 161 | every **database** command assumes SQLite, and the rollback copies a SQLite file | three backends; scope or cover each |
 | 14 | `docs/operations/README.md` | 9–10 | `backup.md` is about your SQLite database | it covers three backends |
 | 15 | `docs/guides/README.md` | 11–14 | PostgreSQL is a capability still to land | shipped `0.56.0`; MariaDB `0.75.0` |
 | 16 | `docs/README.md` | 39–43 | 3 of 8 `operations/` pages | eight |

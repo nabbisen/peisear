@@ -34,44 +34,41 @@ three backends in its first paragraph. Its failing example was
 `backup.md` passes and pre-`AUD-002` `upgrade-runbook.md` fails** — both
 checked by planting, not by reading.
 
-## The hard part: the population
+## The population — decided, not yours to choose
 
-`REQ-003` bounds this module — *"no rule here tries to judge prose"*. A
-rule cannot decide for itself whether a document *"gives a
-backend-specific operational procedure"*. So **do not try**.
+**This changed on 2026-12-29.** An earlier draft of this unit told you to
+choose and justify an enumerated list. That was design work in the wrong
+place, and `RFC 049` Decision 1 now settles it:
 
-Follow rules 2, 3 and 4: the population is a **fixed, enumerated list of
-documents named in the rule itself**, read into [`Input`] like the others.
-What is read **at runtime** is the backend list, from the register — never
-the document list.
+> A page is in rule 11's population exactly when it **names at least one
+> backend the register calls `Implemented`**. A page naming none states
+> nothing backend-specific and has nothing to scope.
 
-Then, as rule 8 already does for its own population, **assert the
-population**: a test that the enumerated documents all exist, so that a
-renamed or deleted page fails loudly instead of silently dropping out of
-coverage. A rule whose population can shrink to nothing and still pass is
-the defect this series is about, one level up.
+**Derived, not enumerated** — the document selects itself, so nothing is
+judged and no list can go stale. `REQ-003`'s bound is honoured rather than
+relaxed. Read `RFC 049` Decision 1 for the measurement that overturned the
+enumerated option: it selects four pages and misses six real instances.
 
-**Choosing the list is this unit's real design work**, and it is yours to
-measure and justify, not to infer from this document. The census taken on
-2026-12-29 is the starting evidence, not the answer — backend mentions per
-document: `backup.md` 34, `install.md` 28, `scaling.md` 23,
-`crate-boundaries.md` 13, `configuration.md` 10, `background-jobs.md` 3,
-`hardening.md` 2, `guides/README.md` 1; and **zero** in
-`upgrade-runbook.md`, `deployment.md`, `observability.md`,
-`data-retention.md`, `first-run.md`, `docs/README.md` and all four
-architecture pages.
+Still yours, and required: **assert the population**, as rule 8 does —
+that it is non-empty and that `backup.md` is a member. A rule whose
+population can silently shrink to nothing and still pass is the defect this
+series is about, one level up.
 
-A zero is not by itself a failure — a page with no operational commands
-has nothing to scope. **Report the list you chose, the ones you excluded,
-and the reason for each exclusion.** An exception must be named and
-reasoned in the code, the way rule 5's four exceptions are.
+**The honest bound, which the rule cannot state itself**: a single passing
+mention satisfies it. `scaling.md` names MariaDB once against twenty and
+twenty-three and **passes**. Rule 11 stops omission, not shallow coverage.
 
-## The scope declaration
+## The scope declaration — also decided
 
-A document opting out by scope needs a form the rule can read. Define
-**one** fixed phrase shape, as rule 1b does for crate counts, and
-document it in the rule's own comment so a future author can satisfy it
-deliberately rather than by accident. Do not accept several shapes.
+`RFC 049` Decision 2 fixes the shape, on its own line:
+
+```
+**Backend scope**: this page covers the <Backend> backend only.
+```
+
+One shape, not several. `<Backend>` must match a backend name the register
+carries. Document it in the rule's own comment so a future author can
+satisfy it deliberately rather than by accident.
 
 ## Row 35 — the header summary comes current here
 
@@ -102,8 +99,10 @@ in the commit.
 6. The backend list is read from the register at runtime. **Not
    hard-coded** — a fourth backend must be covered automatically, as rule
    10 already manages.
-7. The rule lands **after** every round-1 and round-2 unit. If it reddens
-   on arrival, the ordering was wrong, not the rule — say so rather than
+7. The rule lands **after** every round-1 and round-2 unit, **`AUD-011`
+   included** — rule 11's derived population has 10 failures today and
+   `AUD-011` owns the four that no other unit corrects. If it reddens on
+   arrival, the ordering was wrong, not the rule — say so rather than
    weakening the rule to fit.
 
 ## Out of scope

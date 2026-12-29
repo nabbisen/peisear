@@ -42,8 +42,11 @@ job. The two sentences look alike and only one of them is wrong.
 **Row 13 — `upgrade-runbook.md` covers one backend of three, in the one
 document in this tree that can destroy data.** Measured: **0**
 occurrences of "postgres" or "mariadb" in 200 lines, and **8**
-SQLite-specific lines, including every command — `:79`, `:98`, `:102`,
-`:133`, `:161`.
+SQLite-specific lines — `:79`, `:98`, `:102`, `:133`, `:161`. **Every
+*database* command is `sqlite3`**: 2 of them, beside 4 `systemctl` and 4
+`cp` invocations that are backend-agnostic except the rollback's own
+`cp data/app.pre-X.Y.Z.db`. Do not write that *every* command assumes
+SQLite — it does not, and that was wrong in this handoff's first draft.
 
 Either cover all three backends or **state in the first paragraph which
 single backend the document is scoped to**. `backup.md:1-12` is the
@@ -75,10 +78,14 @@ still to land. It shipped `0.56.0`; MariaDB `0.75.0`.
    they do. A fifth description that disagrees with the other four is a
    worse outcome than the denial it replaces.
 3. `background-jobs.md:122` is **unchanged**, and the report says so.
-4. `requirements.md:4793`'s no-version decision is honoured and cited.
-5. `upgrade-runbook.md` either names all three backends or declares its
+4. `observability.md` names every backend the register calls `Implemented`,
+   or declares its scope in `RFC 049` Decision 2's shape. It currently
+   mentions SQLite once and neither other backend, so it is one of rule
+   11's 10 failures, and the `/health` rewrite alone does not clear it.
+5. `requirements.md:4793`'s no-version decision is honoured and cited.
+6. `upgrade-runbook.md` either names all three backends or declares its
    single scope in its first paragraph. State which, and why.
-6. `cargo test -p peisear-web --lib` green after the last edit — rule 10
+7. `cargo test -p peisear-web --lib` green after the last edit — rule 10
    reads these documents for backend denials.
 
 ## Out of scope

@@ -88,7 +88,7 @@ Open for review. Design may still change.
   **11**, rule 10 read backwards over the register's own backend list, and
   **12**, `docs/README.md`'s link set against `docs/` in both directions,
   which is rule 3's shape aimed at a second pair. **Corrections land before
-  either rule** (`TT-007`). Series `090` implements it; **entry criterion 1
+  either rule** (`DOCS-005`). Series `090` implements it; **entry criterion 1
   means that series may not start a unit until this is accepted**.
 
 - **[`RFC 047` — An accepted RFC takes errata, never scope](proposed/047-errata-not-scope.md)**
