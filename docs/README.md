@@ -50,8 +50,8 @@ You're running peisear in production (or trying to).
   work, pre-upgrade checklist, dry-running, rollback boundary
 - [Observability](operations/observability.md) — what to scrape, what
   to alert on, how to read the logs
-- [Scaling](operations/scaling.md) — when SQLite is enough and when it
-  isn't
+- [Scaling](operations/scaling.md) — when SQLite is enough and when
+  PostgreSQL or MariaDB help
 
 ## Security
 

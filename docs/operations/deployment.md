@@ -16,11 +16,15 @@ with respect to peisear's own code — templates are compiled in as
 Leptos components, migrations are baked in via `sqlx::migrate!()`,
 and `static/`'s own assets are embedded too (`FIV-005`) — and `ldd`
 against it shows exactly three dynamic dependencies: `libc`,
-`libgcc_s`, `libm` (`FIV-003`'s own measurement, carried here rather
-than left to drift from the claim this line used to make — no
-`libssl`, since this project's `sqlx` uses `rustls`, not native TLS;
-no `libsqlite3`, bundled and statically linked by default). For fully
-static binaries anyway, see "Building static" below.
+`libgcc_s`, `libm` (`FIV-003`'s own measurement; no `libssl`, since
+this project's `sqlx` uses `rustls`, not native TLS; no `libsqlite3`,
+bundled and statically linked by default). **The same holds for the
+other two backends**: `sqlx`'s PostgreSQL and MariaDB drivers speak
+the wire protocol in Rust rather than linking `libpq` or
+`libmariadb`, so a `--features postgres` or `--features mariadb`
+build carries no extra dynamic dependency — re-checked directly on a
+`--features postgres` build for this unit, same three libraries. For
+fully static binaries anyway, see "Building static" below.
 
 Alternatively, install the published binary directly from crates.io:
 

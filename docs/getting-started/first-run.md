@@ -8,6 +8,12 @@ questions on its first start and writes one for you — see
 that looks like, and for what happens the other ways. Here's what to
 do once it's up.
 
+**The wizard below sets up SQLite only.** If you're running a
+PostgreSQL or MariaDB build, set `DATABASE_URL` yourself first (see
+[Configuration](configuration.md)) — a configured instance skips the
+wizard entirely, and everything from "First account" on applies the
+same way regardless of backend.
+
 Building from a checkout instead of running an archive or the
 container? See [Build from source](build-from-source.md) for that
 path.
@@ -74,9 +80,10 @@ Open <http://localhost:3000>.
    characters.
 3. On submit you're redirected to `/projects` with an active session.
 
-The SQLite database lives at `./data/app.db`. The parent directory is
-auto-created on first run, and migrations execute before the server
-starts accepting connections.
+On the SQLite default, the database lives at `./data/app.db` and its
+parent directory is auto-created on first run; on PostgreSQL or
+MariaDB it's whatever `DATABASE_URL` points at. Either way, migrations
+execute before the server starts accepting connections.
 
 ## First project, first issue
 

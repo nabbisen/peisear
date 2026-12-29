@@ -7,8 +7,11 @@ change the code, not just run it.
 peisear needs a Rust toolchain with Edition 2024 support — that is,
 `rustc` **1.88 or later** (`Cargo.toml`'s `rust-version`; the
 dependency tree has drifted past Edition 2024's own 1.85 floor, so
-1.85 itself cannot build the workspace). Everything else — sqlite,
-daisyUI, Tailwind — is vendored as a Cargo dependency or under
+1.85 itself cannot build the workspace). Everything else — the
+database layer (`sqlx`'s own driver for whichever of SQLite,
+PostgreSQL or MariaDB you build with — none of the three needs its
+client library installed, since `sqlx` speaks each wire protocol in
+Rust), daisyUI, Tailwind — is vendored as a Cargo dependency or under
 `static/`, so no separate package installation is required.
 
 ## Install `rustc` via `rustup`

@@ -59,7 +59,8 @@ typical team.
 Combined, expect a few MB / year for small teams, tens of MB /
 year for medium teams, and hundreds of MB / year for hundred-plus
 teams running many projects. SQLite is comfortable with multi-GB
-files; you have years before retention becomes operationally
+files, and PostgreSQL or MariaDB more so still; on any of the three
+backends, you have years before retention becomes operationally
 necessary.
 
 ## Privacy posture
@@ -181,7 +182,7 @@ committing if you want a dry-run.
 
 ### Reclaim disk after large deletes
 
-SQLite does not automatically shrink the database file. After
+**SQLite** does not automatically shrink the database file. After
 significant deletions, run `VACUUM`:
 
 ```sql
@@ -191,6 +192,15 @@ VACUUM;
 This rewrites the file in-place and may take some time on a large
 database. Plan a maintenance window. Consider `VACUUM INTO
 'path/to/new.db'` for a safer copy-then-swap pattern.
+
+**PostgreSQL** reclaims row space automatically via autovacuum; a
+large delete does not need an operator-run step. `VACUUM FULL
+table_name` rewrites the table to return disk to the OS sooner, at
+the cost of an exclusive lock for its duration.
+
+**MariaDB** (InnoDB) reclaims space with `OPTIMIZE TABLE table_name`,
+which rebuilds the table online on modern InnoDB and returns freed
+pages to the OS.
 
 ## Future direction
 
