@@ -1,14 +1,24 @@
 # Series 090 — The other direction
 
-**All eleven units are committed, and all eleven are reviewed and
-accepted. The series closes once CI is green — nothing further is asked
-of the dev team.**
+**Series `090` is CLOSED, 2026-12-30.** All eleven units are committed,
+one commit each in dependency order, and all eleven are reviewed and
+accepted. **Nothing further is asked of the dev team.**
 
-**`structural guards` reported `success` on 2026-12-30**, on both
-`aab8d37` and `1b5124c`: rules 11 and 12 are confirmed on CI, not only
-locally. **But the run was still red, on `cargo fmt`** — 55 of 56 jobs
-green, that one failing on both commits, five purely mechanical diffs in
-round 3's own `docs_scan.rs` and `docs_scan/tests.rs`.
+**CI is green: run `52628223325` on `2bdbdec` reports 56 of 56 jobs
+`success`, 0 failures, 0 pending** — read by polling jobs, not the run's
+own status, and confirmed only once the last job finished rather than from
+a partial tally. That run is this series' captured log, and it satisfies
+**exit criterion 2** in full on its own: `cargo fmt`, `cargo clippy`,
+`cargo clippy (windows)`, and the per-crate and per-target suites in
+`DEC-007`'s shape — `peisear-core / peisear-auth / peisear-storage /
+peisear (lib tests)`, `peisear-notify`, `peisear-i18n`, both real-server
+backend jobs, and some forty `peisear-web / <target>` jobs.
+
+**`structural guards` reported `success`**, so rules 11 and 12 are
+confirmed beyond the local runner. **The first two attempts were red, on
+`cargo fmt`** — 55 of 56 jobs green, that one failing on both `aab8d37`
+and `1b5124c`, over five purely mechanical diffs in round 3's own
+`docs_scan.rs` and `docs_scan/tests.rs`.
 
 **That omission is the architect's.** `cargo fmt --all -- --check` is a CI
 job (`.github/workflows/test.yml:28`), it is carried by the unit handoffs
