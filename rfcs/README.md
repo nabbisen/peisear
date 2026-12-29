@@ -76,6 +76,21 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
+- **[`RFC 049` — The other direction](proposed/049-the-other-direction.md)**
+  — proposed 2026-12-29. Every documentation mechanism here runs **document
+  → tree**: it takes a claim that is written and checks it, so **omission is
+  invisible by construction**, not by narrowness. The 2026-12-29 audit
+  measured 45 corrections across 22 files standing underneath a complete,
+  passing scan suite. This decides the direction and the one principle that
+  makes it mechanisable — **a rule's population is declared in code and
+  asserted by its own test, never inferred from prose**, which is how
+  `REQ-003`'s bound is honoured rather than relaxed. Two rules follow:
+  **11**, rule 10 read backwards over the register's own backend list, and
+  **12**, `docs/README.md`'s link set against `docs/` in both directions,
+  which is rule 3's shape aimed at a second pair. **Corrections land before
+  either rule** (`TT-007`). Series `090` implements it; **entry criterion 1
+  means that series may not start a unit until this is accepted**.
+
 - **[`RFC 047` — An accepted RFC takes errata, never scope](proposed/047-errata-not-scope.md)**
   — proposed 2026-12-26. One test: *does this edit change what anyone must
   do?* No, and it is errata and belongs in the accepted document; yes, and it
