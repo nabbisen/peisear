@@ -1,17 +1,28 @@
 # Upgrade runbook
 
+**Backend scope**: this page covers the SQLite backend only.
+
+It is peisear's default, and the only backend any released archive,
+installer or container image builds against (`backup.md`'s own first
+paragraph makes the same declaration for the same reason). If you run
+`postgres` or `mariadb`, back up and restore with that server's own
+tools before and after an upgrade — this page's SQLite-specific
+commands do not apply to either.
+
 How to upgrade a running peisear installation from one version to
 the next, with a clear-eyed account of what can and cannot be
 rolled back.
 
 ## How peisear upgrades work
 
-peisear is a single binary plus a directory of static assets. An
-upgrade is, in the happy case, three steps:
+peisear is a single binary. `static/`'s CSS and JS have been
+embedded into the binary at compile time since `FIV-005` (`0.53.0`)
+— `cargo install peisear` and a release archive both publish the
+binary alone, so an upgrade never involves a separate assets
+directory. An upgrade is, in the happy case, three steps:
 
 1. Stop the running process.
-2. Replace the binary (and `static/` if the new release ships
-   updated CSS / JS).
+2. Replace the binary.
 3. Start the new process.
 
 On startup, the new binary runs its embedded migrations against
@@ -135,9 +146,8 @@ sqlite3 data/app.db ".backup data/app.pre-X.Y.Z.db"
 # 2. Stop the service
 systemctl stop peisear   # or however you run it
 
-# 3. Replace the binary and assets
+# 3. Replace the binary
 cp /path/to/new/peisear /usr/local/bin/peisear
-cp -r /path/to/new/static /var/lib/peisear/static
 
 # 4. Start the service
 systemctl start peisear

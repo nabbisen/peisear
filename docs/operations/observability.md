@@ -72,23 +72,27 @@ needs it.
 
 ## Health checks
 
-There is no `/healthz` or `/livez` endpoint today. The pragmatic
-alternatives:
+`GET /health` returns `200 ok` with no authentication —
+[`deployment.md`](deployment.md), [`first-run.md`](../getting-started/first-run.md)
+and `external-design.md`'s route table all describe the same endpoint
+the same way: use it for load-balancer health checks, Kubernetes
+liveness/readiness probes, and uptime monitoring.
 
-- **Liveness**: any HTTP 200 from any unauthenticated endpoint
-  (e.g., `/login`). If the process is up, the auth-redirect
-  middleware will respond.
-- **Readiness**: the same. peisear's startup is "open the
-  database, run migrations, listen". By the time it's listening,
-  it's ready.
-- **Database health**: peisear opens a connection pool to the
-  database file and sends a `SELECT 1` per pool init. A failed
-  pool open exits the process before listening.
+- **Liveness and readiness**: `/health`. peisear's startup is "open
+  the database, run migrations, listen"; a failed pool open or a
+  failed migration exits the process before it ever answers, so
+  there is no separate readiness state for the endpoint to
+  distinguish from liveness.
+- **Database health**: covered by the same probe — peisear opens a
+  connection pool to the database at startup and exits before
+  listening if that fails, on any of the three backends.
 
-This minimalism is fine for the deployment shape peisear is
-built for (single binary behind a reverse proxy or directly
-exposed). For container orchestration that requires a dedicated
-endpoint, this is a small feature addition; open an issue.
+`/health` deliberately carries no version and nothing else: an
+unauthenticated endpoint that told a stranger which release an
+instance was running would tell them which advisories to try
+(`requirements.md:4793`, `RFC 026 §4.3`). The operator who needs the
+version has the log line (`grep "version=..."`, see *Logging* above)
+or the binary itself.
 
 ## Alerting
 
@@ -117,7 +121,10 @@ SELECT (julianday('now') -
 ```
 
 Alert if `hours_since_last_snapshot > 24` and there are projects
-with issues to snapshot.
+with issues to snapshot. `julianday()` is SQLite's own date
+arithmetic; against PostgreSQL or MariaDB, express the same check
+with that backend's own interval or date-diff function against the
+same `metrics_snapshots.captured_at` column.
 
 ### 3. Repeated `ERROR` in logs
 

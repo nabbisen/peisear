@@ -7,7 +7,7 @@ Running peisear in places other than your laptop.
 - [Deployment](deployment.md) — systemd, working directory, asset
   resolution, the whole production dance
 - [Backup](backup.md) — how to make (and restore) a copy of your
-  SQLite database
+  database, on any of the three backends
 - [Tailwind self-hosting](tailwind-local.md) — already off the CDN since
   `0.32.0`; what ships, and how the CSS is regenerated
 
