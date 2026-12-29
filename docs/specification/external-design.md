@@ -2,17 +2,16 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.85.0` (**nothing this document describes changed.**
-One leg — `RFC 044`, series `088`, two units — and neither touches a route, a
-screen, an API response, a message the binary prints or any configuration.
-Both are checks on this repository's own conventions: one reads a release's
-tag message and title, the other reads the RFC index. **The one surface a user
-sees is the Releases page**, whose titles are the bare version again, and
-whose bodies from this release forward may open with a heading that says what
-the release is about — *owner decision, 2026-12-24*, **permission rather than
-a requirement**. That is a publication convention and not an external
-interface, which is why it is named here and specified nowhere in this
-document.)
+**Covers release**: `0.86.0` (**Nothing this document describes changed.**
+One leg — `RFC 048`, series `089`, six units — and no route, screen, form
+field, API response, HTTP status or user-visible string changed. **The third
+consecutive release with nothing user-visible.** One precision this field owes
+a reader, because the obvious shorthand would be wrong: the work is confined
+to test fixtures and CI configuration, but **not** entirely to `#[cfg(test)]`
+code. `TestDatabase` in `pool.rs` is deliberately **not** gated —
+`peisear-web`'s integration binaries compile that crate in ordinary non-test
+mode — so that type and its `Drop` do ship in the library. Nothing a user can
+reach touches either.)
 
 **What did change is that this document is read by something.** Until
 `0.76.0` **nothing in `crates/` referenced it at all** — measured
@@ -2742,6 +2741,7 @@ entries about what is executed by nothing.
 | Version | Change |
 |---|---|
 | GUI v0.1 | Original GUI external specification, based on `0.16.0` |
+| 0.86.0 | **Nothing this document describes changed.** One leg, `RFC 048`, series `089`, six units — no route, screen, form field, API response, HTTP status or user-visible string changed, **the third consecutive release with nothing user-visible**. Recorded with one precision rather than the usual shorthand: the work is test fixtures and CI configuration, but **not** all of it is `#[cfg(test)]` code — `TestDatabase` in `pool.rs` is deliberately ungated so `peisear-web`'s integration binaries can compile the crate in non-test mode, so that type and its `Drop` ship in the library. Nothing a user can reach touches either. |
 | 0.85.0 | **Nothing this document describes changed.** One leg, `RFC 044`, series `088`, two units — both checks on this repository's own conventions rather than on the product. The only user-visible surface is the Releases page: titles are the bare version again, and a body may now open with a heading saying what the release is about, *owner decision 2026-12-24*, **permission rather than a requirement**. A publication convention, not an external interface. |
 | 0.84.0 | **Nothing this document describes changed.** One leg, `RFC 036`, series `080` reopened, two units — and both are invisible from outside the repository: `FIX-004` round 3 touched `peisear-web`'s test fixture and its two capture tests, `PIN-001` touched prose in `requirements.md`. No route, form field, API response, HTTP status, copy string or terminal message; **no screenshot regenerated and none owed**. Recorded because the row's own rule is that a release with nothing to amend here says so rather than being absent — the release's subject is `NFR-REL-004` moving `Partial` → `Implemented`, which lives in the other specification |
 | 0.83.0 | **No screen changed, and none is owed.** One leg, `RFC 043`, series `087`: no route, form field, API response, HTTP status or rendered page was touched, and **no screenshot is regenerated**. **What changed is what the binary says at a terminal.** The refusal for an unrecognised option stopped claiming `--version` and `--help` are everything peisear accepts; and **an argument that is accepted and ignored is now logged**, one line per argument immediately before `starting peisear`, with the server starting exactly as before — so a caller who passed a config path is told it was not read instead of being left to assume it was. **Which arguments peisear accepts did not change** (`RFC 026 §4.2` stands: no subcommands, no config-path argument, a positional still serves) |

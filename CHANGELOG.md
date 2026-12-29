@@ -9,6 +9,80 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.86.0] — 2026-12-29 — the pin comes off
+
+**If you run peisear, nothing in this release changes for you.** No route, no
+screen, no API response, no message the binary prints, no configuration —
+**the third release running with nothing user-visible**. What changes is what
+`cargo test` means for anyone who contributes.
+
+**Until this release, CI ran its whole test suite pinned to one thread, and a
+contributor running `cargo test` was not running the gate.** The pin was
+added years of releases ago to hold together something nobody had looked at
+since: two `peisear-storage` test modules shared one physical database on the
+real-server backends and wrote **hand-written, fixed primary keys** into it,
+so any two of those tests running at once collided on a unique constraint.
+One flag made that invisible, and kept three separate races invisible with
+it.
+
+**The fixture now owns its isolation instead.** Each of those tests gets its
+own database for its own use, created and dropped around it, so nothing is
+shared and nothing needs resetting. With the reason for the pin gone, the pin
+is gone: from **all 47 command lines** in `.github/workflows/test.yml` and
+**both** in `.github/CONTRIBUTING.md`. A contributor's unpinned `cargo test`
+is now the same run the gate performs.
+
+**Three things had to be true first, and each was measured rather than
+assumed.** The isolated databases had to actually be cleaned up — they were
+not, and the cleanup that was supposed to run had never run, because it was
+spawned onto a runtime that was dropped before it could be polled. The
+modules had to stop sharing. And the rule *a test owns its database* needed
+something that would catch a violation: the storage suite now runs **twice in
+the same job, against a server nothing resets between the two runs**, which
+was shown to work by planting a test that bypassed isolation on purpose and
+watching the second run fail by name.
+
+**What it cost.** The release's own first cost figure was **withdrawn** when
+it turned out to have been read across two CI runs: the same step, on commits
+that never touched it, varies from 14s to 48s on this runner, so a difference
+of a few seconds measured that way measures the runner. Re-taken with both
+arms inside one job on one container, with the order flipped between two
+pairs: **pinned 12s against unpinned 4s**, on the one step measured. That is
+one step, not the whole suite, and it is stated as such.
+
+### Added
+
+- **A reader for the isolation rule.** `peisear-storage`'s library tests run
+  twice in the same CI job under each real-server backend, against a service
+  container that is never recreated between the two runs. A test that writes
+  to a name another test used can pass once by luck; it cannot pass twice.
+- **A standing bound, written where the next person will read it**: no
+  MariaDB test shares a database, and none may be added. MariaDB's migration
+  advisory lock is inert, so the shape that is merely slow on PostgreSQL
+  would deadlock there.
+
+### Changed
+
+- **The two `peisear-storage` dialect test modules own their databases**,
+  through the same per-test database mechanism `peisear-web`'s own tests
+  already used. Their migration once-guard is deleted: a test that owns its
+  database migrates only its own.
+- **`TestDatabase`'s cleanup actually runs.** It had been spawning a detached
+  task that `#[tokio::test]` dropped the runtime out from under; it now
+  blocks on a dedicated thread. On MariaDB, dropping a database also means
+  killing the sessions still holding it first — `DROP DATABASE` alone hangs.
+- **`NFR-REL-004` corrected.** The requirement's gate-evidence entry still
+  told contributors that running `cargo test` without the pin does not
+  reproduce the gate. With the pin gone that sentence is backwards, and the
+  entry now says so, dated, rather than being quietly rewritten.
+
+### Removed
+
+- **`--test-threads=1`**, from every command line in
+  `.github/workflows/test.yml` (47) and `.github/CONTRIBUTING.md` (2).
+- **The migration once-guard** in both dialect test modules, made redundant
+  by per-test databases rather than deleted on taste.
+
 ## [0.85.0] — 2026-12-26 — a convention nobody reads
 
 **If you run peisear, nothing in this release changes for you.** No route, no
