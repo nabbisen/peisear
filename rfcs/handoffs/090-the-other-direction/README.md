@@ -117,6 +117,13 @@ whole subject of this series.
 without opening the source it claims about is a claim with no citation,
 which is the defect class this series exists to close.
 
+**Say whether you swept the document or only its listed rows.** Each unit
+below names specific rows, and correcting exactly those is enough to pass
+it. But omission is this series' whole subject, so the report must say which
+of the two it did — *"the nine rows, and the rest of the document not
+read"* is a complete answer and a useful one; silence is not. `AUD-001`
+raised this: its work was correct and its report did not state the bound.
+
 ## The 45 corrections
 
 Measured 2026-12-29 against `bb34bea`. "Wrong" is the document's present

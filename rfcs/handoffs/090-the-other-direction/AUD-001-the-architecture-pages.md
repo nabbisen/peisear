@@ -66,6 +66,32 @@ via `components/layout.rs`.
 4. No row is corrected without the source being opened. Say which you
    opened.
 
+## Review outcome — accepted 2026-12-29
+
+**Accepted.** All nine corrections verified independently at source by the
+architect: 16 handler files, four read-only `/api/` routes, `FR-API-001`
+exact at `requirements.md:1846-1850`, and five JS files summing to
+**72,806 bytes** with every per-file count matching. Row 8 was checked
+hardest, because *"all four above"* → *"all five above"* could have swapped
+one false claim for another: `peisear-web/Cargo.toml` really does depend on
+all five, and exactly five `### peisear-*` headings precede `:129`.
+
+**Three things it did better than this handoff asked**, recorded rather
+than left in the diff: row 5 separated *tenancy* from *grouping*, keeping
+*"Not a multi-tenant SaaS"* true instead of deleting the bullet; row 4 made
+the artifact bullet backend-conditional; row 6 hedged to *"Not primarily an
+API server"* rather than removing a true-in-spirit statement.
+
+**Its blocking finding was right and the fault was the architect's.** Series
+`090` had no governing RFC, so entry criterion 1 failed. Resolved by
+`RFC 049`, accepted 2026-12-29; `cargo test -p peisear-web --lib` now reads
+**327 passed, 0 failed**. **Commit this unit.**
+
+**One wording fix to fold into that commit**: in `overview.md`'s *"Not
+primarily an API server"* bullet, the `FR-API-001` citation sits where it
+can be read as covering `/api/search` too. It covers only burnout, capacity
+and notifications. Move or narrow the citation; the fact is right.
+
 ## Out of scope
 
 The requirements register. `FR-API-001`'s status is a fact this unit
