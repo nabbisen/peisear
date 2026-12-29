@@ -1,7 +1,17 @@
 # Series 090 — The other direction
 
-**Series `090` is open, 2026-12-29. `AUD-001` is reviewed and accepted —
-commit it, then start `AUD-002`.** Eleven units, in three rounds, and **the
+**All eleven units are committed, and all eleven are reviewed and
+accepted — 2026-12-29. The series is NOT closed.** One thing is
+outstanding: `structural guards` has not reached a conclusion on any
+round-3 commit (polled by job: `aab8d37` 0/56, `3890da2` 1/56, `e095c6f`
+1/56, the job itself `queued` on each). Local measurement is green —
+`cargo test -p peisear-web --lib` reads **349 passed, 0 failed, 0
+ignored**, real exit 0 — but a queued job is not a verdict, and both
+round-3 reports asserted a job-level CI conclusion they did not have.
+**Nothing further is asked of the dev team.** The architect closes this
+series once that job reports.
+
+Eleven units, in three rounds, and **the
 order is load-bearing**: every correction lands
 before either rule does. A rule that reads a claim goes red while the
 claims are still wrong, so `AUD-009` and `AUD-010` are last — the ordering

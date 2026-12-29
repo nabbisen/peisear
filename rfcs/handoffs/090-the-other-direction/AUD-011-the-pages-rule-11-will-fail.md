@@ -79,5 +79,28 @@ The six pages other units own — rows 13, 14, 15, 40, `AUD-005`'s
 `workspace-layout.md` and `AUD-002`'s `observability.md`. Do not edit them
 here; report any that still fail after their own unit lands.
 
+**Correction, 2026-12-29, by the architect: that last instruction was
+unsatisfiable, and `AUD-009` was right to break it.** Rule 11 lands
+**green, in this same series**. A page reported-but-unfixed therefore
+leaves only two outcomes — a red gate, or an exception carved into the
+rule, which `RFC 049` and `DOCS-005` both forbid. *"Report, don't edit"*
+and *"rule 11 lands green"* cannot both hold, so this clause made the
+correct action a deviation and the compliant action impossible.
+
+**Two pages hit exactly that.** `docs/operations/README.md` (row 14) and
+`docs/guides/README.md` (row 15) were both in the original 19-page
+measurement as failing, and both were assigned here to other units — but
+**rows 14 and 15 asked for something else**: row 14 for *"your SQLite
+database"* → three backends, row 15 for PostgreSQL presented as
+still-to-land. Neither asked for backend coverage. `AUD-002` executed both
+correctly and both pages still failed rule 11; row 15's own correct fix is
+what produced `guides/README.md`'s `(0/1/1)` shape. Measured:
+`(0/1/0)` at `37bfd47^`, `(0/1/1)` at `37bfd47`, `(1/1/1)` at `3890da2`.
+
+**The scoping error is the architect's**, and it is the same one that
+created this unit: *"the page is in a unit"* is not *"the page's rule 11
+gap is assigned."* `AUD-009` fixed both with one line each, rejected an
+exception twice, and named the reverted draft that tried one.
+
 Narrowing rule 11's population so these pages fall outside it. That is the
 one move `RFC 049` and `DOCS-005` both forbid.

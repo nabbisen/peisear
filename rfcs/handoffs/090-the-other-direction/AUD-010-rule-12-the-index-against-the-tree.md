@@ -66,6 +66,25 @@ a judgement call — decide it, implement one, and say which and why.
    **widening an exclusion to make a rule pass is the one move this
    series exists to prevent.**
 
+## Review outcome — accepted 2026-12-29
+
+**Accepted, and it landed clean** — the commit touches only
+`docs_scan.rs` and `tests.rs`, no document edit, zero residual. The
+population arithmetic is exact: 35 `.md` under `docs/`, minus 3 history,
+6 section `README.md`s, `docs/README.md` and `docs/SUMMARY.md` = **24**,
+the same 24 `AUD-007` derived. Re-measured: `82 passed; 0 failed` in
+`docs_scan`, **349 passed, 0 failed, 0 ignored** overall, real exit 0.
+
+**The `SUMMARY.md` judgement in §3 is right and is the better design.**
+Reading it would put two independent completeness claims in one rule and
+duplicate an enforcement `book.toml` already performs, for no case rule 12
+alone misses. One rule, one surface.
+
+**Nit**: §2 is headed *"The six exclusions"* over **five** bullets, and
+says `SUMMARY.md` went *"beyond the handoff's own named five"* — this
+handoff named **four**. The code is correct; the prose miscounts. Recorded
+only because this series exists because uncited counts drifted.
+
 ## Out of scope
 
 Restructuring `docs/README.md` — `AUD-007` owns its content, and this rule

@@ -105,6 +105,34 @@ in the commit.
    arrival, the ordering was wrong, not the rule — say so rather than
    weakening the rule to fit.
 
+## Review outcome — accepted 2026-12-29
+
+**Accepted.** Rule 11 is live with **no path exception** in
+`in_rule_11_scope`, the backend list is genuinely derived
+(`backend_register_entries` filtered on `Implemented`, plus
+`NFR-CMP-003`'s status read **by id**, not assumed), and the short-token
+table is justified by measurement: `workspace-layout.md` contains
+`postgresql` **0** times and `postgres` **1**. Both document edits are
+accurate — *"the SQLite default"* is the project's own vocabulary
+(`README.md:94`, `external-design.md:223`, `first-run.md:83`).
+Re-measured here: **349 passed, 0 failed, 0 ignored**, real exit 0.
+
+**The deviation from acceptance criterion 1 is correct and the criterion
+was wrong.** Rules 5 and 10 are not routed through `violations(&Input)`
+either; mirroring rule 10's structure over a sentence about it is the
+faithful reading.
+
+**One correction to this unit's own report.** It called
+`docs/guides/README.md` a new finding, *"not found by `RFC 049`'s original
+19-page measurement"*, and said `AUD-002`'s edit *"creates the gap"*.
+Both are false: the page was in that measurement at `(0/1/0)` as one of
+the ten failing, `AUD-011`'s *Out of scope* names it as **row 15**, and it
+failed **before** `AUD-002` touched it. What `AUD-002` changed was the
+failure's shape, not its existence. The deviation was therefore from
+`AUD-011`'s explicit *"report, don't edit"* — larger than reported, and
+still correct, because that instruction was unsatisfiable; see the
+correction recorded in `AUD-011`.
+
 ## Out of scope
 
 Judging prose. Rewriting rule 10. Any document edit — rounds 1 and 2 own
