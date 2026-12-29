@@ -1427,3 +1427,136 @@ fn no_in_scope_page_omits_a_backend_the_register_says_is_implemented() {
     let v = backend_omissions(&backends, &docs);
     assert!(v.is_empty(), "rule 11 violations:\n{}", v.join("\n"));
 }
+
+// ---------- rule 12: the index against the tree (`RFC 049`) ----------
+
+#[test]
+fn relative_md_links_skips_absolute_urls_and_strips_anchors() {
+    let text = "\
+See [Install](getting-started/install.md) and
+[CHANGELOG](https://github.com/nabbisen/peisear/blob/main/CHANGELOG.md)
+and [a section](operations/backup.md#reclaim-disk).
+";
+    assert_eq!(
+        relative_md_links(text),
+        vec![
+            "getting-started/install.md".to_string(),
+            "operations/backup.md".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn in_rule_12_scope_excludes_its_six_named_exclusions() {
+    assert!(in_rule_12_scope("docs/operations/scaling.md"));
+    assert!(!in_rule_12_scope("docs/README.md"));
+    assert!(!in_rule_12_scope("docs/SUMMARY.md"));
+    assert!(!in_rule_12_scope("docs/architecture/README.md"));
+    assert!(!in_rule_12_scope("docs/getting-started/README.md"));
+    assert!(!in_rule_12_scope("docs/guides/README.md"));
+    assert!(!in_rule_12_scope("docs/operations/README.md"));
+    assert!(!in_rule_12_scope("docs/security/README.md"));
+    assert!(!in_rule_12_scope("docs/specification/README.md"));
+    assert!(!in_rule_12_scope("docs/src/assets/logo.png"));
+    assert!(!in_rule_12_scope(
+        "docs/specification/history/0.50.0.md"
+    ));
+}
+
+/// Criterion 3, plant 1: a page exists under `docs/` that
+/// `docs/README.md` never links.
+#[test]
+fn index_omissions_catches_an_unlinked_page_added_under_docs() {
+    let docs_readme = "- [Install](getting-started/install.md)\n";
+    let population = vec![
+        "docs/getting-started/install.md".to_string(),
+        "docs/operations/new-page.md".to_string(),
+    ];
+    let v = index_omissions(docs_readme, &population);
+    assert_eq!(v.len(), 1, "got {v:?}");
+    assert!(v[0].contains("docs/operations/new-page.md"));
+}
+
+/// Criterion 3, plant 2: a link is removed from `docs/README.md`,
+/// leaving a page on disk with nothing pointing at it.
+#[test]
+fn index_omissions_catches_a_link_removed_from_docs_readme() {
+    let docs_readme = "- [Install](getting-started/install.md)\n";
+    let population = vec![
+        "docs/getting-started/install.md".to_string(),
+        "docs/operations/backup.md".to_string(),
+    ];
+    let before = index_omissions(
+        "- [Install](getting-started/install.md)\n- [Backup](operations/backup.md)\n",
+        &population,
+    );
+    assert!(before.is_empty(), "got {before:?}");
+    let after = index_omissions(docs_readme, &population);
+    assert_eq!(after.len(), 1, "got {after:?}");
+    assert!(after[0].contains("docs/operations/backup.md"));
+}
+
+#[test]
+fn index_omissions_passes_when_every_population_page_is_linked() {
+    let docs_readme = "- [Install](getting-started/install.md)\n- [Backup](operations/backup.md)\n";
+    let population = vec![
+        "docs/getting-started/install.md".to_string(),
+        "docs/operations/backup.md".to_string(),
+    ];
+    let v = index_omissions(docs_readme, &population);
+    assert!(v.is_empty(), "got {v:?}");
+}
+
+#[test]
+fn index_dead_links_catches_a_link_to_a_page_that_does_not_exist() {
+    let root = repo_root();
+    let docs_readme = "- [Install](getting-started/install.md)\n- [Ghost](operations/ghost.md)\n";
+    let v = index_dead_links(&root, docs_readme);
+    assert_eq!(v.len(), 1, "got {v:?}");
+    assert!(v[0].contains("docs/operations/ghost.md"));
+}
+
+#[test]
+fn index_dead_links_passes_when_every_link_resolves() {
+    let root = repo_root();
+    let docs_readme = "- [Install](getting-started/install.md)\n- [Backup](operations/backup.md)\n";
+    let v = index_dead_links(&root, docs_readme);
+    assert!(v.is_empty(), "got {v:?}");
+}
+
+/// The population itself, asserted rather than assumed (criterion 5),
+/// mirroring rule 8's and rule 11's own population tests: non-empty,
+/// and a page from each section is a member.
+#[test]
+fn rule_12_population_is_non_empty_and_includes_a_page_from_each_section() {
+    let population = rule_12_scope_files();
+    assert!(
+        !population.is_empty(),
+        "rule 12's scope walk found no page under docs/"
+    );
+    for expect in [
+        "docs/getting-started/install.md",
+        "docs/architecture/overview.md",
+        "docs/operations/backup.md",
+        "docs/security/hardening.md",
+        "docs/specification/requirements.md",
+        "docs/development/migrations.md",
+    ] {
+        assert!(
+            population.iter().any(|p| p == expect),
+            "expected {expect} in rule 12's population, got {population:?}"
+        );
+    }
+}
+
+/// Live, not `#[ignore]`d.
+#[test]
+fn the_index_names_every_page_and_every_page_it_names_exists() {
+    let root = repo_root();
+    let docs_readme =
+        fs::read_to_string(root.join("docs/README.md")).expect("read docs/README.md");
+    let population = rule_12_scope_files();
+    let mut v = index_omissions(&docs_readme, &population);
+    v.extend(index_dead_links(&root, &docs_readme));
+    assert!(v.is_empty(), "rule 12 violations:\n{}", v.join("\n"));
+}

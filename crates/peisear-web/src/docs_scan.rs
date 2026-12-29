@@ -2231,5 +2231,136 @@ fn walk_rule_11_markdown(root: &Path, dir: &Path, out: &mut Vec<(String, String)
     }
 }
 
+// ---------- rule 12: the index against the tree (`RFC 049`) ----------
+//
+// Rule 3's existing shape -- exhaustively in both directions -- aimed
+// at a second pair: every `.md` page under `docs/` is linked from
+// `docs/README.md`, and every page `docs/README.md` links exists.
+// `mdbook-linkcheck2` already enforces the second direction at build
+// time; this rule's own value is the first one, which no build step
+// can see, because a link check can only check the links that are
+// there.
+
+/// Every relative (non-`http`/`https`) `.md` link target named in
+/// `text`, with any `#anchor` stripped, in the order found -- the same
+/// mechanical text-splitting shape rule 6's `raw_url_paths` and rule
+/// 3's manifest parse both use.
+fn relative_md_links(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find("](") {
+        let after = &rest[start + 2..];
+        let Some(end) = after.find(')') else {
+            break;
+        };
+        let target = &after[..end];
+        let without_anchor = target.split('#').next().unwrap_or(target);
+        if !target.starts_with("http://")
+            && !target.starts_with("https://")
+            && without_anchor.ends_with(".md")
+        {
+            out.push(without_anchor.to_string());
+        }
+        rest = &after[end..];
+    }
+    out
+}
+
+/// True if `rel` (repo-root-relative, forward slashes) is in `RFC 049`
+/// rule 12's population: a `.md` page under `docs/`, excluding --
+/// named and reasoned, same discipline as rule 5's four --
+/// `docs/src/` (not book content, per `book.toml`'s own note),
+/// `docs/specification/history/` (frozen, deliberately outside the
+/// book), the six section `README.md` files (`docs/README.md`'s own
+/// sections *are* those overviews -- each is reached from
+/// `docs/README.md` as a section heading, not as one more link in a
+/// list a reader would expect this rule to require), `docs/README.md`
+/// itself (the subject of the rule, not a member of its own
+/// population), and `docs/SUMMARY.md` (`mdbook`'s own navigation file,
+/// not a content page -- and the handoff's own text names
+/// `book.toml`'s existing enforcement of the *other* direction against
+/// this exact file: "a relatively-linked `.md` that is not in
+/// `SUMMARY.md` fails the build").
+fn in_rule_12_scope(rel: &str) -> bool {
+    if !rel.ends_with(".md") || !rel.starts_with("docs/") {
+        return false;
+    }
+    if rel.starts_with("docs/src/") || rel.starts_with("docs/specification/history/") {
+        return false;
+    }
+    !matches!(
+        rel,
+        "docs/README.md"
+            | "docs/SUMMARY.md"
+            | "docs/architecture/README.md"
+            | "docs/getting-started/README.md"
+            | "docs/guides/README.md"
+            | "docs/operations/README.md"
+            | "docs/security/README.md"
+            | "docs/specification/README.md"
+    )
+}
+
+/// Every repo-root-relative path [`in_rule_12_scope`] admits, under
+/// `docs/` -- the same walk shape [`walk_rule_11_markdown`] uses,
+/// scoped to rule 12's own exclusions.
+fn rule_12_scope_files() -> Vec<String> {
+    let root = repo_root();
+    let mut out = Vec::new();
+    walk_rule_12_markdown(&root, &root.join("docs"), &mut out);
+    out.sort();
+    out
+}
+
+fn walk_rule_12_markdown(root: &Path, dir: &Path, out: &mut Vec<String>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let p = e.path();
+        let rel = p
+            .strip_prefix(root)
+            .expect("under root")
+            .to_string_lossy()
+            .replace('\\', "/");
+        if p.is_dir() {
+            if rel == "docs/specification/history" || rel == "docs/src" {
+                continue;
+            }
+            walk_rule_12_markdown(root, &p, out);
+        } else if in_rule_12_scope(&rel) {
+            out.push(rel);
+        }
+    }
+}
+
+/// Direction one: every page in `population` (repo-root-relative) is
+/// named by one of `docs_readme`'s own relative `.md` links (resolved
+/// against `docs/`, since every such link in the real file is written
+/// relative to `docs/README.md`'s own location -- none today climbs
+/// out with `../`).
+fn index_omissions(docs_readme: &str, population: &[String]) -> Vec<String> {
+    let linked: Vec<String> = relative_md_links(docs_readme)
+        .into_iter()
+        .map(|l| format!("docs/{l}"))
+        .collect();
+    population
+        .iter()
+        .filter(|p| !linked.contains(p))
+        .map(|p| format!("rule 12: docs/README.md does not link {p}"))
+        .collect()
+}
+
+/// Direction two: every relative `.md` link `docs_readme` names
+/// resolves to a real file under `root`.
+fn index_dead_links(root: &Path, docs_readme: &str) -> Vec<String> {
+    relative_md_links(docs_readme)
+        .into_iter()
+        .map(|l| format!("docs/{l}"))
+        .filter(|p| !root.join(p).is_file())
+        .map(|p| format!("rule 12: docs/README.md links {p}, which does not exist"))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests;
