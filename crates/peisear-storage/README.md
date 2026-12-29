@@ -6,22 +6,30 @@
 [![Dependency Status](https://deps.rs/crate/peisear-storage/latest/status.svg)](https://deps.rs/crate/peisear-storage)
 
 Persistence layer for [peisear](https://crates.io/crates/peisear).
-SQLite via `sqlx` today, designed to grow to PostgreSQL via either a
-feature flag or a sibling `peisear-storage-postgres` crate without
-changing public function signatures.
+SQLite (default), PostgreSQL and MariaDB are each a Cargo feature,
+alternatives rather than additions, settled at `0.56.0` and `0.75.0`
+respectively in favour of the feature flag — no sibling
+`peisear-storage-postgres` crate exists or was ever shipped.
 
 ## API surface
 
 The crate exposes:
 
-- A `Pool` type alias (currently `sqlx::SqlitePool`) for backend-swap
-  preparation.
+- A `Pool` type alias — `sqlx::SqlitePool`, `sqlx::PgPool` or
+  `sqlx::MySqlPool` depending on which backend feature is selected —
+  so every query function in the crate takes `&Pool` regardless of
+  backend.
 - A `StorageError` enum carrying `Database`, `Migration`,
-  `InvalidData`, `NotFound`, and `Bootstrap` variants — abstract over
-  any specific backend's error vocabulary.
-- Per-table query modules: `pool`, `users`, `projects`, `issues`. All
-  queries use parameter binding (`?N`) — no string interpolation, no
-  injection surface.
+  `InvalidData`, `NotFound`, `Bootstrap`, `Conflict` and `Validation`
+  variants — abstract over any specific backend's error vocabulary.
+- 19 per-table query modules (`pool`, `users`, `projects`, `issues`,
+  and others). All database access uses parameter binding — bare `?`
+  placeholders, rewritten to PostgreSQL's `$N` form per dialect — and
+  no **user input** is ever interpolated into query text; a handful
+  of files splice in a dialect-selected static predicate with
+  `format!`, never user data, under a standing guard
+  (`placeholder_order`) that every production query's placeholders
+  still read left-to-right.
 - Embedded migrations via `sqlx::migrate!()`, baked into the binary
   at compile time.
 

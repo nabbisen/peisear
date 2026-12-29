@@ -1,6 +1,11 @@
 # peisear-notify
 
-Notification dispatch pipeline for [peisear](../../README.md).
+[![crates.io](https://img.shields.io/crates/v/peisear?label=me)](https://crates.io/crates/peisear)
+[![crates.io](https://img.shields.io/crates/v/peisear-notify?label=peisear)](https://crates.io/crates/peisear-notify)
+[![Rust Documentation](https://docs.rs/peisear-notify/badge.svg?version=latest)](https://docs.rs/peisear-notify)
+[![Dependency Status](https://deps.rs/crate/peisear-notify/latest/status.svg)](https://deps.rs/crate/peisear-notify)
+
+Notification dispatch pipeline for [peisear](https://github.com/nabbisen/peisear).
 
 ## Responsibility
 

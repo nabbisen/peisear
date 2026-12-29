@@ -16,8 +16,10 @@ lives, and the compile-time and test-time guarantees built on top of that:
 
 This crate is intentionally tiny and dependency-free — no `serde`, no
 `chrono`, nothing. It has no workspace dependencies at all: `peisear-core`,
-`peisear-notify`, and `peisear-web` depend on it, not the reverse, which is
-what lets the domain crate emit message keys without a dependency cycle.
+`peisear-storage`, `peisear-notify`, and `peisear-web` — four of the other
+five non-facade crates, every one but `peisear-auth`, which carries no
+user-visible string — depend on it, not the reverse, which is what lets
+the domain crate emit message keys without a dependency cycle.
 
 ## What this is not
 

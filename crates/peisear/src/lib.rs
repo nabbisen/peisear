@@ -3,10 +3,13 @@
 //! holding up.
 //!
 //! This is the public crates.io face of the project. The actual
-//! implementation is split across five sibling crates; this crate
-//! re-exports four of them (`peisear-notify` is a dependency used
-//! internally by [`web`]'s dispatch and this crate's own startup
-//! logging, and is not re-exported here):
+//! implementation is split across six sibling crates; this crate
+//! re-exports four of them. The other two are not re-exported, for
+//! two different reasons: `peisear-notify` is a direct dependency,
+//! used internally by [`web`]'s dispatch and this crate's own
+//! startup logging; `peisear-i18n` is not a direct dependency of
+//! this crate at all — it arrives transitively, since every crate
+//! below but `peisear-auth` depends on it:
 //!
 //! - [`core`] — pure domain types (`User`, `Project`, `Issue`,
 //!   `IssueStatus`, `Priority`, `CurrentUser`).

@@ -9,7 +9,9 @@ Pure domain types for [peisear](https://crates.io/crates/peisear), a
 minimal self-hosted issue management system.
 
 This crate is intentionally tiny and dependency-light: `serde`,
-`chrono`, and `thiserror`. No axum, no sqlx, no HTTP machinery. It
+`chrono`, `thiserror`, and `peisear-i18n` (for label enums a domain
+type converts itself into, never for rendering). No axum, no sqlx,
+no HTTP machinery. It
 defines the shared vocabulary — `User`, `Project`, `Issue`,
 `IssueStatus`, `Priority`, `CurrentUser` — that every other crate in
 the workspace agrees on.
