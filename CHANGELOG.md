@@ -9,6 +9,73 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.87.0] — 2026-12-30 — the other direction
+
+**If you run peisear, the binary is unchanged — but the documentation you
+read to operate it was wrong in 45 places, and this release fixes them.** No
+route, no screen, no API response, no message the binary prints, no
+configuration: **the fourth release running with nothing user-visible**. What
+changes is whether the pages you follow tell you the truth.
+
+**The worst of them sent operators the wrong way.** The observability page
+told you peisear has **no liveness endpoint**, suggested polling `/login`
+instead, and invited you to open an issue asking for one. `GET /health` has
+shipped since the v0.2 migration, is specified at `external-design.md:618`,
+and is requested by **four CI workflows across 31 call sites**. Anyone who
+followed that page built monitoring against a login form while the endpoint
+they wanted was already there.
+
+**The oldest correction had stood for 73 of this project's 80 releases**:
+`docs/architecture/overview.md` denied that peisear has a team concept, which
+Teams shipped at `0.16.0`. Across 22 files, 45 claims were measured against
+the tree and corrected — stale backend support, a tree diagram replaced by a
+map, an index that had drifted from the pages it lists, and a handoffs table
+that disproved what it stood beside.
+
+**One security document is corrected, and it is a documentation defect and
+explicitly not a vulnerability.** `docs/security/hardening.md` argued for the
+project's SQL safety in three sentences, and all three were wrong about their
+own scope — it had widened its own requirement and then argued from the
+widened version. **The security property itself holds**: `NFR-SEC-001` is
+narrow and correct, only dialect-selected static predicates are interpolated,
+and a dedicated guard enforces placeholder order. Nothing was exposed; a page
+was overclaiming.
+
+**Why this kept happening, and what now prevents it.** Every documentation
+check this project had ran in one direction: it took a claim that was
+*written* and tested whether it was true. **Omission was invisible to all of
+them by construction** — a page that simply never mentions a backend makes no
+claim to falsify, so a complete, passing scan suite is exactly what you would
+expect to see while these 45 claims stood. `RFC 049` turns the direction
+around, and it does so without asking any rule to judge prose, which `REQ-003`
+bounds them from doing. Two rules follow, taking `docs_scan` from 10 to 12:
+
+- **Rule 11 — every backend, or one named scope.** A page that names any
+  backend the register calls `Implemented` must name every one of them, or
+  declare in one fixed line the single backend it covers. The population is
+  **derived, not listed**: a page is in scope exactly when it names a backend,
+  so no list can go stale. At the start of the work that population was 19
+  pages, **10 of them failing**.
+- **Rule 12 — the index against the tree.** Every content page under `docs/`
+  is linked from `docs/README.md`, and every link there resolves — both
+  directions, over the 24 content pages. A link checker can only check the
+  links that are there; it can never see a missing one.
+
+**Both rules derive their own population from the register and the filesystem
+and assert it in their own tests**, so a population that quietly shrank to
+nothing would fail rather than pass silently. Neither carries an exception,
+and the corrections land **before** either rule does — a scan written first
+would have failed on day one and acquired exceptions, which is how exception
+lists stop being counted.
+
+**No requirement is new, none is removed, and none changes status.** The
+register did not change at all this release. What changed is its weight: two
+rules now read it as their source of truth, so a status word drifting there
+would silently change what a documentation gate enforces.
+
+The test suite goes **327 → 349**. Series `090`, eleven units in three
+rounds, governed by `RFC 049`.
+
 ## [0.86.0] — 2026-12-29 — the pin comes off
 
 **If you run peisear, nothing in this release changes for you.** No route, no

@@ -1,23 +1,25 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.86.0` (**the pin comes off.** One leg, `RFC 048`,
-series `089` — six units, two of which deliberately never landed. **No
-requirement is new, none is removed, none changes status, and Appendix A's
-population guard stays at 182**, confirmed by
-`spec_scan::tests::requirement_entries_is_182_on_the_real_tree` passing after
-the edit rather than by reading this document. **One entry is corrected**:
-`NFR-REL-004`'s gate evidence told contributors that running `cargo test`
-without `--test-threads=1` does not reproduce the gate — true when written,
-and **inverted** the moment `PIN-002` removed that flag from every CI line, so
-an unpinned run is now the one that reproduces it. Corrected by a dated
-appended note, which is that entry's own convention, rather than rewritten.
-**It was found by reviewing the unit that made it false, not by the unit**:
-the handoff scoped the removal to the two files that *implement* the pin and
-never asked what else *states* it. That is the lesson this release leaves for
-the next removal, and it is the same lesson as the field below, from the other
-direction — a convention written down is not thereby kept, and a statement
-left behind is not thereby true.)
+**Covers release**: `0.87.0` (**the other direction.** One leg, `RFC 049`,
+series `090` — eleven units in three rounds. **No requirement is new, none is
+removed, none changes status, and Appendix A's population guard stays at
+182**, confirmed by `spec_scan`'s own 182-entry test passing in CI run
+`52628223325` rather than by reading this document. **This document did not
+change at all between the `0.86.0` tag and this field**, measured as an empty
+diff — the strongest form that claim can take, and the reason none of the
+usual re-derivation was owed.
+
+**What this release changes about this document is its weight, not its
+text.** `docs_scan` rules 10 and 11 read the register here as their source of
+truth: rule 11 iterates every entry whose status reads `Implemented` to decide
+which backends a documentation page must name, and reads `NFR-CMP-003`'s
+status **by id** because SQLite's entry never took the shape the others did.
+**A status word drifting here now silently changes what a documentation gate
+enforces.** If `NFR-CMP-003` ever stopped reading `Implemented`, rule 11 would
+stop requiring SQLite anywhere and nineteen pages would pass while omitting
+it. `§10.42`'s relic — that nothing reads this document for its own
+consistency — now has a consequence it did not have when it closed.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**

@@ -2,16 +2,17 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.86.0` (**Nothing this document describes changed.**
-One leg — `RFC 048`, series `089`, six units — and no route, screen, form
-field, API response, HTTP status or user-visible string changed. **The third
-consecutive release with nothing user-visible.** One precision this field owes
-a reader, because the obvious shorthand would be wrong: the work is confined
-to test fixtures and CI configuration, but **not** entirely to `#[cfg(test)]`
-code. `TestDatabase` in `pool.rs` is deliberately **not** gated —
-`peisear-web`'s integration binaries compile that crate in ordinary non-test
-mode — so that type and its `Drop` do ship in the library. Nothing a user can
-reach touches either.)
+**Covers release**: `0.87.0` (**Nothing this document describes changed.**
+One leg — `RFC 049`, series `090`, eleven units — and no route, screen, form
+field, API response, HTTP status or user-visible string changed. **The fourth
+consecutive release with nothing user-visible**, and this time the release is
+documentation only: this document's own text is untouched. One thing it is
+cited for is the whole shape of the release — its `GET /health` entry at
+`:618` specifies an endpoint that `docs/operations/observability.md` had been
+telling operators does not exist. **This document was right and the page
+contradicting it was wrong**, for long enough that four CI workflows request
+that endpoint across 31 call sites while the page invited readers to file an
+issue asking for it.)
 
 **What did change is that this document is read by something.** Until
 `0.76.0` **nothing in `crates/` referenced it at all** — measured
