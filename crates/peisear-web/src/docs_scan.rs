@@ -2041,7 +2041,8 @@ fn requirement_entry_body(requirements_md: &str, id: &str) -> Option<String> {
     let mut i = 0;
     while i < lines.len() {
         let trimmed = lines[i].trim();
-        if is_requirement_entry_marker(trimmed) && requirement_entry_id(trimmed).as_deref() == Some(id)
+        if is_requirement_entry_marker(trimmed)
+            && requirement_entry_id(trimmed).as_deref() == Some(id)
         {
             let mut body = String::new();
             let mut j = i + 1;

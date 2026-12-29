@@ -1244,10 +1244,7 @@ fn rule_11_known_backends_drops_sqlite_if_its_own_status_is_not_implemented() {
 #[test]
 fn rule_11_scope_declaration_reads_the_one_fixed_shape() {
     let doc = "Some prose.\n\n**Backend scope**: this page covers the SQLite backend only.\n\nMore prose.\n";
-    assert_eq!(
-        rule_11_scope_declaration(doc),
-        Some("SQLite".to_string())
-    );
+    assert_eq!(rule_11_scope_declaration(doc), Some("SQLite".to_string()));
     assert_eq!(rule_11_scope_declaration("No declaration here."), None);
 }
 
@@ -1360,16 +1357,14 @@ fn backend_omissions_is_silent_on_a_page_naming_no_backend() {
 #[test]
 fn in_rule_11_scope_excludes_history_src_and_the_specification_documents() {
     assert!(in_rule_11_scope("docs/operations/scaling.md"));
-    assert!(!in_rule_11_scope(
-        "docs/specification/history/0.50.0.md"
-    ));
+    assert!(!in_rule_11_scope("docs/specification/history/0.50.0.md"));
     assert!(!in_rule_11_scope("docs/src/assets/logo.png"));
     assert!(!in_rule_11_scope("docs/specification/requirements.md"));
-    assert!(!in_rule_11_scope(
-        "docs/specification/external-design.md"
-    ));
+    assert!(!in_rule_11_scope("docs/specification/external-design.md"));
     assert!(!in_rule_11_scope("README.md"));
-    assert!(!in_rule_11_scope("rfcs/accepted/049-the-other-direction.md"));
+    assert!(!in_rule_11_scope(
+        "rfcs/accepted/049-the-other-direction.md"
+    ));
 }
 
 /// The population itself, asserted rather than assumed (`RFC 049`'s
@@ -1458,9 +1453,7 @@ fn in_rule_12_scope_excludes_its_six_named_exclusions() {
     assert!(!in_rule_12_scope("docs/security/README.md"));
     assert!(!in_rule_12_scope("docs/specification/README.md"));
     assert!(!in_rule_12_scope("docs/src/assets/logo.png"));
-    assert!(!in_rule_12_scope(
-        "docs/specification/history/0.50.0.md"
-    ));
+    assert!(!in_rule_12_scope("docs/specification/history/0.50.0.md"));
 }
 
 /// Criterion 3, plant 1: a page exists under `docs/` that
@@ -1553,8 +1546,7 @@ fn rule_12_population_is_non_empty_and_includes_a_page_from_each_section() {
 #[test]
 fn the_index_names_every_page_and_every_page_it_names_exists() {
     let root = repo_root();
-    let docs_readme =
-        fs::read_to_string(root.join("docs/README.md")).expect("read docs/README.md");
+    let docs_readme = fs::read_to_string(root.join("docs/README.md")).expect("read docs/README.md");
     let population = rule_12_scope_files();
     let mut v = index_omissions(&docs_readme, &population);
     v.extend(index_dead_links(&root, &docs_readme));

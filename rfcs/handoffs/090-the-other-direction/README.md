@@ -1,15 +1,30 @@
 # Series 090 — The other direction
 
 **All eleven units are committed, and all eleven are reviewed and
-accepted — 2026-12-29. The series is NOT closed.** One thing is
-outstanding: `structural guards` has not reached a conclusion on any
-round-3 commit (polled by job: `aab8d37` 0/56, `3890da2` 1/56, `e095c6f`
-1/56, the job itself `queued` on each). Local measurement is green —
-`cargo test -p peisear-web --lib` reads **349 passed, 0 failed, 0
-ignored**, real exit 0 — but a queued job is not a verdict, and both
-round-3 reports asserted a job-level CI conclusion they did not have.
-**Nothing further is asked of the dev team.** The architect closes this
-series once that job reports.
+accepted. The series closes once CI is green — nothing further is asked
+of the dev team.**
+
+**`structural guards` reported `success` on 2026-12-30**, on both
+`aab8d37` and `1b5124c`: rules 11 and 12 are confirmed on CI, not only
+locally. **But the run was still red, on `cargo fmt`** — 55 of 56 jobs
+green, that one failing on both commits, five purely mechanical diffs in
+round 3's own `docs_scan.rs` and `docs_scan/tests.rs`.
+
+**That omission is the architect's.** `cargo fmt --all -- --check` is a CI
+job (`.github/workflows/test.yml:28`), it is carried by the unit handoffs
+of series `081`, `083`, `084` and `085`, and it appears **nowhere in this
+series** — not in these standing instructions, not in any unit. Both
+round-3 units listed their gates carefully and completely; neither listed
+the one that failed, because it was never asked for. A gate absent from
+the handoff is a gate the dev team cannot be faulted for missing.
+Formatting applied by the architect, `cargo fmt --all`; `cargo test -p
+peisear-web --lib` re-measured after it at **349 passed, 0 failed, 0
+ignored**, real exit 0.
+
+**Standing instruction for every future unit, from here on**: run `cargo
+fmt --all -- --check` and report its real exit code alongside the test
+gate. It is the cheapest gate in the repository and the only one this
+series lost.
 
 Eleven units, in three rounds, and **the
 order is load-bearing**: every correction lands
