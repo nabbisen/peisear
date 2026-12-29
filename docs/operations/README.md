@@ -21,7 +21,8 @@ Running peisear in places other than your laptop.
   pre-upgrade checklist, dry-running, rollback boundary
 - [Observability](observability.md) — what to scrape, what to
   alert on, how to read the logs
-- [Scaling](scaling.md) — when SQLite is enough and when it isn't
+- [Scaling](scaling.md) — when SQLite is enough and when PostgreSQL or
+  MariaDB help
 
 For configuration of a running instance (env vars etc.), see
 [../getting-started/configuration.md](../getting-started/configuration.md).

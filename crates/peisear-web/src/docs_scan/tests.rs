@@ -1194,3 +1194,236 @@ fn governing_status_word_agrees_with_spec_scan_s_own_governing_status_token() {
         }
     }
 }
+
+// ---------- rule 11: every backend, or one named scope (`RFC 049`) ----------
+
+#[test]
+fn rule_11_known_backends_reads_the_register_including_sqlite() {
+    let requirements_md =
+        fs::read_to_string(repo_root().join("docs/specification/requirements.md"))
+            .expect("read requirements.md");
+    let backends = rule_11_known_backends(&requirements_md);
+    assert!(
+        backends.contains(&"SQLite".to_string())
+            && backends.contains(&"PostgreSQL".to_string())
+            && backends.contains(&"MariaDB".to_string()),
+        "expected SQLite, PostgreSQL and MariaDB, got {backends:?}"
+    );
+}
+
+#[test]
+fn rule_11_known_backends_is_generic_over_any_backend_the_register_names() {
+    let requirements_md = "\
+**NFR-CMP-003 — Single-file database (SQLite backend)**
+*Status*: Implemented.
+
+**NFR-AREA-050 — Persistent state on the Fourth backend**
+*Status*: Implemented.
+";
+    let backends = rule_11_known_backends(requirements_md);
+    assert!(
+        backends.contains(&"Fourth".to_string()),
+        "a new register entry using the established title shape must be picked up \
+         with no code change, got {backends:?}"
+    );
+}
+
+#[test]
+fn rule_11_known_backends_drops_sqlite_if_its_own_status_is_not_implemented() {
+    let requirements_md = "\
+**NFR-CMP-003 — Single-file database (SQLite backend)**
+*Status*: Deferred.
+";
+    let backends = rule_11_known_backends(requirements_md);
+    assert!(
+        !backends.contains(&"SQLite".to_string()),
+        "got {backends:?}"
+    );
+}
+
+#[test]
+fn rule_11_scope_declaration_reads_the_one_fixed_shape() {
+    let doc = "Some prose.\n\n**Backend scope**: this page covers the SQLite backend only.\n\nMore prose.\n";
+    assert_eq!(
+        rule_11_scope_declaration(doc),
+        Some("SQLite".to_string())
+    );
+    assert_eq!(rule_11_scope_declaration("No declaration here."), None);
+}
+
+/// `backup.md:1-12`, the project's own passing example (`RFC 049`): all
+/// three backends named, no scope declaration needed.
+#[test]
+fn backend_omissions_passes_backup_md_s_own_first_paragraph() {
+    let backends = vec![
+        "SQLite".to_string(),
+        "PostgreSQL".to_string(),
+        "MariaDB".to_string(),
+    ];
+    let doc = "\
+peisear backs up however your database is stored. On SQLite, a file
+copy; on PostgreSQL, pg_dump; on MariaDB, mysqldump.
+";
+    let docs = vec![("docs/operations/backup.md".to_string(), doc.to_string())];
+    let v = backend_omissions(&backends, &docs);
+    assert!(v.is_empty(), "got {v:?}");
+}
+
+/// `upgrade-runbook.md` before `AUD-002`'s correction, planted
+/// verbatim as the handoff's own failing example: SQLite named, the
+/// other two never mentioned, no scope declaration.
+#[test]
+fn backend_omissions_catches_the_pre_aud_002_upgrade_runbook_shape() {
+    let backends = vec![
+        "SQLite".to_string(),
+        "PostgreSQL".to_string(),
+        "MariaDB".to_string(),
+    ];
+    let doc = "\
+Stop the service, copy the SQLite database file, apply the new
+binary, run sqlite3 .dump if you need a sanity check, then restart.
+";
+    let docs = vec![(
+        "docs/operations/upgrade-runbook.md".to_string(),
+        doc.to_string(),
+    )];
+    let v = backend_omissions(&backends, &docs);
+    assert_eq!(v.len(), 1, "got {v:?}");
+    assert!(v[0].contains("upgrade-runbook.md"));
+    assert!(v[0].contains("SQLite"));
+}
+
+/// A page scoped to one backend by the fixed declaration passes even
+/// though it names only that one.
+#[test]
+fn backend_omissions_passes_a_validly_scoped_page() {
+    let backends = vec![
+        "SQLite".to_string(),
+        "PostgreSQL".to_string(),
+        "MariaDB".to_string(),
+    ];
+    let doc = "\
+**Backend scope**: this page covers the SQLite backend only.
+
+Everything below assumes a single SQLite file.
+";
+    let docs = vec![("docs/operations/scoped.md".to_string(), doc.to_string())];
+    let v = backend_omissions(&backends, &docs);
+    assert!(v.is_empty(), "got {v:?}");
+}
+
+/// Planted failure, criterion 3's second half: the scope declaration
+/// is removed from an otherwise-identical page that still names only
+/// one backend -- must fail now that nothing excuses the omission.
+#[test]
+fn backend_omissions_catches_a_single_backend_page_once_its_scope_declaration_is_removed() {
+    let backends = vec![
+        "SQLite".to_string(),
+        "PostgreSQL".to_string(),
+        "MariaDB".to_string(),
+    ];
+    let doc = "Everything below assumes a single SQLite file.\n";
+    let docs = vec![("docs/operations/scoped.md".to_string(), doc.to_string())];
+    let v = backend_omissions(&backends, &docs);
+    assert_eq!(v.len(), 1, "got {v:?}");
+    assert!(v[0].contains("scoped.md"));
+}
+
+#[test]
+fn backend_omissions_catches_a_scope_declaration_naming_an_unknown_backend() {
+    let backends = vec!["SQLite".to_string(), "PostgreSQL".to_string()];
+    let doc = "\
+**Backend scope**: this page covers the DB2 backend only.
+
+SQLite notes here.
+";
+    let docs = vec![("docs/operations/weird.md".to_string(), doc.to_string())];
+    let v = backend_omissions(&backends, &docs);
+    assert_eq!(v.len(), 1, "got {v:?}");
+    assert!(v[0].contains("DB2"));
+}
+
+/// A page naming none of the known backends is outside the
+/// population and produces nothing (`RFC 049` Decision 1: "states
+/// nothing backend-specific and has nothing to scope").
+#[test]
+fn backend_omissions_is_silent_on_a_page_naming_no_backend() {
+    let backends = vec!["SQLite".to_string(), "PostgreSQL".to_string()];
+    let docs = vec![(
+        "docs/guides/hydration-upgrade.md".to_string(),
+        "Nothing about databases here.".to_string(),
+    )];
+    let v = backend_omissions(&backends, &docs);
+    assert!(v.is_empty(), "got {v:?}");
+}
+
+#[test]
+fn in_rule_11_scope_excludes_history_src_and_the_specification_documents() {
+    assert!(in_rule_11_scope("docs/operations/scaling.md"));
+    assert!(!in_rule_11_scope(
+        "docs/specification/history/0.50.0.md"
+    ));
+    assert!(!in_rule_11_scope("docs/src/assets/logo.png"));
+    assert!(!in_rule_11_scope("docs/specification/requirements.md"));
+    assert!(!in_rule_11_scope(
+        "docs/specification/external-design.md"
+    ));
+    assert!(!in_rule_11_scope("README.md"));
+    assert!(!in_rule_11_scope("rfcs/accepted/049-the-other-direction.md"));
+}
+
+/// The population itself, asserted rather than assumed (`RFC 049`'s
+/// own acceptance criterion, same shape as rule 8's
+/// `examined {n} distinct variable names`): non-empty, and `backup.md`
+/// -- the project's own passing example -- is a member.
+#[test]
+fn rule_11_population_is_non_empty_and_includes_backup_md() {
+    let requirements_md =
+        fs::read_to_string(repo_root().join("docs/specification/requirements.md"))
+            .expect("read requirements.md");
+    let backends = rule_11_known_backends(&requirements_md);
+    assert!(
+        !backends.is_empty(),
+        "rule 11 found no Implemented backend in the register"
+    );
+    let docs = rule_11_scope_files();
+    assert!(
+        !docs.is_empty(),
+        "rule 11's scope walk found no page under docs/"
+    );
+    let population: Vec<&String> = docs
+        .iter()
+        .filter(|(_, text)| !rule_11_backends_named(&backends, text).is_empty())
+        .map(|(path, _)| path)
+        .collect();
+    assert!(
+        !population.is_empty(),
+        "rule 11's population is empty against the live tree"
+    );
+    assert!(
+        population
+            .iter()
+            .any(|p| p.as_str() == "docs/operations/backup.md"),
+        "backup.md should be in rule 11's population, got {population:?}"
+    );
+}
+
+/// Live, not `#[ignore]`d. `RFC 049`'s own measurement found 10
+/// failures in a 19-page population at the time series `090` opened;
+/// rounds 1 and 2 correct every one -- no exclusion here beyond
+/// [`in_rule_11_scope`]'s own named three. Finding an exception needed
+/// to keep this test green is this series' own warning sign
+/// (`DOCS-005`: "the risk is not a red run; it is the exception that
+/// gets added to clear one"), so none is added; see `AUD-009`'s report
+/// for the one residual this test found on arrival and the fix landed
+/// for it in the same commit.
+#[test]
+fn no_in_scope_page_omits_a_backend_the_register_says_is_implemented() {
+    let requirements_md =
+        fs::read_to_string(repo_root().join("docs/specification/requirements.md"))
+            .expect("read requirements.md");
+    let backends = rule_11_known_backends(&requirements_md);
+    let docs = rule_11_scope_files();
+    let v = backend_omissions(&backends, &docs);
+    assert!(v.is_empty(), "rule 11 violations:\n{}", v.join("\n"));
+}

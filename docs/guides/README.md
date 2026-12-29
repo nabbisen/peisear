@@ -10,7 +10,8 @@ or side quests.
 
 As new optional capabilities land — OIDC, the AI assistant — each one
 gets a guide here explaining how to opt in, what trade-offs come with
-it, and which parts of the workspace are affected. (The PostgreSQL
-and MariaDB backends already shipped, `0.56.0` and `0.75.0`
-respectively — see [`scaling.md`](../operations/scaling.md) and
+it, and which parts of the workspace are affected. (The PostgreSQL and
+MariaDB backends already shipped alongside the SQLite default,
+`0.56.0` and `0.75.0` respectively — see
+[`scaling.md`](../operations/scaling.md) and
 [Install](../getting-started/install.md) rather than a guide here.)

@@ -3,8 +3,10 @@
 //! `REQ-003` bounds this module: no rule here tries to judge prose, because
 //! none that were tried reached the bar. What *is* mechanisable is "does the
 //! number in this document match the number in that file," and that is the
-//! whole design -- ten rules, each comparing one document against a source
-//! of truth read at runtime:
+//! whole design -- rules 1-10 each compare one document against a source
+//! of truth read at runtime; rules 11 and 12 (`RFC 049`) run the opposite
+//! direction, tree to document, catching what the first ten cannot see by
+//! construction: an omission, rather than a wrong claim:
 //!
 //! 1. The crate set a document names, against `crates/*/` -- all three
 //!    documents that enumerate the crate set (`README.md`,
@@ -35,6 +37,8 @@
 //!    cheaply the way rules 1-4's few fixed documents can, so its
 //!    functions and tests sit apart from the other four, at the end of
 //!    this file.
+//! 6. `README.md`'s absolute `.../raw/main/<path>` image URLs, against
+//!    the path actually existing in the tree.
 //! 7. `.env.example`'s own uncommented `KEY=value` lines (`DIA-003`,
 //!    0.54.0), against each key's own source -- `config.rs` for most,
 //!    `main.rs`'s `tracing_subscriber::EnvFilter` fallback for
@@ -44,20 +48,32 @@
 //!    is deliberately plain -- see [`env_example_entries`]'s own doc
 //!    comment for why a key with no fixed default (`JWT_SECRET`) is
 //!    not the same case as one this rule simply does not recognise.
+//! 8. `RFC 022` §3's rule (`CFG-003`): a documented environment
+//!    variable whose own source discards a present-but-unusable value
+//!    and falls back silently must say so, rather than reading as if
+//!    every value were accepted.
+//! 9. `README.md`'s Quick Start commands, against `install.md`'s own
+//!    (`QS-002`) -- the same install path told two ways must agree.
 //! 10. No document denies a backend's support while `requirements.md`'s
 //!     governing status for that backend's `NFR-AREA-NNN — Persistent
 //!     state on the <Backend> backend` entry reads `Implemented`
 //!     (`SUP-005`), unless the denial names a past release. Iterates
 //!     over whatever backends the register names, rather than a
 //!     hard-coded list, so a future entry is covered automatically.
+//! 11. The opposite of rule 10 (`RFC 049`): a page that names *any*
+//!     backend the register calls `Implemented` must name *every* such
+//!     backend, or declare the one it is scoped to in a fixed line.
+//!     Same register, same backend iteration, opposite direction.
+//! 12. Every `.md` page under `docs/`, excluding this rule's own named
+//!     exclusions, is linked from `docs/README.md`; and every page
+//!     `docs/README.md` links exists (`RFC 049`) -- rule 3's existing
+//!     shape, aimed at a second pair, anchored on the filesystem rather
+//!     than on `SUMMARY.md`.
 //!
-//! **This list is missing rules 6, 8 and 9** (`README.md`'s absolute
-//! image URLs; `RFC 022` §3's silent-default rule; the Quick Start/
-//! `install.md` agreement) -- found while adding rule 10 above, not
-//! caused by it. Each exists in full further down this file and in
-//! `tests.rs`, with its own section comment; this summary simply never
-//! grew to match. Left as found and reported rather than silently
-//! repaired alongside an unrelated unit's own commit.
+//! Rules 5, 10, 11 and 12 share one shape: each reads a population too
+//! large for this module's [`Input`] to hold the way rules 1-4's few
+//! fixed documents can, so each sits apart with its own functions and
+//! its own live test, rather than inside [`violations`].
 //!
 //! **Rules 1 and 3 were not always this wide.** `DOCS-005` landed both as
 //! half-rules, deliberately: `README.md`'s crate count and the manifest's
@@ -1991,6 +2007,223 @@ fn walk_sup_005_markdown(root: &Path, dir: &Path, out: &mut Vec<(String, String)
             }
             walk_sup_005_markdown(root, &p, out);
         } else if in_sup_005_scope(&rel)
+            && let Ok(text) = fs::read_to_string(&p)
+        {
+            out.push((rel, text));
+        }
+    }
+}
+
+// ---------- rule 11: every backend, or one named scope (`RFC 049`) ----------
+//
+// Rule 10 asks whether any document denies a backend the register calls
+// `Implemented`. Rule 11 asks the opposite: does a document that names
+// any such backend name every one of them, or declare in one fixed
+// line which single backend it covers? Same register, same backend
+// iteration (`backend_register_entries`, below), opposite direction.
+//
+// The population is derived, not enumerated (`RFC 049` Decision 1): a
+// page is in scope exactly when it names at least one backend. Nothing
+// here judges prose depth -- a single passing mention satisfies the
+// rule, by the same decision.
+
+/// `NFR-CMP-003`'s title ("Single-file database (SQLite backend)")
+/// does not follow the "Persistent state on the `<Backend>` backend"
+/// shape [`persistent_state_backend_title`] parses -- SQLite was never
+/// "added" the way PostgreSQL and MariaDB each were, so its register
+/// entry was never given that shape. Rule 11 still needs SQLite in its
+/// backend list, so this reads `NFR-CMP-003`'s own governing status by
+/// id, the same "last `*Status*:` line wins" rule every other entry
+/// here gets, rather than assuming a backend this foundational is
+/// permanently `Implemented`.
+fn requirement_entry_body(requirements_md: &str, id: &str) -> Option<String> {
+    let lines: Vec<&str> = requirements_md.lines().collect();
+    let mut i = 0;
+    while i < lines.len() {
+        let trimmed = lines[i].trim();
+        if is_requirement_entry_marker(trimmed) && requirement_entry_id(trimmed).as_deref() == Some(id)
+        {
+            let mut body = String::new();
+            let mut j = i + 1;
+            while j < lines.len() {
+                let t = lines[j].trim_start();
+                if is_requirement_entry_marker(t) || is_markdown_heading(t) {
+                    break;
+                }
+                body.push_str(lines[j]);
+                body.push('\n');
+                j += 1;
+            }
+            return Some(body);
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Every backend this register calls `Implemented`, for rule 11's own
+/// population and pass/fail checks -- [`backend_register_entries`]'s
+/// own list (every "Persistent state on the `<Backend>` backend"
+/// entry, the shape both PostgreSQL's and MariaDB's entries use, and
+/// the shape a future fourth backend would too) plus `SQLite`, read by
+/// id rather than hard-coded as always-on. **Not hard-coded** in the
+/// sense that matters: a future backend added the way the other two
+/// were is covered the moment its entry exists, with no second branch
+/// to remember to add.
+fn rule_11_known_backends(requirements_md: &str) -> Vec<String> {
+    let mut out: Vec<String> = backend_register_entries(requirements_md)
+        .into_iter()
+        .filter(|(_, _, status)| status.as_deref() == Some("Implemented"))
+        .map(|(_, backend, _)| backend)
+        .collect();
+    if requirement_entry_body(requirements_md, "NFR-CMP-003")
+        .and_then(|body| governing_status_word(&body))
+        .as_deref()
+        == Some("Implemented")
+    {
+        out.push("SQLite".to_string());
+    }
+    out
+}
+
+/// The search token this rule looks for when asking whether a document
+/// names `backend` at all -- `RFC 049` Decision 1's own measurement
+/// method ("lines matching sqlite/postgres/maria, case-insensitive"),
+/// kept as an explicit, reasoned table rather than each backend's own
+/// full register name: `workspace-layout.md`'s asset-resolution bullet
+/// names the `migrations-postgres/` directory, never the word
+/// "PostgreSQL" in full, and `RFC 049`'s own measurement counted that
+/// as a pass, not a gap to create by tightening the match. A backend
+/// with no entry here (a hypothetical fourth) falls back to its own
+/// full register name -- still derived from the register, never a
+/// literal this function would need editing to add.
+fn rule_11_match_token(backend: &str) -> String {
+    match backend {
+        "SQLite" => "sqlite",
+        "PostgreSQL" => "postgres",
+        "MariaDB" => "maria",
+        other => return other.to_ascii_lowercase(),
+    }
+    .to_string()
+}
+
+/// `RFC 049` Decision 2's one fixed scope-declaration line, if `doc`
+/// carries it -- the backend name between the two fixed halves of the
+/// sentence, not validated against the register here (the caller
+/// checks that separately, so an unknown name is its own violation
+/// rather than silently accepted or silently invisible).
+fn rule_11_scope_declaration(doc: &str) -> Option<String> {
+    for line in doc.lines() {
+        let line = line.trim();
+        if let Some(rest) = line.strip_prefix("**Backend scope**: this page covers the ")
+            && let Some(backend) = rest.strip_suffix(" backend only.")
+        {
+            return Some(backend.to_string());
+        }
+    }
+    None
+}
+
+/// The backends `rule_11_match_token` finds named in `text`, as a
+/// subset of `backends` -- preserving `backends`' own order, so a
+/// violation message lists them in the register's own order rather
+/// than discovery order.
+fn rule_11_backends_named(backends: &[String], text: &str) -> Vec<String> {
+    let lower = text.to_ascii_lowercase();
+    backends
+        .iter()
+        .filter(|b| lower.contains(&rule_11_match_token(b)))
+        .cloned()
+        .collect()
+}
+
+/// `RFC 049`'s own check: every page in `docs` that names at least one
+/// of `backends` either names every one of them, or carries a valid
+/// [`rule_11_scope_declaration`] naming one of `backends`. A page
+/// naming none of them is outside the population and produces nothing
+/// -- "states nothing backend-specific and has nothing to scope"
+/// (`RFC 049` Decision 1's own words).
+fn backend_omissions(backends: &[String], docs: &[(String, String)]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (path, text) in docs {
+        let named = rule_11_backends_named(backends, text);
+        if named.is_empty() || named.len() == backends.len() {
+            continue;
+        }
+        if let Some(scoped) = rule_11_scope_declaration(text) {
+            if backends.contains(&scoped) {
+                continue;
+            }
+            out.push(format!(
+                "rule 11: {path} declares backend scope \"{scoped}\", which is not a backend \
+                 the register calls Implemented"
+            ));
+            continue;
+        }
+        let missing: Vec<&String> = backends.iter().filter(|b| !named.contains(b)).collect();
+        out.push(format!(
+            "rule 11: {path} names {} but not {}, with no backend-scope declaration",
+            named.join(", "),
+            missing
+                .iter()
+                .map(|s| s.as_str())
+                .collect::<Vec<_>>()
+                .join(", "),
+        ));
+    }
+    out
+}
+
+/// True if `rel` (repo-root-relative, forward slashes) is in `RFC 049`
+/// rule 11's population scope: a `.md` page under `docs/`, excluding
+/// `docs/src/` (not book content, per `book.toml`'s own note), and
+/// `docs/specification/history/` (frozen, deliberately outside the
+/// book) -- the same two exclusions [`in_sup_005_scope`] makes for
+/// rule 10 -- plus, unlike rule 10, the two specification documents
+/// themselves (`RFC 049` Decision 1's own stated method: prose about
+/// what a backend requires is not the same claim as a page describing
+/// how to run one, and `requirements.md`/`external-design.md` are this
+/// rule's own source of truth, never its subject).
+fn in_rule_11_scope(rel: &str) -> bool {
+    if !rel.ends_with(".md") || !rel.starts_with("docs/") {
+        return false;
+    }
+    if rel.starts_with("docs/src/") || rel.starts_with("docs/specification/history/") {
+        return false;
+    }
+    rel != "docs/specification/requirements.md" && rel != "docs/specification/external-design.md"
+}
+
+/// Every file [`in_rule_11_scope`] admits, as `(repo-root-relative
+/// path, text)` -- the same walk shape [`sup_005_scope_files`] uses,
+/// scoped to rule 11's own smaller tree (`docs/` only; rule 10 also
+/// reads `README.md`, which names backends in an entirely different
+/// register-support sense rule 11 does not check).
+fn rule_11_scope_files() -> Vec<(String, String)> {
+    let root = repo_root();
+    let mut out = Vec::new();
+    walk_rule_11_markdown(&root, &root.join("docs"), &mut out);
+    out.sort();
+    out
+}
+
+fn walk_rule_11_markdown(root: &Path, dir: &Path, out: &mut Vec<(String, String)>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let p = e.path();
+        let rel = p
+            .strip_prefix(root)
+            .expect("under root")
+            .to_string_lossy()
+            .replace('\\', "/");
+        if p.is_dir() {
+            if rel == "docs/specification/history" || rel == "docs/src" {
+                continue;
+            }
+            walk_rule_11_markdown(root, &p, out);
+        } else if in_rule_11_scope(&rel)
             && let Ok(text) = fs::read_to_string(&p)
         {
             out.push((rel, text));
