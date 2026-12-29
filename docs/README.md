@@ -38,9 +38,20 @@ You're running peisear in production (or trying to).
 
 - [Deployment](operations/deployment.md) — single-binary deploy,
   systemd unit, directory layout
-- [Backup](operations/backup.md) — SQLite online backup and cold copy
+- [Backup](operations/backup.md) — how to make (and restore) a copy of
+  your database, on any of the three backends
 - [Tailwind self-hosting](operations/tailwind-local.md) — already done;
   what ships, and how the CSS is regenerated
+- [Background jobs](operations/background-jobs.md) — what runs in the
+  background, what it costs, how to observe it
+- [Data retention](operations/data-retention.md) — sizing of the
+  append-only tables, privacy posture, retention policy options
+- [Upgrade runbook](operations/upgrade-runbook.md) — how migrations
+  work, pre-upgrade checklist, dry-running, rollback boundary
+- [Observability](operations/observability.md) — what to scrape, what
+  to alert on, how to read the logs
+- [Scaling](operations/scaling.md) — when SQLite is enough and when it
+  isn't
 
 ## Security
 
@@ -76,6 +87,8 @@ are looking into an upstream dependency's own gap.
 - [Changelog, release notes and tags](development/changelog-and-releases.md) —
   where release notes live, what a release section opens with, the link a tag's
   message carries, and how older series are archived
+- [Migrations](development/migrations.md) — the three per-backend
+  migration directories, and the test that keeps them in step
 - [wasm-smtp STARTTLS extension request](wasm-smtp-starttls-extension-request.md) —
   a proposal filed against the `wasm-smtp` crate this project depends on, for
   the SMTP submission port peisear's own email channel needs
@@ -94,6 +107,8 @@ are looking into an upstream dependency's own gap.
 - [LICENSE](https://github.com/nabbisen/peisear/blob/main/LICENSE) — Apache-2.0
 - [.github/](https://github.com/nabbisen/peisear/tree/main/.github) —
   community health files
+- [rfcs/](https://github.com/nabbisen/peisear/tree/main/rfcs) — design
+  records for the product: what changed, why, and who decided it
 
-These six are repository files, not pages of this book; the links above
+These seven are repository files, not pages of this book; the links above
 leave the site and open them on GitHub, pinned to `main`.

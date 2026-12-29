@@ -42,9 +42,9 @@ command = "mdbook-linkcheck2"
 # copied verbatim into the book (an image, for instance) — is checked and
 # fails the build if it does not resolve. A relative link to a `.md` file
 # that exists on disk but is not listed in `SUMMARY.md` also fails (measured
-# against `docs/specification/history/`, deliberately excluded per its own
-# section of `docs/README.md`) — which is why every such reference in this
-# tree is an absolute GitHub URL instead.
+# against `docs/specification/history/`, deliberately excluded per
+# `docs/specification/README.md:15`) — which is why every such reference in
+# this tree is an absolute GitHub URL instead.
 #
 # `follow-web-links = false`: **external URLs (`https://…`) are read as
 # well-formed and never fetched.** The docs build must not depend on

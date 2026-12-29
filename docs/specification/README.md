@@ -13,7 +13,8 @@ They are amended **at each release**, not afterwards (`DEC-028`), and the
 release candidate does not tag until they are.
 
 [History](https://github.com/nabbisen/peisear/tree/main/docs/specification/history) (on GitHub;
-excluded from this book, see `docs/README.md`) holds the superseded
+deliberately excluded from this book — `book.toml`'s linkcheck configuration
+names this paragraph as why) holds the superseded
 baselines, retained unedited as the record of their own releases rather
 than rewritten.
 
