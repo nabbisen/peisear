@@ -36,9 +36,11 @@ leptos = { version = "0.8", features = ["ssr"] }
   JS shell waiting to execute. Users on slow connections, old
   browsers, or JS-disabled contexts get a working page.
 - **SEO-friendly.** Crawlers see content immediately.
-- **Minimal JS footprint.** The only client-side JS is
-  `static/board.js` (~2 KB, hand-rolled, no framework), loaded only
-  on the board view for drag-and-drop.
+- **Minimal JS footprint.** Client-side JS is five hand-rolled files,
+  no framework, 72,806 bytes total: `search.js` (8,350 B), loaded on
+  every page via `components/layout.rs`; `board.js` (12,802 B) for
+  drag-and-drop on the board view; and `calendar.js`, `dm.js`,
+  `plan.js` on their respective views.
 
 ## What SSR rules out
 

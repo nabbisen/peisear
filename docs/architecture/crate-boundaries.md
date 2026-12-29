@@ -128,7 +128,7 @@ is testable without spinning up HTTP.
 
 ### `peisear-web` — the HTTP surface
 
-Depends on all four above. The rule: **anything with a URL, a
+Depends on all five above. The rule: **anything with a URL, a
 status code, or a `Set-Cookie` header lives here.** This is where
 axum, Leptos, extractors, handlers, and Leptos components all live.
 
@@ -198,7 +198,7 @@ into the next, and the leaks are one-directional and explicit.
 | Per-issue effort estimates | Column on `issues` (storage migration) + field on `Issue` (core) + form rendering (web) |
 | Per-period capacity limits | New table + queries in storage; new pages in web |
 | Project-health score | Computed query in storage; component in web |
-| AI assistant per user | New `peisear-ai` crate alongside the existing five, depending on core + async HTTP client; web wires it in |
+| AI assistant per user | New `peisear-ai` crate alongside the existing six, depending on core + async HTTP client; web wires it in |
 | **PostgreSQL backend** | `postgres` feature flag on `peisear-storage` (`DIA-002`, 0.54.0, the type seam) has real code behind it as of 0.55.0 — connection, migration set, triggers and every production query (`RFC 018` P3 plus the queries, `PG-001`–`PG-004`). `P4`'s conformance suite (0.56.0) proves this crate's own storage and lock tests against both backends in CI; see [ROADMAP.md](https://github.com/nabbisen/peisear/blob/main/ROADMAP.md#postgresql-backend) for what shipped since, and what it required |
 | **MariaDB backend** | `mariadb` feature flag on `peisear-storage`, the third body of the same `dialect` seam (`MDB-001`, 0.75.0) — complete as of 0.77.0, with its own migration set, its own CI job against a real server, and a derived test population rather than a hand-picked one |
 | **OIDC / IDaaS** | New module inside `peisear-auth` behind a feature flag; web adds a callback handler |
