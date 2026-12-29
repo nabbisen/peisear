@@ -8,7 +8,7 @@ A scaffold, partly filled. Contents, roadmap work unless marked:
   Not "plus `static/`" as this file used to say — `FIV-005` embedded
   `static/` into the binary at compile time, so there is nothing left
   to copy separately.
-- `compose.yaml` — `docker compose` stack for local/dev end-to-end, wiring the app to a PostgreSQL container once the `storage-postgres` crate lands.
+- `compose.yaml` — `docker compose` stack for local/dev end-to-end, wiring the app to a PostgreSQL container via the `postgres` feature flag (settled `0.56.0`; no `storage-postgres` crate exists).
 - `terraform/` — minimal IaC to stand the app up on a single-node VM with TLS, backups, and a health probe.
 - `k8s/` — a minimal Helm chart or kustomize overlay for clusters.
 
@@ -17,8 +17,8 @@ A scaffold, partly filled. Contents, roadmap work unless marked:
 from anywhere else. This file said `infra/github/` before `FIV-003`;
 that was never going to work and is corrected here rather than carried
 forward. The actual workflows this scaffold anticipated are
-`.github/workflows/test.yml`, `docs.yml`, `release.yml`, and now
-`image.yml`.
+`.github/workflows/test.yml`, `docs.yml`, `release.yml`, `image.yml`,
+`env-example-walk.yml` and `release-surfaces.yml` — six today.
 
 Keeping this directory separate from `crates/` means Rust tooling
 (cargo check, cargo fmt, rust-analyzer) never traverses infrastructure

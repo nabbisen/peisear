@@ -5,8 +5,10 @@
 # accidentally diverging versions across the tree.
 #
 # See the README for the rationale behind the per-layer split and a
-# roadmap-aware view of where future crates (PostgreSQL backend, OIDC
-# provider, AI assistant, etc.) are meant to land.
+# roadmap-aware view of where future capabilities (OIDC provider, AI
+# assistant, etc.) are meant to land. The PostgreSQL and MariaDB
+# backends already shipped, as feature flags on peisear-storage --
+# 0.56.0 and 0.75.0 respectively, not as separate crates.
 
 [workspace]
 resolver = "3"

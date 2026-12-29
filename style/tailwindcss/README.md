@@ -109,7 +109,7 @@ badge classes as plain strings the Play CDN could see at runtime
 regardless of which crate wrote them.
 
 **After any rebuild, verify with a computed-style diff**
-(`.git-exclude/tools/cdp.mjs`, the same technique `ASSET-001` itself used),
+(`browser-checks/cdp.mjs`, the same technique `ASSET-001` itself used),
 not by re-reading the diff for plausibility. A safelist that lists classes
 by hand is an exception list, and this project's history with those —
 `touch_target_scan`'s own doc comment — is why `ASSET-001` treats a
