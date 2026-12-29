@@ -16,7 +16,7 @@ rfcs/
   accepted/      ← review complete; implementer may start
   done/          ← shipped
   archive/       ← withdrawn or superseded
-  handoffs/      ← implementation companions, keyed by RFC number
+  handoffs/      ← implementation companions, numbered in their own sequence
 ```
 
 This project uses the policy's **5-folder variant**. The policy
@@ -170,63 +170,12 @@ implement and verify** a decision; the RFC records **what was decided
 and why**. A handoff never overrides its RFC — if implementation
 uncovers a design conflict, the RFC is amended first.
 
-Handoffs have no lifecycle of their own. Their state is inherited from
-the RFC number they are keyed to.
-
-**The table below is not the source of truth, and measured on 2026-11-26 it
-is not even complete**: it lists **41 directories, the highest numbered
-`036`, while `rfcs/handoffs/` holds 75 — so 33 series, every one since
-`036`, are absent from it**, including `069`. A series' own
-`handoffs/NNN-slug/README.md` is what states its state, and `ROADMAP.md`'s
-*What ships next* says which release it targets. **Whether this table should
-be completed or retired as historical is the owner's**; nothing here does
-either, and the finding is recorded rather than left for the next reader to
-re-derive. It is the same class as `RFC 024` `§6`'s two: an index trusted
-because nothing contradicts it.
-
-| Directory | Governing RFC |
-|---|---|
-| [`handoffs/004d-direct-manipulation-calendar/`](./handoffs/004d-direct-manipulation-calendar/README.md) | 004d — active, target 0.36.0 |
-| [`handoffs/004c-direct-manipulation-sprint-plan/`](./handoffs/004c-direct-manipulation-sprint-plan/README.md) | 004c — shipped 0.35.0 |
-| [`handoffs/004b-direct-manipulation-board/`](./handoffs/004b-direct-manipulation-board/README.md) | 004b — historical, RFC implemented |
-| [`handoffs/004a-direct-manipulation-status/`](./handoffs/004a-direct-manipulation-status/README.md) | 004a — historical, RFC implemented |
-| [`handoffs/010-destructive-action-confirmation/`](./handoffs/010-destructive-action-confirmation/README.md) | 010 — historical, RFC implemented |
-| [`handoffs/011-browser-verification/`](./handoffs/011-browser-verification/README.md) | 011 — historical, RFC implemented |
-| [`handoffs/012-touch-targets/`](./handoffs/012-touch-targets/README.md) | 012 — historical, RFC implemented |
-| [`handoffs/013-layout-defects/`](./handoffs/013-layout-defects/README.md) | **Not RFC-governed** — defects found by browser inspection |
-| [`handoffs/014-vendored-assets/`](./handoffs/014-vendored-assets/README.md) | `DEC-051` — Tailwind and DaisyUI move out of two CDNs into `static/` |
-| [`handoffs/016-privacy-coverage/`](./handoffs/016-privacy-coverage/README.md) | not RFC-governed — `NFR-PRIV-008`'s coverage, target 0.37.0 |
-| [`handoffs/017-backlog-ordering/`](./handoffs/017-backlog-ordering/README.md) | **Not RFC-governed** — `PLAN-003`, the sprint-plan backlog's priority sort, target 0.38.0 |
-| [`handoffs/018-issue-ordering/`](./handoffs/018-issue-ordering/README.md) | RFC 004 — `ORD-001` **retires substep D-5** and removes `position`; `ORD-002`/`ORD-003` follow on ordering defects it uncovered, target 0.38.0 |
-| [`handoffs/019-capacity-integrity/`](./handoffs/019-capacity-integrity/README.md) | **Not RFC-governed** — `CAP-001`, the capacity overlap check is not atomic, target 0.38.0 |
-| [`handoffs/020-read-then-write/`](./handoffs/020-read-then-write/README.md) | **Not RFC-governed** — `RACE-001`/`RACE-002`, four more check-then-write races `CAP-001` uncovered, target 0.39.0 |
-| [`handoffs/021-static-is-public/`](./handoffs/021-static-is-public/README.md) | **Not RFC-governed** — `STATIC-001`, a document under the served `static/` directory; **blocks the 0.38.0 tag** |
-| [`handoffs/022-sprint-membership/`](./handoffs/022-sprint-membership/README.md) | **Not RFC-governed** — `SPRINT-001`/`SPRINT-002`, changes that alter a completed sprint's record, target 0.39.0 |
-| [`handoffs/023-sprint-reopen/`](./handoffs/023-sprint-reopen/README.md) | `DEC-053` — `SPRINT-003`, reopening a completed sprint; **superseded by `SPRINT-004`**, design still normative |
-| [`handoffs/0013-the-sprint-record/`](./handoffs/0013-the-sprint-record/README.md) | RFC 013 / `DEC-054` — `SPRINT-004`, capture at completion and discard on reopen, target 0.39.0 |
-| [`handoffs/024-requirement-status-audit/`](./handoffs/024-requirement-status-audit/README.md) | **Not RFC-governed** — `REQ-001`, what the record claims against what the code does, target 0.40.0 |
-| [`handoffs/025-noticed-and-deferred/`](./handoffs/025-noticed-and-deferred/README.md) | **Not RFC-governed** — `PERF-001` and `GATE-001`, two items found during other work, target 0.40.0 |
-| [`handoffs/026-plan-filter-overflow/`](./handoffs/026-plan-filter-overflow/README.md) | **Not RFC-governed** — `LAYOUT-010`, the plan page's filter selects; **holds a red gate**, target 0.40.0 |
-| [`handoffs/027-p0-guard-and-statistics/`](./handoffs/027-p0-guard-and-statistics/README.md) | **Not RFC-governed** — `CAL-004` and `PERF-002`, from `REQ-001` and `PERF-001`, target 0.40.0 |
-| [`handoffs/028-assignee-badge/`](./handoffs/028-assignee-badge/README.md) | **Not RFC-governed** — `LAYOUT-011`, a display name overflowing a 1280 px desktop, target 0.40.0 |
-| [`handoffs/029-fixture-branches/`](./handoffs/029-fixture-branches/README.md) | **Not RFC-governed** — `GATE-002`, `§10.32`'s known branches, target 0.40.0 |
-| [`handoffs/030-focus-and-colour/`](./handoffs/030-focus-and-colour/README.md) | **Not RFC-governed** — `A11Y-001`, two P1 requirements whose status says nothing, target 0.41.0 |
-| [`handoffs/031-focus-defects/`](./handoffs/031-focus-defects/README.md) | **Not RFC-governed** — `A11Y-002` and `A11Y-003`, defects `A11Y-001` measured, target 0.41.0 |
-| [`handoffs/032-a-notification-that-cannot-fire/`](./handoffs/032-a-notification-that-cannot-fire/README.md) | **Not RFC-governed** — `NTF-001`, a preference row for a notification with no emitter, target 0.41.0 |
-| [`handoffs/033-published-documentation/`](./handoffs/033-published-documentation/README.md) | `DEC-057` — `DOCS-001`, `docs/` as an mdbook site on Pages, target 0.41.0 |
-| [`handoffs/034-reach-after-navigation/`](./handoffs/034-reach-after-navigation/README.md) | **Not RFC-governed** — `A11Y-006`, `NFR-A11Y-011`'s skip link, target 0.42.0 |
-| [`handoffs/035-non-text-contrast/`](./handoffs/035-non-text-contrast/README.md) | **Not RFC-governed** — `A11Y-007`/`A11Y-008`, `NFR-A11Y-010` at 3:1, target 0.42.0 |
-| [`handoffs/036-status-drift/`](./handoffs/036-status-drift/README.md) | **Not RFC-governed** — `REQ-003`, whether a stale requirement status is mechanically detectable, target 0.43.0 |
-| [`handoffs/0014-the-identity-newtype/`](./handoffs/0014-the-identity-newtype/README.md) | RFC 014 / `DEC-058` — `PRIV-002`, identity becomes a type, target 0.43.0 |
-| [`handoffs/015-mobile-completion/`](./handoffs/015-mobile-completion/README.md) | **Not RFC-governed** — closing `NFR-A11Y-006`, unverified since Phase E |
-| [`handoffs/008-explainability/`](./handoffs/008-explainability/README.md) | 008 — historical, RFC implemented |
-| [`handoffs/003-inbox-refinements/`](./handoffs/003-inbox-refinements/README.md) | 003 — historical, RFC implemented |
-| [`handoffs/002-calendar-surfaces/`](./handoffs/002-calendar-surfaces/README.md) | 002 — historical, RFC implemented |
-| [`handoffs/001-sprint-planning-page/`](./handoffs/001-sprint-planning-page/README.md) | 001 — historical, RFC implemented |
-| [`handoffs/005-quality-consolidation/`](./handoffs/005-quality-consolidation/README.md) | 005 — historical, RFC implemented |
-| [`handoffs/009-team-assignment-and-workload/`](./handoffs/009-team-assignment-and-workload/README.md) | 009 — historical, RFC implemented |
-| [`handoffs/006-i18n-architecture/`](./handoffs/006-i18n-architecture/README.md) | 006 — historical, RFC implemented; `COPY-001` outstanding |
-| [`handoffs/007-compliance-pass/`](./handoffs/007-compliance-pass/README.md) | 007 — historical, RFC implemented |
+A series is numbered in its own sequence, independent of any RFC
+number; its own `README.md` states its governance (an RFC, a `DEC-`,
+or *"not RFC-governed"*) and its state, and `ROADMAP.md`'s *What ships
+next* says which release it targets. For the full set, read
+`rfcs/handoffs/` — every one of its 96 series directories carries a
+`README.md` that does this.
 
 ## Conventions
 
