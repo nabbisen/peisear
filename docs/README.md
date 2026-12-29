@@ -22,8 +22,8 @@ You're about to change the code and want to understand the shape of it
 first.
 
 - [Overview](architecture/overview.md) — the stack at a glance
-- [Workspace layout](architecture/workspace-layout.md) — every file,
-  every directory, why it's there
+- [Workspace layout](architecture/workspace-layout.md) — the crate
+  graph: what depends on what, and what each crate owns
 - [Crate boundaries](architecture/crate-boundaries.md) — why there are
   seven crates and what belongs in each
 - [Leptos SSR](architecture/leptos-ssr.md) — why SSR-only mode, what it

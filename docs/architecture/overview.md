@@ -76,5 +76,5 @@ and that boundary has an explicit error type
 
 ## Where to next
 
-- [Workspace layout](workspace-layout.md) — the file tree
+- [Workspace layout](workspace-layout.md) — the crate graph
 - [Crate boundaries](crate-boundaries.md) — the module theory
