@@ -1,7 +1,8 @@
 # Series 090 — The other direction
 
-**Series `090` is open, 2026-12-29. Start with `AUD-001`.** Eleven units,
-in three rounds, and **the order is load-bearing**: every correction lands
+**Series `090` is open, 2026-12-29. `AUD-001` is reviewed and accepted —
+commit it, then start `AUD-002`.** Eleven units, in three rounds, and **the
+order is load-bearing**: every correction lands
 before either rule does. A rule that reads a claim goes red while the
 claims are still wrong, so `AUD-009` and `AUD-010` are last — the ordering
 `DOCS-005` set for this very module: *"a scan written first would fail on
@@ -14,8 +15,8 @@ the owner on 2026-12-29. It carries **45 corrections across 22 files**,
 two restructurings, one security-document edit, and **two new `docs_scan`
 rules — 11 and 12**, which are the first rules in this project that run
 **tree → document** instead of document → tree. It is governed by
-[`RFC 049`](../../proposed/049-the-other-direction.md), and **may not start
-a unit until that RFC is accepted** (entry criterion 1, `RFC 029 §3.4`).
+[`RFC 049`](../../accepted/049-the-other-direction.md), **accepted
+2026-12-29**, which satisfies entry criterion 1 (`RFC 029 §3.4`).
 
 ## Why this series exists
 

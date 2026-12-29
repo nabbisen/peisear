@@ -1,6 +1,17 @@
 # RFC 049: The other direction
 
-**Status**: Proposed 2026-12-29 by the architect.
+**Status**: **Accepted** 2026-12-29 by the owner, *"Accepted."* — on the
+corrected text. **Proposed the same day**, and the first acceptance was
+withdrawn by its own verification: the owner accepted the draft and asked
+that it be checked against his philosophy, and the check found **four false
+present-tense claims** about this repository and **one structural flaw**.
+The flaw was that this document carried three *open questions* with
+*default-if-no-decision* answers — which **entry criterion 2** does not
+accept, since a default is the decision deferred onto whoever implements it.
+All three are resolved under *Decisions*; measuring the first overturned its
+own default and added `AUD-011` to series `090`. The four corrections are
+recorded at `d8f70be`; the miscitation of `TT-007` is kept visible in
+*References* rather than quietly repaired.
 **Target**: 0.87.0
 **Related spec sections**: `NFR-MNT-010`, `REQ-003`, `NFR-AREA-NNN` (the
 persistent-state entries rule 10 already iterates)
