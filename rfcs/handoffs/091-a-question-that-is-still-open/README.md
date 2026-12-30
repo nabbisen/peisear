@@ -98,7 +98,7 @@ one-constant change.
 |---|---|
 | [`QST-004`](./QST-004-the-four-proofs.md) | `RFC 050 §5`'s four required proofs, each asserted rather than assumed, the first proved non-vacuous by planting |
 | [`QST-005`](./QST-005-the-documents-this-release-owes.md) | `FR-COM-003`/`-004`, the `§11` amendment, Appendix A, and **both** Appendix C rows |
-| [`QST-006`](./QST-006-what-the-release-still-owes.md) | `§6.5`'s false counts, an attribution naming a released version, a wrong interval, dead storage API, and the gate that never posts a question |
+| [`QST-006`](./QST-006-what-the-release-still-owes.md) | `§6.5`'s stale counts **removed** rather than corrected a third time, an attribution naming a released version, a wrong interval, dead storage API, and the fixture three gates share |
 
 ## Four instructions that apply to every unit here
 
