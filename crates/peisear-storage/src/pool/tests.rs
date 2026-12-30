@@ -484,9 +484,14 @@ async fn connect_still_rejects_a_bare_path_on_the_postgres_branch() {
 /// the gap closed. Reads `DATABASE_URL`, same convention as
 /// `connect_opens_a_real_connection_against_a_real_postgresql_server`
 /// -- CI's service container, not a local one.
+/// `QST-001`'s `0027_issue_comment_question_state.sql` lands
+/// identically named in `migrations/` and `migrations-postgres/`, the
+/// same way `0026` did -- both backends move to **27** together,
+/// still coincidentally equal rather than because the `0023` gap
+/// closed.
 #[cfg(all(feature = "postgres", not(feature = "sqlite")))]
 #[tokio::test]
-async fn migrate_reaches_version_26_from_a_fresh_database() {
+async fn migrate_reaches_version_27_from_a_fresh_database() {
     let url = std::env::var("DATABASE_URL")
         .expect("DATABASE_URL must point at a real PostgreSQL server for this test");
     let pool = connect(&url).await.expect("connect");
@@ -498,10 +503,10 @@ async fn migrate_reaches_version_26_from_a_fresh_database() {
         .await
         .expect("read _sqlx_migrations");
     assert_eq!(
-        version, 26,
-        "expected PostgreSQL's own highest version -- 26 on both backends now, \
-         since COM-001's 0026_issue_comments.sql lands identically named in \
-         migrations/ and migrations-postgres/"
+        version, 27,
+        "expected PostgreSQL's own highest version -- 27 on both backends now, \
+         since QST-001's 0027_issue_comment_question_state.sql lands identically \
+         named in migrations/ and migrations-postgres/"
     );
 }
 
