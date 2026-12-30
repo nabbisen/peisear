@@ -269,14 +269,42 @@ that were embedded in briefs and handoff summaries.
 |---|---|---|---|
 | `KICK` | Project development brief — Minimum Issue Management System | JA | Original scope, tech stack, MVP, project conventions |
 | `BRIEF` | Extension brief — project-health optimisation and human burndown prevention (V2.1) | JA | Purpose, non-goals, design principles, metric intent |
-| `SPEC` | peisear feature specification v2.1 (2,388 lines) | JA | **Canonical** screen/behaviour specification |
+| `SPEC` | peisear feature specification v2.1 (2,388 lines) | JA | Screen/behaviour specification — the widest of the six, and **provenance like the rest** |
 | `GUI` | peisear GUI External Specification v2.1 | EN | Component hierarchy, form contracts, URL/permission matrix, naming rules |
 | `V3` | Extension brief V3 (state at 0.19.0) | JA | Implementation-reflecting revision of `BRIEF` |
 | `DIGEST` | Project state digest (0.19.0) | JA | Decisions, open questions, implicit assumptions |
 
-Where `SPEC` and an implementation decision diverge, this document
-records the divergence explicitly in §10 rather than silently
-preferring one.
+**None of these six is a source of truth, and none of them can be
+opened.** They are **provenance**: the material these requirements were
+derived from, named so a reader can see where a rule came from. **This
+document is the normative source of truth** (`DEC-020`, closed
+2026-09-24), and `DEC-015` is the separate commitment that nothing
+else, in any language, ever joins it. So every requirement below
+states its own content, and a `SPEC §…` tag records ancestry rather
+than standing in for an explanation. The directory
+[README](./README.md) carries the same table and the same rule.
+
+*Corrected 2026-12-30.* The `SPEC` row above read **Canonical**
+screen/behaviour specification, and this paragraph read *"Where `SPEC`
+and an implementation decision diverge, this document records the
+divergence explicitly in §10 rather than silently preferring one."*
+Both outlived `DEC-020`'s closure by three months, and both
+contradicted the **Location** block in this document's own front
+matter — *"**This document is the normative source of truth** — English
+only, placed 2026-09-24 (`DEC-020`, closed)"* — some 200 lines above.
+`DEC-015` was cited in neither place. **The old wording is kept here
+rather than replaced silently**, because what it cost is worth reading:
+a reader who believed it would conclude that an unrecorded `SPEC`
+obligation still binds this product, and that the §10 promise is
+auditable from this repository — which it is not, and was never meant
+to be, `SPEC` being unpublished by `DEC-020`'s own finding that no such
+document could be produced. **The architect reached exactly that
+conclusion**, read `§0.3` as authority, held `0.88.0`'s authorized row
+on it, and reverted the hold on reading the directory README that had
+answered it since 2026-09-24 (`537e671`, reverted by `4b6f790`). The
+promise is not reworded but **withdrawn**: `§10` records what checking
+has found against the requirements as written, which is the only thing
+it was ever able to record.
 
 ### 0.4 Normative keywords
 
