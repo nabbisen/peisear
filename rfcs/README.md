@@ -77,6 +77,16 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
+- **[`RFC 050` — A question that is still open](proposed/050-a-question-that-is-still-open.md)**
+  — proposed 2026-12-30, target `0.88.0`. `RFC 034 §2.4` decided that
+  **`question` is the only kind that earns its own behaviour**, because it
+  brings a closing condition; this designs that condition and nothing else —
+  one nullable column, two closing values (*answered*, *withdrawn*), no second
+  entity, no notification, and **no indicator**, which `§2.1` and design
+  pillar 3 make a refusal rather than an omission. It also makes the argument
+  `§2.4` asserted: why an **answered question on an open issue** is not the
+  sentence `§2.5` refused when it rejected a closed conversation on one.
+
 - **[`RFC 047` — An accepted RFC takes errata, never scope](proposed/047-errata-not-scope.md)**
   — proposed 2026-12-26. One test: *does this edit change what anyone must
   do?* No, and it is errata and belongs in the accepted document; yes, and it
