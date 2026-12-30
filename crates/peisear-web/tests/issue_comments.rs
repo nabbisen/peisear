@@ -675,3 +675,146 @@ async fn answering_a_plain_comment_is_refused() {
     let resp = app.server.post(&answer_action).await;
     assert_eq!(resp.status_code(), StatusCode::NOT_FOUND);
 }
+
+// ── QST-003 (RFC 050 D5): the words the UI uses ──────────────────────
+
+/// `D5`: the word *closed* must never appear on a question surface --
+/// asserted over the rendered issue page, not over source, the method
+/// criterion 1 asks for. Splits on non-alphanumeric boundaries so a
+/// substring hit (e.g. "enclosed") cannot produce a false positive.
+fn contains_the_word_closed(rendered: &str) -> bool {
+    rendered
+        .to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|word| word == "closed")
+}
+
+#[tokio::test]
+async fn no_question_surface_ever_says_closed_across_all_three_states() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "An open one"), ("is_question", "true")])
+        .await;
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "To be answered"), ("is_question", "true")])
+        .await;
+    let answered_id = comment_id_by_body(&app, &issue_id, "To be answered").await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{answered_id}/answer"
+        ))
+        .await;
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "To be withdrawn"), ("is_question", "true")])
+        .await;
+    let withdrawn_id = comment_id_by_body(&app, &issue_id, "To be withdrawn").await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{withdrawn_id}/withdraw"
+        ))
+        .await;
+
+    let body = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .await
+        .text();
+    assert!(
+        !contains_the_word_closed(&body),
+        "a question surface must never render the word \"closed\": {body}"
+    );
+}
+
+#[tokio::test]
+async fn the_three_states_render_their_own_distinct_label() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Asked body"), ("is_question", "true")])
+        .await;
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Answered body"), ("is_question", "true")])
+        .await;
+    let answered_id = comment_id_by_body(&app, &issue_id, "Answered body").await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{answered_id}/answer"
+        ))
+        .await;
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Withdrawn body"), ("is_question", "true")])
+        .await;
+    let withdrawn_id = comment_id_by_body(&app, &issue_id, "Withdrawn body").await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{withdrawn_id}/withdraw"
+        ))
+        .await;
+
+    let body = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .await
+        .text();
+    assert!(
+        body.contains("Question"),
+        "the asked state's own label: {body}"
+    );
+    assert!(
+        body.contains("Answered"),
+        "the answered state's own label: {body}"
+    );
+    assert!(
+        body.contains("Withdrawn"),
+        "the withdrawn state's own label: {body}"
+    );
+}
+
+#[tokio::test]
+async fn an_asked_question_on_a_done_issue_still_renders_on_the_page() {
+    let app = TestApp::spawn().await;
+    let (owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    app.server
+        .post(&comments_action)
+        .form(&[
+            ("body", "Still open on a finished issue"),
+            ("is_question", "true"),
+        ])
+        .await;
+    issues::update_status(
+        &app.db,
+        &issue_id,
+        &project_id,
+        &owner_id,
+        peisear_core::IssueStatus::Done,
+    )
+    .await
+    .expect("mark done");
+
+    let body = app
+        .server
+        .get(&format!("/projects/{project_id}/issues/{issue_id}"))
+        .await
+        .text();
+    assert!(
+        body.contains("Still open on a finished issue"),
+        "an asked question must still render on a done issue: {body}"
+    );
+    assert!(
+        body.contains("Question"),
+        "its asked state must still render too, not be hidden by the done status: {body}"
+    );
+}

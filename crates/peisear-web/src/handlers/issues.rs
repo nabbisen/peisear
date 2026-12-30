@@ -902,6 +902,7 @@ async fn build_comment_views(
             author_display_name: c.author_display_name,
             created_at: c.created_at,
             body: c.body,
+            question_state: c.question_state,
         })
         .collect())
 }

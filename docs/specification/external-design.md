@@ -1899,6 +1899,22 @@ MUST NOT appear in any user-visible string:
 | performance up/down | trending higher / trending lower |
 | (admin capability) | this is a management role, not an oversight role |
 | (personal data) | private to you |
+| closed (for a question comment) | answered / withdrawn |
+
+**Question state** — added `0.87.0` (`QST-003`, `RFC 050 D5`). A comment's
+`question_state` renders as **Question** (asked), **Answered**, or
+**Withdrawn** — never *closed*, which is the word the issue's own lifecycle
+owns (`IssueStatus`'s `Open`/`InProgress`/`Done`). *"If a reader could read
+the question's state as a statement about the work, the design has failed
+§2.5's test one level down rather than passing it"* — `D5`, quoted rather
+than paraphrased, since the paraphrase is the risk this entry exists to
+avoid. One plain, neutral badge for all three states (no severity palette:
+`D6` — this is not a `FR-HLT-001` indicator, and `Watch` is this product's
+own ceiling for anything that is one). **No byte-identity test holds these
+three words** — unlike the two footnotes below, the exact label text is not
+itself normative, only its absence of *closed* is (`issue_comments.rs`'s own
+`no_question_surface_ever_says_closed_across_all_three_states`, asserted
+over rendered output, not source).
 
 ### 10.3 Fixed texts
 

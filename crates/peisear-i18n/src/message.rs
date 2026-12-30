@@ -2642,6 +2642,39 @@ pub enum MessageKey {
     /// `COM-003`'s success flash, same shape as
     /// [`MessageKey::IssueDeletedFlash`].
     CommentDeletedFlash,
+    /// `QST-003` (`RFC 050` D5): the badge on a comment whose
+    /// `question_state` is `"asked"` — never the word *closed*, and
+    /// never any wording that reads as appraisal of the asker or the
+    /// issue (`requirements.md` `§1.5`).
+    QuestionAskedLabel,
+    /// The badge for `"answered"`. Distinguishable from
+    /// [`MessageKey::QuestionWithdrawnLabel`] by wording, not colour
+    /// alone (`NFR-A11Y-*`).
+    QuestionAnsweredLabel,
+    /// The badge for `"withdrawn"`.
+    QuestionWithdrawnLabel,
+    /// The comment form's own checkbox: "ask this as a question",
+    /// the one explicit action `RFC 050 D3` requires at creation —
+    /// nothing infers it from the body's own text.
+    AskQuestionCheckboxLabel,
+    /// The control that moves an asked question to answered.
+    AnswerQuestionButton,
+    /// The control that moves an asked question to withdrawn.
+    WithdrawQuestionButton,
+    /// Parallel to [`MessageKey::DeleteCommentAriaLabel`]: several
+    /// per-comment "Answer" controls on one page all read the same
+    /// word to a sighted user by position, which a screen reader
+    /// does not have.
+    AnswerQuestionAriaLabel {
+        author: String,
+        instant: String,
+    },
+    /// Parallel to [`MessageKey::AnswerQuestionAriaLabel`], for the
+    /// withdraw control.
+    WithdrawQuestionAriaLabel {
+        author: String,
+        instant: String,
+    },
 }
 
 impl MessageKey {
@@ -3657,6 +3690,20 @@ impl MessageKey {
                 instant: "2026-12-11 10:23".to_string(),
             },
             MessageKey::CommentDeletedFlash,
+            MessageKey::QuestionAskedLabel,
+            MessageKey::QuestionAnsweredLabel,
+            MessageKey::QuestionWithdrawnLabel,
+            MessageKey::AskQuestionCheckboxLabel,
+            MessageKey::AnswerQuestionButton,
+            MessageKey::WithdrawQuestionButton,
+            MessageKey::AnswerQuestionAriaLabel {
+                author: "Jordan Lee".to_string(),
+                instant: "2026-12-11 10:23".to_string(),
+            },
+            MessageKey::WithdrawQuestionAriaLabel {
+                author: "Jordan Lee".to_string(),
+                instant: "2026-12-11 10:23".to_string(),
+            },
         ];
         keys.extend(
             CalendarViewLabel::all()

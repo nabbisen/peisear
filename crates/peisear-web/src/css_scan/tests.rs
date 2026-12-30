@@ -220,6 +220,13 @@ fn the_repository_satisfies_the_live_rule() {
     // over live `class=`/`grow(...)` literals returning no render
     // sites afterward, so the token leaves `components/` entirely
     // rather than relocating. Allowlisted unchanged at 3.
+    // `QST-003` (`091`): population measured unchanged at 286 --
+    // `issues.rs`'s new question badge and answer/withdraw controls
+    // compose only tokens already present elsewhere in `components/`
+    // (`badge-ghost`, `ml-2`, `flex`, `gap-3`, `mt-1`, `inline-flex`,
+    // `items-center`, `gap-2`, `cursor-pointer`, `checkbox`), so no
+    // new distinct token entered the population. Measured by this
+    // same runner, not assumed from the diff.
     assert_eq!(
         (result.population, result.allowlisted),
         (286, 3),

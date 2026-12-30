@@ -1568,6 +1568,21 @@ pub(crate) fn render(key: MessageKey) -> String {
             format!("Delete comment by {author} at {instant}")
         }
         MessageKey::CommentDeletedFlash => "Comment deleted".to_string(),
+        // `QST-003` (`RFC 050` D5): never "closed" -- that word
+        // belongs to the issue's own lifecycle, not to a question on
+        // it.
+        MessageKey::QuestionAskedLabel => "Question".to_string(),
+        MessageKey::QuestionAnsweredLabel => "Answered".to_string(),
+        MessageKey::QuestionWithdrawnLabel => "Withdrawn".to_string(),
+        MessageKey::AskQuestionCheckboxLabel => "Ask this as a question".to_string(),
+        MessageKey::AnswerQuestionButton => "Answer".to_string(),
+        MessageKey::WithdrawQuestionButton => "Withdraw".to_string(),
+        MessageKey::AnswerQuestionAriaLabel { author, instant } => {
+            format!("Answer the question from {author} at {instant}")
+        }
+        MessageKey::WithdrawQuestionAriaLabel { author, instant } => {
+            format!("Withdraw the question from {author} at {instant}")
+        }
         MessageKey::ConfirmDeleteSprintPlannedNote => {
             "Issues currently linked to it will be unlinked.".to_string()
         }

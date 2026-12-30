@@ -125,7 +125,14 @@ mod tests {
             // `SRC-002` (`086`): 774 -> 775, one new key
             // (`MoreMatchesBeyondLastPageMessage`), added once to
             // `MessageKey::all()`. Measured the same way.
-            775,
+            // `QST-003` (`091`): 775 -> 783, eight new keys
+            // (`QuestionAskedLabel`, `QuestionAnsweredLabel`,
+            // `QuestionWithdrawnLabel`, `AskQuestionCheckboxLabel`,
+            // `AnswerQuestionButton`, `WithdrawQuestionButton`,
+            // `AnswerQuestionAriaLabel`, `WithdrawQuestionAriaLabel`),
+            // each added once to `MessageKey::all()`. Measured the
+            // same way.
+            783,
             "MessageKey::all()'s own population moved -- re-measure before trusting this guard \
              examined anything"
         );

@@ -2185,6 +2185,63 @@ pub fn IssueDetailPage(
                             </div>
                         }
                     });
+                    // `QST-003` (`RFC 050` D5): identifiable as a
+                    // question, distinguishable by wording alone --
+                    // one plain, neutral badge for all three states,
+                    // never a severity palette (`D6`: this is not an
+                    // indicator).
+                    let question_badge = match c.question_state.as_deref() {
+                        Some("asked") => Some(t(MessageKey::QuestionAskedLabel)),
+                        Some("answered") => Some(t(MessageKey::QuestionAnsweredLabel)),
+                        Some("withdrawn") => Some(t(MessageKey::QuestionWithdrawnLabel)),
+                        _ => None,
+                    }
+                    .map(|label| {
+                        view! {
+                            <span class="badge badge-ghost badge-sm ml-2">{label}</span>
+                        }
+                    });
+                    // `QST-002` `D2`: reused permission is
+                    // `can_write` alone, with no author comparison --
+                    // strictly wider than [`delete_control`]'s own
+                    // gate above, and only while the question is
+                    // still open (`transition`'s own guard refuses
+                    // either route once it is not).
+                    let question_actions =
+                        (can_write && c.question_state.as_deref() == Some("asked")).then(|| {
+                            let answer_action = format!(
+                                "/projects/{}/issues/{}/comments/{}/answer",
+                                project.id, issue.id, c.id
+                            );
+                            let withdraw_action = format!(
+                                "/projects/{}/issues/{}/comments/{}/withdraw",
+                                project.id, issue.id, c.id
+                            );
+                            let answer_aria = t(MessageKey::AnswerQuestionAriaLabel {
+                                author: c.author_display_name.clone(),
+                                instant: instant.clone(),
+                            });
+                            let withdraw_aria = t(MessageKey::WithdrawQuestionAriaLabel {
+                                author: c.author_display_name.clone(),
+                                instant: instant.clone(),
+                            });
+                            view! {
+                                <div class="mt-1 flex gap-3">
+                                    <form method="post" action=answer_action>
+                                        <button type="submit" aria-label=answer_aria
+                                                class=grow_text("text-xs link link-hover")>
+                                            {t(MessageKey::AnswerQuestionButton)}
+                                        </button>
+                                    </form>
+                                    <form method="post" action=withdraw_action>
+                                        <button type="submit" aria-label=withdraw_aria
+                                                class=grow_text("text-xs link link-hover")>
+                                            {t(MessageKey::WithdrawQuestionButton)}
+                                        </button>
+                                    </form>
+                                </div>
+                            }
+                        });
                     view! {
                         <li class="py-2" aria-label=aria>
                             // `LAYOUT-004` shape A: this row is a flex
@@ -2198,9 +2255,11 @@ pub fn IssueDetailPage(
                             <div class="flex items-baseline gap-2 text-xs text-base-content/70">
                                 <span class="font-medium min-w-0 break-words">{c.author_display_name}</span>
                                 <span class="shrink-0">{instant}</span>
+                                {question_badge}
                             </div>
                             <p class="text-sm break-words">{c.body}</p>
                             {delete_control}
+                            {question_actions}
                         </li>
                     }
                 }).collect_view()}
@@ -2235,7 +2294,14 @@ pub fn IssueDetailPage(
                     </textarea>
                 </label>
                 {error_block}
-                <div class="card-actions justify-end mt-2">
+                <div class="card-actions items-center justify-between mt-2">
+                    // `QST-002` (`RFC 050` D3): the one explicit
+                    // action that asks a comment as a question --
+                    // nothing downstream infers this from the body.
+                    <label class=grow("inline-flex items-center gap-2 text-sm cursor-pointer")>
+                        <input type="checkbox" name="is_question" value="true" class="checkbox"/>
+                        <span>{t(MessageKey::AskQuestionCheckboxLabel)}</span>
+                    </label>
                     <button type="submit" class=grow("btn btn-primary btn-sm")>
                         {t(MessageKey::PostCommentButton)}
                     </button>
@@ -2957,6 +3023,11 @@ pub struct CommentView {
     pub author_display_name: String,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub body: String,
+    /// `QST-001`/`QST-003`: `"asked"`, `"answered"`, `"withdrawn"`,
+    /// or `None` for a comment that was never asked as a question —
+    /// passed through from `issue_comments::IssueComment` unchanged,
+    /// the same plain mapping every other field here already is.
+    pub question_state: Option<String>,
 }
 
 /// See `IssueDetailView::move_context`. `CAL-005`: the target day is

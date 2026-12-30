@@ -1075,6 +1075,18 @@ pub fn render(key: MessageKey) -> String {
             format!("[fx-delete-comment-aria] {author} {instant}")
         }
         MessageKey::CommentDeletedFlash => "[fx-comment-deleted]".to_string(),
+        MessageKey::QuestionAskedLabel => "[fx-question-asked]".to_string(),
+        MessageKey::QuestionAnsweredLabel => "[fx-question-answered]".to_string(),
+        MessageKey::QuestionWithdrawnLabel => "[fx-question-withdrawn]".to_string(),
+        MessageKey::AskQuestionCheckboxLabel => "[fx-ask-question-checkbox]".to_string(),
+        MessageKey::AnswerQuestionButton => "[fx-answer-question-button]".to_string(),
+        MessageKey::WithdrawQuestionButton => "[fx-withdraw-question-button]".to_string(),
+        MessageKey::AnswerQuestionAriaLabel { author, instant } => {
+            format!("[fx-answer-question-aria {author} {instant}]")
+        }
+        MessageKey::WithdrawQuestionAriaLabel { author, instant } => {
+            format!("[fx-withdraw-question-aria {author} {instant}]")
+        }
     }
 }
 
