@@ -10,8 +10,15 @@ was reproduced by the architect and matched. Two of their reports corrected a
 false premise in this very document — `tests/rendering.rs` is not a byte-pin
 suite, and English is the only shipped locale — and **both corrections stand;
 the handoff was wrong.** Four findings came out of that review, none of them a
-defect in those units: they are `QST-006`. **Two of them block the cut**, so
+defect in those units; with one residual `QST-003` disclosed about its own
+measurement, they are **`QST-006`'s five items**. **Two block the cut**, so
 `QST-006` is not optional.
+
+**`QST-006` was itself rewritten once**, after the owner asked for a
+philosophy check rather than the hasty way: three of its own claims were
+wrong and are reversed in place, the first draft's reasoning left visible
+beside each. **Read its item 1 carefully** — it now says to *remove* a number,
+not to correct it, and that reversal is the point.
 
 **Round 1 landed CI-red twice** (`QST-001`, then `APX-001` on top of it),
 fixed by a follow-up commit. The failing assertion was a PostgreSQL migration
