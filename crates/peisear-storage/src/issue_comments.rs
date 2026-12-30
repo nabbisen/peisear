@@ -10,10 +10,11 @@
 //! it**: there is no tombstone, no `edited_at`, nothing else that
 //! remembers a comment existed once its row is gone.
 //!
-//! Five functions: [`insert`], [`list_for_issue`], [`find_own`]
+//! Eight functions: [`insert`], [`list_for_issue`], [`find_own`]
 //! (added by `COM-003`), [`set_question_state`] (added by
-//! `QST-001`), [`delete`] (scoped by `issue_id` too, as of
-//! `COM-003`).
+//! `QST-001`), [`ask`], [`answer`], [`withdraw`] (`RFC 050` D4's
+//! three named transitions, added by `QST-002`), [`delete`] (scoped
+//! by `issue_id` too, as of `COM-003`).
 
 use chrono::{DateTime, Utc};
 use sqlx::FromRow;
@@ -162,6 +163,72 @@ pub async fn set_question_state(
         return Err(StorageError::NotFound);
     }
     Ok(())
+}
+
+/// Guarded transition shared by [`answer`] and [`withdraw`]: writes
+/// `to` only when the row's current `question_state` is exactly
+/// `from`, in one statement, so a stale read between fetch and write
+/// cannot race itself into an invalid transition. `rows_affected() ==
+/// 0` means either the id/issue pair does not exist or the comment is
+/// not currently in `from`'s state, and both read as `NotFound` for
+/// the same reason [`delete`]'s own concealment does: the caller
+/// learns nothing about which case it was.
+async fn transition(
+    pool: &Pool,
+    id: &str,
+    issue_id: &str,
+    from: &str,
+    to: &str,
+) -> StorageResult<()> {
+    let res = sqlx::query(&crate::dialect::sql(
+        "UPDATE issue_comments SET question_state = ? \
+         WHERE id = ? AND issue_id = ? AND question_state = ?",
+    ))
+    .bind(to)
+    .bind(id)
+    .bind(issue_id)
+    .bind(from)
+    .execute(pool)
+    .await?;
+    if res.rows_affected() == 0 {
+        return Err(StorageError::NotFound);
+    }
+    Ok(())
+}
+
+/// `RFC 050` D4's first transition: a freshly inserted comment (whose
+/// `question_state` is `NULL`, [`insert`]'s own invariant) becomes
+/// **asked**. `QST-002`'s own named operation, built on
+/// [`set_question_state`]'s column rather than duplicating it.
+pub async fn ask(pool: &Pool, id: &str, issue_id: &str) -> StorageResult<()> {
+    let res = sqlx::query(&crate::dialect::sql(
+        "UPDATE issue_comments SET question_state = 'asked' \
+         WHERE id = ? AND issue_id = ? AND question_state IS NULL",
+    ))
+    .bind(id)
+    .bind(issue_id)
+    .execute(pool)
+    .await?;
+    if res.rows_affected() == 0 {
+        return Err(StorageError::NotFound);
+    }
+    Ok(())
+}
+
+/// `RFC 050` D4: an **asked** question becomes **answered**. Only
+/// from `asked` — an already-answered or already-withdrawn question,
+/// or a comment that was never a question, is refused with the same
+/// `NotFound` [`transition`] gives either case, never inferred from
+/// anything but the explicit action this call itself is.
+pub async fn answer(pool: &Pool, id: &str, issue_id: &str) -> StorageResult<()> {
+    transition(pool, id, issue_id, "asked", "answered").await
+}
+
+/// `RFC 050` D4: an **asked** question becomes **withdrawn**. Same
+/// guard as [`answer`], the other of the two explicit transitions out
+/// of `asked`.
+pub async fn withdraw(pool: &Pool, id: &str, issue_id: &str) -> StorageResult<()> {
+    transition(pool, id, issue_id, "asked", "withdrawn").await
 }
 
 /// Delete a comment, scoped to its author and to the issue it is

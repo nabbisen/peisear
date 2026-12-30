@@ -270,6 +270,19 @@ pub fn build_router(state: AppState) -> Router {
             "/projects/{id}/issues/{issue_id}/comments/{comment_id}/delete",
             get(issues::delete_comment_confirm).post(issues::delete_comment),
         )
+        // `QST-002` (`RFC 050` D4): the other two of the three named
+        // transitions -- `ask` happens inline on the create route
+        // above, as a form field rather than a route of its own.
+        // Reversible, so neither gets a `CONF-001` confirmation
+        // interstitial the way `/delete` does.
+        .route(
+            "/projects/{id}/issues/{issue_id}/comments/{comment_id}/answer",
+            post(issues::answer_comment),
+        )
+        .route(
+            "/projects/{id}/issues/{issue_id}/comments/{comment_id}/withdraw",
+            post(issues::withdraw_comment),
+        )
         // Static assets, embedded into the binary at compile time
         // (`FIV-005`, `§10.41`) rather than resolved against the
         // working directory at request time -- `cargo install

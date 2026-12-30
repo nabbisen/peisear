@@ -520,3 +520,158 @@ async fn the_comment_form_is_hidden_in_edit_mode_and_the_list_is_not() {
         "the comment list must still render in edit mode: {body}"
     );
 }
+
+// ── QST-002 (RFC 050 D4): ask, answer, withdraw ──────────────────────
+
+#[tokio::test]
+async fn posting_a_comment_with_is_question_asks_it() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    let resp = app
+        .server
+        .post(&comments_action)
+        .form(&[("body", "Is this still needed?"), ("is_question", "true")])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+
+    let comment = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list")
+        .into_iter()
+        .find(|c| c.body == "Is this still needed?")
+        .expect("the question comment");
+    assert_eq!(comment.question_state.as_deref(), Some("asked"));
+}
+
+#[tokio::test]
+async fn posting_a_comment_without_is_question_does_not_ask_it() {
+    // The negative `RFC 050 §5` asks for, directly: adding a plain
+    // comment must not turn it into a question, and must not touch
+    // any other comment's own state either.
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "A plain comment")])
+        .await;
+
+    let comment = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list")
+        .into_iter()
+        .find(|c| c.body == "A plain comment")
+        .expect("the plain comment");
+    assert_eq!(
+        comment.question_state, None,
+        "a comment posted without the checkbox must not become a question"
+    );
+}
+
+#[tokio::test]
+async fn a_later_plain_comment_does_not_close_an_earlier_question() {
+    // The same negative, aimed at the actual failure mode `RFC 050
+    // D3` names: "no heuristic reads a later comment as an answer."
+    // A deliberately inference-based implementation (closing the
+    // most recent open question whenever a new comment lands) would
+    // pass every other test here and fail only this one -- it must
+    // be observed failing against that implementation before being
+    // trusted, per the series' own standing instruction.
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "An open question"), ("is_question", "true")])
+        .await;
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Just a reply, not an answer action")])
+        .await;
+
+    let question = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list")
+        .into_iter()
+        .find(|c| c.body == "An open question")
+        .expect("the question comment");
+    assert_eq!(
+        question.question_state.as_deref(),
+        Some("asked"),
+        "a later plain comment must not close an earlier question"
+    );
+}
+
+#[tokio::test]
+async fn the_answer_route_moves_an_asked_question_to_answered() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "A question to answer"), ("is_question", "true")])
+        .await;
+    let comment_id = comment_id_by_body(&app, &issue_id, "A question to answer").await;
+    let answer_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/answer");
+
+    let resp = app.server.post(&answer_action).await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+
+    let comment = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list")
+        .into_iter()
+        .find(|c| c.id == comment_id)
+        .expect("the comment");
+    assert_eq!(comment.question_state.as_deref(), Some("answered"));
+}
+
+#[tokio::test]
+async fn the_withdraw_route_moves_an_asked_question_to_withdrawn() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "A question to withdraw"), ("is_question", "true")])
+        .await;
+    let comment_id = comment_id_by_body(&app, &issue_id, "A question to withdraw").await;
+    let withdraw_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/withdraw");
+
+    let resp = app.server.post(&withdraw_action).await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+
+    let comment = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list")
+        .into_iter()
+        .find(|c| c.id == comment_id)
+        .expect("the comment");
+    assert_eq!(comment.question_state.as_deref(), Some("withdrawn"));
+}
+
+#[tokio::test]
+async fn answering_a_plain_comment_is_refused() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Not a question")])
+        .await;
+    let comment_id = comment_id_by_body(&app, &issue_id, "Not a question").await;
+    let answer_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/answer");
+
+    let resp = app.server.post(&answer_action).await;
+    assert_eq!(resp.status_code(), StatusCode::NOT_FOUND);
+}

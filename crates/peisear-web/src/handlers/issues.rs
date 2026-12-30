@@ -914,6 +914,14 @@ async fn build_comment_views(
 #[derive(Debug, Deserialize)]
 pub struct CommentForm {
     pub body: String,
+    /// `QST-002` (`RFC 050` D4): checked means "ask this as a
+    /// question", caused only by this explicit action at creation --
+    /// never inferred from the body's own text. A checkbox's HTML
+    /// convention: absent from the submission when unchecked, so
+    /// `#[serde(default)]` is needed the same way `IssueForm::effort`
+    /// and `::assignee_id` already need it above.
+    #[serde(default)]
+    pub is_question: Option<String>,
 }
 
 /// `FR-COM-001`: the write route. Access is delegation, not a second
@@ -974,9 +982,56 @@ pub async fn create_comment(
             .into_response());
     }
 
-    peisear_storage::issue_comments::insert(&state.db, &issue_id, &user.id, trimmed).await?;
+    let comment_id =
+        peisear_storage::issue_comments::insert(&state.db, &issue_id, &user.id, trimmed).await?;
+    if form.is_question.is_some() {
+        // `QST-002`: the row [`insert`] just created is always fresh
+        // (`question_state IS NULL`), so this cannot race any other
+        // transition -- the only actor who could have touched it yet
+        // is this same request.
+        peisear_storage::issue_comments::ask(&state.db, &comment_id, &issue_id).await?;
+    }
 
     Ok(Redirect::to(&format!("/projects/{project_id}/issues/{issue_id}")).into_response())
+}
+
+/// `QST-002` (`RFC 050` D4): an asked question becomes answered.
+/// Scoped to the issue (`access::writable_project`, the same check
+/// [`create_comment`]/[`delete_comment`] apply), never to the
+/// comment's own author: `D2` — "whoever may modify the issue may
+/// close any question on it" — is strictly wider than "the asker
+/// alone", so no author comparison is made at all, unlike
+/// [`delete_comment`]'s own `WHERE ... AND author_id = ?`.
+/// [`peisear_storage::issue_comments::answer`]'s own guard is the
+/// only check on which *comment*; this route's only job is which
+/// *actor*.
+pub async fn answer_comment(
+    AuthUser(user): AuthUser,
+    State(state): State<AppState>,
+    Path((project_id, issue_id, comment_id)): Path<(String, String, String)>,
+) -> AppResult<Redirect> {
+    let _project = access::writable_project(&state.db, &project_id, &user.id).await?;
+    let _issue = issues::find(&state.db, &issue_id, &project_id).await?;
+    peisear_storage::issue_comments::answer(&state.db, &comment_id, &issue_id).await?;
+    Ok(Redirect::to(&format!(
+        "/projects/{project_id}/issues/{issue_id}"
+    )))
+}
+
+/// `QST-002` (`RFC 050` D4): an asked question becomes withdrawn.
+/// Same shape as [`answer_comment`], the other of the two explicit
+/// transitions out of `asked`.
+pub async fn withdraw_comment(
+    AuthUser(user): AuthUser,
+    State(state): State<AppState>,
+    Path((project_id, issue_id, comment_id)): Path<(String, String, String)>,
+) -> AppResult<Redirect> {
+    let _project = access::writable_project(&state.db, &project_id, &user.id).await?;
+    let _issue = issues::find(&state.db, &issue_id, &project_id).await?;
+    peisear_storage::issue_comments::withdraw(&state.db, &comment_id, &issue_id).await?;
+    Ok(Redirect::to(&format!(
+        "/projects/{project_id}/issues/{issue_id}"
+    )))
 }
 
 /// `COM-003`: the delete interstitial's own `entity_name` -- there is

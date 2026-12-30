@@ -17,7 +17,7 @@ use common::fixture::{create_issue, create_personal_project, create_team_project
 use common::server::TestApp;
 use peisear_core::teams::TeamRole;
 use peisear_core::{IssueStatus, Priority};
-use peisear_storage::{issues, teams};
+use peisear_storage::{issue_comments, issues, teams};
 
 /// A team, its admin, one team-owned project, and one plain open
 /// issue in it, authored by the admin. The session is left logged
@@ -1005,4 +1005,135 @@ async fn viewer_sees_no_detail_write_controls_but_keeps_the_required_values_memb
             "a member must see the detail write control -- missing {needle:?}: {body}"
         );
     }
+}
+
+// ── Routes 7, 8: POST .../comments/{comment_id}/answer and /withdraw
+// (`QST-002`, `RFC 050` D2, D4) ─────────────────────────────────────
+// "Whoever may modify the issue may close any question on it" --
+// strictly wider than "the asker alone", so both the asker and a
+// second member (who never asked it) must succeed, and a viewer
+// must still be refused, the same trio every other route above
+// asserts.
+
+/// The id of the one comment on `issue_id` whose body is exactly
+/// `body` -- read through the real storage call, the same shortcut
+/// `issue_comments.rs`'s own test file already takes.
+async fn comment_id_by_body(app: &TestApp, issue_id: &str, body: &str) -> String {
+    issue_comments::list_for_issue(&app.db, issue_id)
+        .await
+        .expect("list comments")
+        .into_iter()
+        .find(|c| c.body == body)
+        .unwrap_or_else(|| panic!("no comment with body {body:?}"))
+        .id
+}
+
+#[tokio::test]
+async fn the_asker_can_answer_their_own_question_another_member_can_too_a_viewer_is_refused() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    // The asker: a fresh team member, not the admin.
+    let _asker_id = add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&comments_action)
+        .form(&[("body", "Asker's own question"), ("is_question", "true")])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+    let comment_id = comment_id_by_body(&app, &issue_id, "Asker's own question").await;
+    let answer_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/answer");
+
+    let resp = app.server.post(&answer_action).await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "the asker");
+
+    // A second question, answered by a *different* member -- D2's
+    // wider rule, not the asker alone.
+    let resp = app
+        .server
+        .post(&comments_action)
+        .form(&[("body", "A second question"), ("is_question", "true")])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+    let second_id = comment_id_by_body(&app, &issue_id, "A second question").await;
+    let second_answer_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{second_id}/answer");
+
+    add_member(&app, &team_id).await;
+    let resp = app.server.post(&second_answer_action).await;
+    assert_eq!(
+        resp.status_code(),
+        StatusCode::SEE_OTHER,
+        "a different member"
+    );
+
+    // A viewer may not close anything, regardless of who asked.
+    let resp = app
+        .server
+        .post(&comments_action)
+        .form(&[("body", "A third question"), ("is_question", "true")])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+    let third_id = comment_id_by_body(&app, &issue_id, "A third question").await;
+    let third_answer_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{third_id}/answer");
+
+    add_viewer(&app, &team_id).await;
+    let resp = app.server.post(&third_answer_action).await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
+}
+
+#[tokio::test]
+async fn the_asker_can_withdraw_their_own_question_another_member_can_too_a_viewer_is_refused() {
+    let app = TestApp::spawn().await;
+    let (_admin_id, team_id, project_id, issue_id) = team_project_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    let _asker_id = add_member(&app, &team_id).await;
+    let resp = app
+        .server
+        .post(&comments_action)
+        .form(&[("body", "Asker's own question"), ("is_question", "true")])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+    let comment_id = comment_id_by_body(&app, &issue_id, "Asker's own question").await;
+    let withdraw_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{comment_id}/withdraw");
+
+    let resp = app.server.post(&withdraw_action).await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER, "the asker");
+
+    let resp = app
+        .server
+        .post(&comments_action)
+        .form(&[("body", "A second question"), ("is_question", "true")])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+    let second_id = comment_id_by_body(&app, &issue_id, "A second question").await;
+    let second_withdraw_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{second_id}/withdraw");
+
+    add_member(&app, &team_id).await;
+    let resp = app.server.post(&second_withdraw_action).await;
+    assert_eq!(
+        resp.status_code(),
+        StatusCode::SEE_OTHER,
+        "a different member"
+    );
+
+    let resp = app
+        .server
+        .post(&comments_action)
+        .form(&[("body", "A third question"), ("is_question", "true")])
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+    let third_id = comment_id_by_body(&app, &issue_id, "A third question").await;
+    let third_withdraw_action =
+        format!("/projects/{project_id}/issues/{issue_id}/comments/{third_id}/withdraw");
+
+    add_viewer(&app, &team_id).await;
+    let resp = app.server.post(&third_withdraw_action).await;
+    assert_eq!(resp.status_code(), StatusCode::FORBIDDEN, "viewer");
 }

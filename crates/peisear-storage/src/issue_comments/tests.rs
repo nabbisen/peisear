@@ -288,3 +288,145 @@ async fn the_check_constraint_rejects_a_value_outside_the_three_named_states() {
     pool.close().await;
     cleanup(&db);
 }
+
+#[tokio::test]
+async fn ask_then_answer_moves_asked_to_answered() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+
+    ask(&pool, &id, "i").await.expect("ask");
+    let comments = list_for_issue(&pool, "i").await.expect("list");
+    assert_eq!(comments[0].question_state.as_deref(), Some("asked"));
+
+    answer(&pool, &id, "i").await.expect("answer");
+    let comments = list_for_issue(&pool, "i").await.expect("list after answer");
+    assert_eq!(comments[0].question_state.as_deref(), Some("answered"));
+
+    pool.close().await;
+    cleanup(&db);
+}
+
+#[tokio::test]
+async fn ask_then_withdraw_moves_asked_to_withdrawn() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+
+    ask(&pool, &id, "i").await.expect("ask");
+    withdraw(&pool, &id, "i").await.expect("withdraw");
+    let comments = list_for_issue(&pool, "i")
+        .await
+        .expect("list after withdraw");
+    assert_eq!(comments[0].question_state.as_deref(), Some("withdrawn"));
+
+    pool.close().await;
+    cleanup(&db);
+}
+
+#[tokio::test]
+async fn ask_refuses_a_comment_that_is_already_a_question() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+
+    ask(&pool, &id, "i").await.expect("first ask");
+    let outcome = ask(&pool, &id, "i").await;
+    assert!(
+        matches!(outcome, Err(StorageError::NotFound)),
+        "asking an already-asked comment a second time must be refused, got {outcome:?}"
+    );
+
+    pool.close().await;
+    cleanup(&db);
+}
+
+#[tokio::test]
+async fn answer_and_withdraw_refuse_a_comment_that_was_never_asked() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+
+    let outcome = answer(&pool, &id, "i").await;
+    assert!(
+        matches!(outcome, Err(StorageError::NotFound)),
+        "answering a plain comment must be refused, got {outcome:?}"
+    );
+    let outcome = withdraw(&pool, &id, "i").await;
+    assert!(
+        matches!(outcome, Err(StorageError::NotFound)),
+        "withdrawing a plain comment must be refused, got {outcome:?}"
+    );
+
+    pool.close().await;
+    cleanup(&db);
+}
+
+#[tokio::test]
+async fn answer_and_withdraw_refuse_a_question_already_answered_or_withdrawn() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    let answered_id = insert(&pool, "i", "u", "one").await.expect("insert");
+    ask(&pool, &answered_id, "i").await.expect("ask");
+    answer(&pool, &answered_id, "i").await.expect("answer");
+
+    let outcome = answer(&pool, &answered_id, "i").await;
+    assert!(
+        matches!(outcome, Err(StorageError::NotFound)),
+        "answering an already-answered question must be refused, got {outcome:?}"
+    );
+    let outcome = withdraw(&pool, &answered_id, "i").await;
+    assert!(
+        matches!(outcome, Err(StorageError::NotFound)),
+        "withdrawing an already-answered question must be refused, got {outcome:?}"
+    );
+
+    let withdrawn_id = insert(&pool, "i", "u", "two").await.expect("insert");
+    ask(&pool, &withdrawn_id, "i").await.expect("ask");
+    withdraw(&pool, &withdrawn_id, "i").await.expect("withdraw");
+
+    let outcome = answer(&pool, &withdrawn_id, "i").await;
+    assert!(
+        matches!(outcome, Err(StorageError::NotFound)),
+        "answering an already-withdrawn question must be refused, got {outcome:?}"
+    );
+
+    pool.close().await;
+    cleanup(&db);
+}
+
+#[tokio::test]
+async fn transitions_are_scoped_to_the_right_issue() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    seed_issue(&pool, "other_issue", "p", "u").await;
+    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+
+    let outcome = ask(&pool, &id, "other_issue").await;
+    assert!(
+        matches!(outcome, Err(StorageError::NotFound)),
+        "the right id on the wrong issue must be refused, got {outcome:?}"
+    );
+
+    ask(&pool, &id, "i").await.expect("ask on the right issue");
+    let outcome = answer(&pool, &id, "other_issue").await;
+    assert!(
+        matches!(outcome, Err(StorageError::NotFound)),
+        "answer on the wrong issue must be refused, got {outcome:?}"
+    );
+
+    pool.close().await;
+    cleanup(&db);
+}
