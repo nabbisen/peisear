@@ -1,0 +1,112 @@
+# Series 091 — A question that is still open
+
+**Series `091` is OPEN, 2026-12-30. Start with round 1: `QST-001` and
+`APX-001`.** Six units, three rounds. One commit per unit, in the order the
+rounds give.
+
+**Governing RFC**: [`RFC 050`](../../accepted/050-a-question-that-is-still-open.md),
+accepted 2026-12-30 by the owner, *"Accepted."*, proposed the same day and
+unamended. **Entry criterion 1 is satisfied by that file being there.**
+`APX-001` additionally carries
+[`RFC 029`](../../accepted/029-only-a-check-keeps-a-document-honest.md) `§7`.
+
+**Release**: `0.88.0`, whose `ROADMAP.md` row was authorized 2026-12-30 — **the
+row, not the cut**. Approval of the release is exit criterion 7, a separate
+decision the owner has not been asked for. **Nothing in this series authorizes
+a tag, a publish or a `gh release create`.**
+
+## Why this series exists
+
+`0.79.0` shipped one plain comment on an issue. `RFC 034 §2.4` set the test for
+anything that follows it: *"A kind must change behaviour — it must give the
+thing a closing condition, a trigger of its own, or a retrieval path. A kind
+that changes nothing is a label."* By that test `report` was refused, `decision`
+waits on search coverage, and **`question` is the only kind that passes**,
+because it brings a closing condition: asked, then answered or withdrawn.
+
+**This series is that increment and nothing past it.** `RFC 050 §6` is the
+ceiling and it is short: no mentions, no threading, no digests, no
+notification, no inbound e-mail, no search coverage, no second kind, no
+conversation entity, no indicator, and **no `kind` column**.
+
+**What closes is a question, never a conversation.** `RFC 034 §2.5` decided
+that a communication has no closing of its own and inherits the issue's, and
+`RFC 050 D5` is the argument that a *question* is different: it is one sentence
+inside the discussion, not the container, so *this sentence has been answered*
+says nothing about whether the work is finished.
+
+## Three bounds that are not yours to move
+
+**No indicator derives from this.** `RFC 034 §2.1` refuses conversation as an
+indicator input, `requirements.md §1.5` excludes performance review, appraisal
+and ranking, and design pillar 3 (*Non-evaluative*) is normative at
+`requirements.md §1.6`. **If a change here touches `FR-HLT-001` or any
+`FR-NTF-*` entry, the unit has left its scope** (`RFC 050 §4`) — stop and report
+rather than proceeding.
+
+**The words are part of the decision, not presentation polish.** The UI says
+**answered** and **withdrawn**, never *closed* — *closed* is the word the
+issue's own lifecycle owns (`RFC 050 D5`). A reader who can read the question's
+state as a statement about the work means the design failed `§2.5`'s test one
+level down instead of passing it.
+
+**Nothing here is urgent.** `RFC 050 §7`: no instance is a live exploit, a
+failing gate or a user-visible defect. `RFC 041 §9` applies — if the owner
+judges another subject should come first, this waits. Do not treat any unit
+here as time-pressured.
+
+## Rounds
+
+### Round 1 — the column, and an unrelated guard
+
+| Unit | Subject |
+|---|---|
+| [`QST-001`](./QST-001-the-column-and-the-three-backends.md) | Migration `0027` and the storage layer: one nullable column on `issue_comments`, identical on all three backends |
+| [`APX-001`](./APX-001-the-check-rfc-029-declined.md) | **Rider.** `spec_scan`: Appendix C must hold a row for the workspace version, in both specifications |
+
+`APX-001` shares no code with the question work and may land in either order
+within the round. It is in round 1 because it also edits `spec_scan.rs`, which
+`QST-005` touches in round 3; landing the new rule first leaves `QST-005` a
+one-constant change.
+
+### Round 2 — behaviour, once the column exists
+
+| Unit | Subject |
+|---|---|
+| [`QST-002`](./QST-002-asked-answered-withdrawn.md) | The write paths: ask, answer, withdraw — explicit only, permissions following `RFC 034 §2.2` and defining nothing new |
+| [`QST-003`](./QST-003-the-words-the-ui-uses.md) | Rendering and `peisear-i18n`: the state on the comment, in the vocabulary `D5` fixes |
+
+### Round 3 — proof, and the documents
+
+| Unit | Subject |
+|---|---|
+| [`QST-004`](./QST-004-the-four-proofs.md) | `RFC 050 §5`'s four required proofs, each asserted rather than assumed, the first proved non-vacuous by planting |
+| [`QST-005`](./QST-005-the-documents-this-release-owes.md) | `FR-COM-003`/`-004`, the `§11` amendment, Appendix A, and **both** Appendix C rows |
+
+## Four instructions that apply to every unit here
+
+**Re-measure at source before you build.** Every figure in these units was
+measured 2026-12-30 against `c5dbfcb`. **If your measurement disagrees, your
+measurement wins and the unit says so** — report the discrepancy rather than
+editing to match this document. The architect published three wrong figures on
+2026-12-30 alone; this document is not a more reliable witness than the tree.
+
+**State what you checked and what you did not.** A claim with no citation is
+the defect class two of this project's last three documentation releases
+existed to close.
+
+**Run the gates and report their real exit codes.** `cargo fmt --all --
+--check` before every commit, and the test targets each unit names — **per
+crate and per target, never `cargo test --workspace`** (`DEC-007`). Read the
+exit code of the command itself, not of a pipe's last stage.
+
+**Watch a new test fail before you trust it.** A test that has never been
+observed red is a test whose subject is unproven. `RFC 050 §5` requires this
+explicitly for the `updated_at` proof; apply it to every assertion you add.
+
+## What this series must not become
+
+A second conversation feature. The ceiling in `RFC 050 §6` is the whole list,
+and `§4`'s *"Not amended, and said so on purpose"* names `FR-HLT-001` and every
+`FR-NTF-*` entry. **Four of `RFC 034`'s own decisions were decisions not to
+build something**, and this series inherits all four.

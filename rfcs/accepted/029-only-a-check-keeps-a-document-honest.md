@@ -228,3 +228,90 @@ RFC that miscounts its own units is the defect this RFC exists to prevent.*
 
 Accepting this RFC does not approve a cut, and does not fix which release the
 units land in beyond the authorized `0.76.0` row.
+
+---
+
+## §7 — Amendment 1: `§3.2`'s measurement was false, and the check is adopted
+
+**Amended 2026-12-30** on the owner's decision, *"Yes. Proceed."*, against the
+architect's recommendation. `§3.2` is **reversed**. Its text stands unedited
+above; this section is the correction, in the shape this project uses for a
+claim that was wrong when written.
+
+### §7.1 What `§3.2` claimed, and what it measured
+
+> *"Measured across `0.71.0`–`0.75.0`, **both documents have that row at every
+> single tag** — the check would have caught **nothing**, ever. It guards a real
+> property, and the harm it prevents has not once occurred in **69 releases**."*
+
+**The measurement spans five releases. The conclusion spans sixty-nine.** The
+`0.71.0`–`0.75.0` window is stated and was almost certainly correct inside
+itself; nothing outside it was read.
+
+### §7.2 What the record says
+
+Measured 2026-12-30 against every tag from `0.21.0`. **`§3.2` says *both*
+documents, so both were measured** — the first draft of this amendment read only
+`requirements.md`, which would have repeated `§3.2`'s own mistake inside the text
+correcting it:
+
+| Document | Tags `0.21.0`+ | Rows in range | Missing |
+|---|---:|---:|---:|
+| `requirements.md` | 68 | 65 | **3** |
+| `external-design.md` | 68 | 63 | **5** |
+
+`requirements.md` is missing **`0.30.0`**, **`0.31.0`** and **`0.87.0`**.
+`external-design.md` is missing those three and **`0.22.0`** and **`0.23.0`**
+as well — **eight absent rows across five distinct releases.**
+
+**None of the five is an exemption.** Both documents carry rows for releases
+that changed nothing in them: `external-design.md`'s `0.86.0` and `0.85.0` rows
+each open *"Nothing this document describes changed."* So *this release did not
+touch me* is a row's content here, never a reason to omit the row. And in
+`requirements.md`, `0.30.0` and `0.31.0` appear only *inside another release's
+row* — *"with that design pass at 0.30.0"*, *"put there at 0.31.0 on an
+unmeasured claim"* — which is a mention, not a row.
+
+Four of the five predate this RFC by forty-odd releases and sit outside its
+`0.71.0`–`0.75.0` window. So the harm **had already occurred** when `§3.2` said
+it never had, and `0.87.0` is the latest occurrence — **four releases after the
+check was declined on the ground that it would never fire**. The declined check
+would have caught it at the cut, in both documents.
+
+### §7.3 Why this is recorded rather than quietly fixed
+
+`§10.43`'s class is *a rule whose stated reason had never been measured*, and
+this is that class in an RFC whose own title is **"Only a check keeps a document
+honest."** A bounded measurement generalised to a total is the defect; the
+window was published honestly and the sentence that followed it was not bounded
+by it.
+
+**`§6.2` anticipated the reversal and named its own condition**: *"**If you want
+it anyway, say so**; the argument against it is evidence, not principle."* The
+evidence changed. The decline was correct procedure on false data, which is why
+`§3.2` is amended rather than blamed — and why the amendment names the data.
+
+### §7.4 What is now adopted
+
+**The Appendix C row check**, as `§3.2` itself specified it: *"Appendix C must
+hold a row for the workspace version."* It joins `spec_scan` beside rule 4, the
+`Covers release` check from `§3.1` — the two are the same invariant from both
+ends, and rule 4 shipping alone is precisely how `0.87.0` moved the field while
+leaving the table behind.
+
+**Scope held deliberately narrow**, per this RFC's own `§1`: the rule asserts a
+row exists for the workspace version. It does not read the row's content, does
+not police earlier releases, and takes no position on `0.22.0`, `0.23.0`,
+`0.30.0` or `0.31.0`, which are recorded as a measured gap in `0.87.0`'s own
+Appendix C row and deliberately left unwritten — the architect did not run those
+releases and will not reconstruct them from outside.
+
+**Both documents' `0.87.0` rows are written before the rule lands**, by the
+architect, because the rule reads the workspace version — `0.87.0` today — and
+would otherwise arrive red against a gap it did not cause. `APX-001` states that
+ordering rather than leaving the dev team to discover it.
+
+**Implementation**: `APX-001`, series `091`, carried as a rider on `0.88.0`
+because the finding arose while scoping that release. The guard is built in the
+series it was found in, which is this project's established pattern
+(`§10.61`–`§10.63`).
