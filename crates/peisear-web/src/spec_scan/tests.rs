@@ -950,3 +950,170 @@ fn workspace_version_reads_the_real_cargo_toml() {
         "got {v:?}"
     );
 }
+
+// ---------- APX-001: rule 5, Appendix C must hold a row for the ----------
+// ---------- workspace version -------------------------------------------
+
+#[test]
+fn appendix_c_has_row_for_finds_an_unbolded_row() {
+    let text = "## Appendix C\n\n| Version | Change |\n|---|---|\n| 0.75.0 | Something |\n";
+    assert!(appendix_c_has_row_for(text, "0.75.0"));
+}
+
+#[test]
+fn appendix_c_has_row_for_finds_a_bolded_row() {
+    let text = "## Appendix C\n\n| Version | Change |\n|---|---|\n| **0.75.0** | Something |\n";
+    assert!(appendix_c_has_row_for(text, "0.75.0"));
+}
+
+#[test]
+fn appendix_c_has_row_for_is_false_without_a_matching_row() {
+    let text = "## Appendix C\n\n| Version | Change |\n|---|---|\n| 0.74.0 | Something |\n";
+    assert!(!appendix_c_has_row_for(text, "0.75.0"));
+}
+
+#[test]
+fn appendix_c_has_row_for_is_false_without_an_appendix_c_section_at_all() {
+    assert!(!appendix_c_has_row_for("No such section here.\n", "0.75.0"));
+}
+
+#[test]
+fn appendix_c_has_row_for_does_not_read_past_the_next_heading() {
+    // A row-shaped line that lives in a *different* section must not
+    // satisfy rule 5 -- this is the exact shape `requirements.md`'s own
+    // DEC-0xx tables take ("| 2 | 0.30.0 | ..." is not a row naming
+    // 0.30.0 as *its own* version either, but this guards the simpler
+    // mistake of reading the whole document instead of one section).
+    let text = "## Appendix C\n\n| Version | Change |\n|---|---|\n| 0.74.0 | Something |\n\n\
+                ## Appendix D\n\n| 0.75.0 | Not this section |\n";
+    assert!(!appendix_c_has_row_for(text, "0.75.0"));
+}
+
+#[test]
+fn a_missing_appendix_c_row_is_caught() {
+    let text = "## Appendix C\n\n| Version | Change |\n|---|---|\n| 0.74.0 | Something |\n";
+    let v = appendix_c_violations("docs/some-doc.md", text, "0.75.0");
+    assert_eq!(v.len(), 1);
+    assert!(v[0].contains("docs/some-doc.md"));
+    assert!(v[0].contains("0.75.0"));
+}
+
+#[test]
+fn a_present_appendix_c_row_is_not_flagged() {
+    let text = "## Appendix C\n\n| Version | Change |\n|---|---|\n| **0.75.0** | Something |\n";
+    assert!(appendix_c_violations("docs/some-doc.md", text, "0.75.0").is_empty());
+}
+
+/// The planted catch, both documents separately -- a rule reading only
+/// one would pass this falsely. Removes the real tree's own `0.87.0`
+/// row from each document's text (never the tree itself) and shows
+/// rule 5 reporting each.
+#[test]
+fn rule_5_catches_a_planted_missing_row_in_either_document_separately() {
+    let real = real_input();
+
+    fn remove_row(text: &str, version: &str) -> String {
+        text.lines()
+            .filter(|l| {
+                let Some(rest) = l.trim().strip_prefix('|') else {
+                    return true;
+                };
+                let Some(cell) = rest.split('|').next() else {
+                    return true;
+                };
+                cell.trim().trim_matches('*') != version
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    let planted_requirements = remove_row(&real.requirements, &real.workspace_version);
+    let v = appendix_c_violations(
+        "docs/specification/requirements.md",
+        &planted_requirements,
+        &real.workspace_version,
+    );
+    assert_eq!(
+        v.len(),
+        1,
+        "requirements.md with its own row planted-removed must be caught, got {v:?}"
+    );
+
+    let planted_design = remove_row(&real.external_design, &real.workspace_version);
+    let v = appendix_c_violations(
+        "docs/specification/external-design.md",
+        &planted_design,
+        &real.workspace_version,
+    );
+    assert_eq!(
+        v.len(),
+        1,
+        "external-design.md with its own row planted-removed must be caught, got {v:?}"
+    );
+
+    // Each document's own real row, untouched, must still pass -- the
+    // plant above must not have silently removed more than one row.
+    assert!(
+        appendix_c_violations(
+            "docs/specification/requirements.md",
+            &real.requirements,
+            &real.workspace_version,
+        )
+        .is_empty()
+    );
+    assert!(
+        appendix_c_violations(
+            "docs/specification/external-design.md",
+            &real.external_design,
+            &real.workspace_version,
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn rule_5_is_clean_on_the_real_tree() {
+    let input = real_input();
+    let v = only(violations(&input), "rule 5");
+    assert!(v.is_empty(), "got {v:?}");
+}
+
+/// Re-derives `APX-001`'s own measured gap, rather than taking the
+/// handoff's table on trust (the series' own standing instruction).
+/// Checked against the *current* tree, not each tag's own snapshot --
+/// `0.87.0`'s row in both documents was added after its tag, so a
+/// per-tag read of the tag itself would wrongly call it missing too.
+#[test]
+fn the_measured_appendix_c_gap_matches_the_handoffs_table_except_0_87_0() {
+    let real = real_input();
+    let in_range = |v: &str| {
+        let mut parts = v.split('.');
+        let major: u32 = parts.next().unwrap().parse().unwrap();
+        let minor: u32 = parts.next().unwrap().parse().unwrap();
+        let patch: u32 = parts.next().unwrap().parse().unwrap();
+        major == 0 && (21..=87).contains(&minor) && patch == 0
+    };
+    let tags = std::process::Command::new("git")
+        .args(["tag", "-l"])
+        .current_dir(repo_root())
+        .output()
+        .expect("git tag -l");
+    let tags = String::from_utf8(tags.stdout).expect("utf8");
+    let mut missing_requirements: Vec<&str> = Vec::new();
+    let mut missing_design: Vec<&str> = Vec::new();
+    for tag in tags.lines().filter(|t| in_range(t)) {
+        if !appendix_c_has_row_for(&real.requirements, tag) {
+            missing_requirements.push(tag);
+        }
+        if !appendix_c_has_row_for(&real.external_design, tag) {
+            missing_design.push(tag);
+        }
+    }
+    // The handoff's own table, measured before 0.87.0's rows were
+    // written: requirements.md missing 0.30.0, 0.31.0, 0.87.0;
+    // external-design.md missing those three plus 0.22.0, 0.23.0.
+    // 0.87.0 now has a row in both -- re-measured here, one fewer gap
+    // in each than the handoff states.
+    assert_eq!(missing_requirements, vec!["0.30.0", "0.31.0"]);
+    assert_eq!(missing_design, vec!["0.22.0", "0.23.0", "0.30.0", "0.31.0"]);
+}

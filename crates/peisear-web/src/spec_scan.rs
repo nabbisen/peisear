@@ -232,12 +232,23 @@
 //! [`covers_release`]'s own doc comment.** Rule 4 reads one header field
 //! and nothing else. It says nothing about whether either document's
 //! *body* is current -- that is still a person's job, same as before
-//! this rule existed. **Appendix C's per-release row is out of scope on
-//! purpose, not by oversight**: measured across `0.71.0`-`0.75.0`, both
-//! specifications hold a row for the workspace version at every single
-//! tag -- a check with a zero-catch record over 69 releases is cost with
-//! a story attached, and `RFC 029` §3.2 declined it on exactly that
-//! evidence.
+//! this rule existed.
+//!
+//! **Appendix C's per-release row was out of scope at `SPEC-006`, on a
+//! measurement that did not hold.** It read: *"measured across
+//! `0.71.0`-`0.75.0`, both specifications hold a row for the workspace
+//! version at every single tag -- a check with a zero-catch record over
+//! 69 releases is cost with a story attached, and `RFC 029` §3.2
+//! declined it on exactly that evidence."* **Corrected at `APX-001`,
+//! `RFC 029` §7**: only five releases were measured there, not
+//! sixty-nine, and re-measured across every tag from `0.21.0`, the harm
+//! this rule exists to catch had already happened twice before `RFC
+//! 029` was written (`requirements.md` has no row for `0.30.0` or
+//! `0.31.0`; `external-design.md` is also missing `0.22.0` and
+//! `0.23.0`) and a third time after it, in `0.87.0`'s own row in both
+//! documents, written five days after that release's tag rather than
+//! at it. `§3.2` is amended and rule 5, [`appendix_c_violations`], is
+//! the check adopted in its place.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -518,6 +529,16 @@ pub(crate) fn violations(input: &Input) -> Vec<String> {
         &input.external_design,
         &input.workspace_version,
     ));
+    out.extend(appendix_c_violations(
+        "docs/specification/requirements.md",
+        &input.requirements,
+        &input.workspace_version,
+    ));
+    out.extend(appendix_c_violations(
+        "docs/specification/external-design.md",
+        &input.external_design,
+        &input.workspace_version,
+    ));
     out
 }
 
@@ -549,6 +570,55 @@ fn covers_release_violations(path: &str, text: &str, workspace_version: &str) ->
             "rule 4: {path}'s Covers release reads `{cr}` but the workspace version is `{workspace_version}`"
         )],
         Some(_) => vec![],
+    }
+}
+
+// =====================================================================
+// `APX-001`, `RFC 029 §7`: Appendix C must hold a row for the workspace
+// version. `RFC 029 §3.2` declined this exact check on a measurement
+// taken across `0.71.0`-`0.75.0` and generalised to "not once ... in
+// 69 releases"; re-measured across every tag from `0.21.0`, the harm
+// had already occurred -- `requirements.md` is missing two rows this
+// way (`0.30.0`, `0.31.0`) and `external-design.md` four (those two
+// plus `0.22.0`, `0.23.0`) -- and a third, more recent instance is the
+// reason this rule exists at all: `0.87.0`'s own row in both documents
+// was written five days after that release's tag, found only while
+// scoping `0.88.0`. `§7` amends `§3.2` and adopts the check.
+// =====================================================================
+
+/// Does `text`'s own `## Appendix C` section hold a row whose first
+/// cell, with or without surrounding `**`, is exactly `workspace_version`?
+/// Reads existence only, never row content (`RFC 029 §7.4`): a row
+/// saying "nothing this document describes changed" is complete. Does
+/// not police any version but the current one -- the four older gaps
+/// named above are a measured fact, not something this function (or
+/// any later run of it) is asked to close.
+fn appendix_c_has_row_for(text: &str, workspace_version: &str) -> bool {
+    let Some((_, after)) = text.split_once("## Appendix C") else {
+        return false;
+    };
+    after
+        .lines()
+        .take_while(|l| !l.starts_with("## "))
+        .any(|line| {
+            let Some(rest) = line.trim().strip_prefix('|') else {
+                return false;
+            };
+            let Some(cell) = rest.split('|').next() else {
+                return false;
+            };
+            cell.trim().trim_matches('*') == workspace_version
+        })
+}
+
+/// Rule 5: `path`'s `## Appendix C` must hold a row for `workspace_version`.
+fn appendix_c_violations(path: &str, text: &str, workspace_version: &str) -> Vec<String> {
+    if appendix_c_has_row_for(text, workspace_version) {
+        vec![]
+    } else {
+        vec![format!(
+            "rule 5: {path}'s Appendix C has no row for {workspace_version}"
+        )]
     }
 }
 
