@@ -1,9 +1,12 @@
 # RFC 050: A question that is still open
 
-**Status**: **Proposed** 2026-12-30 by the architect. **Not accepted.** The
-governing row for `0.88.0` was authorized 2026-12-30 — the row, not the cut —
-and **entry criterion 1 is not met until this document sits in
-`rfcs/accepted/`**, so nothing here may be handed to the dev team yet.
+**Status**: **Accepted** 2026-12-30 by the owner, *“Accepted.”*, proposed the
+same day and **unamended**. The governing row for `0.88.0` was authorized
+earlier the same day — the row, not the cut — after a philosophy check removed
+from it a claim this document now refuses outright (`§2` D6: conversation is
+not an indicator input). **Entry criterion 1 is satisfied by this acceptance.**
+Approval of the release itself is **exit criterion 7** and has not been asked
+for.
 **Target**: 0.88.0
 **Related spec sections**: `FR-COM-001`, `FR-COM-002` (`§4.17`), `§11`'s
 deferred list, design pillar 3 (`§1.6`), `§1.5`'s *Out of scope*, `FR-HLT-001`
