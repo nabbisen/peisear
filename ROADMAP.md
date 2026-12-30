@@ -268,7 +268,6 @@ sequence above went twenty minor versions stale.
 
 | Release | Theme | Governing RFC | State |
 |---|---|---|---|
-| `0.87.0` | **The other direction.** Series `090`, **eleven units** in three rounds, governed by [`RFC 049`](rfcs/accepted/049-the-other-direction.md). **45 documentation corrections across 22 files**, two restructurings, one paragraph in `hardening.md`, and **`docs_scan` rules 11 and 12** — the first in this project to run **tree → document** instead of document → tree. **Every mechanism here reads a claim that is written**, so omission is invisible to all of them by construction rather than by narrowness, and widening any existing rule along its own axis catches none of it: a complete, passing scan suite left these standing, the oldest for **73 of this repository's 80 releases** (`overview.md` denied a team concept after Teams shipped at `0.16.0`). The sharpest is a published operations page telling an operator there is **no liveness endpoint**, recommending `/login` and saying to open an issue, while `GET /health` has shipped since the v0.2 migration, sits in `external-design.md:618`, and is requested by **four workflows across 32 call sites**. **`hardening.md:64-66` is a documentation defect and not a vulnerability** — its three-sentence SQL argument fails on all three sentences, while `NFR-SEC-001`'s narrow property holds and `placeholder_order` guards it; the document had widened its own requirement and argued from the widened version. **Corrections land before either rule** (`DOCS-005`: *“a scan written first would fail on day one and acquire exceptions”*), so rounds 1 and 2 are the substance and round 3 is what stops the class recurring. **`AUD-011` exists because the RFC's own measurement found the series could not have made rule 11 green**: its derived population is 19 pages, **10 failing today**, four of them in no unit at all. **Measured at the cut, 2026-12-30**: **no requirement is new, none is removed and none changes status** — `docs/specification/requirements.md` did not change at all between the `0.86.0` tag and the candidate, an empty diff, so **Appendix A is unaffected and its population guard stays at 182**. What did change is the register's *weight*: rules 10 and 11 read it as their source of truth, so a status word drifting there would silently change what a documentation gate enforces. No migration. | `RFC 049` | **Authorized** 2026-12-29 by the owner, *“Yes. Authorized.”*, **proposed the same day** — the row, not the cut. Approval of the release itself is **exit criterion 7** and a separate decision the owner has not been asked for and has not given. **Nothing in this row authorizes a tag, a publish or a `gh release create`** (`DEC-056`'s four legs). The governing RFC was accepted earlier the same day, on its corrected text: entry criterion 1 is satisfied and `cargo test -p peisear-web --lib` reads **327 passed, 0 failed**. |
 
 **This table held no proposed row at the moment of the `0.78.0` tag on
 2026-12-10** — the **fourth** consecutive cut in that state — **and it holds one
@@ -591,6 +590,88 @@ that cut rather than deleted, because it was the only thing explaining why
 one record sat down here. **It is now true in a different form, and the form
 is the owner's**: the history is here, the plan is above, and exit criterion
 8 moves a shipped row to this section rather than merely deleting it.
+
+**`0.87.0` was cut 2026-12-30** on the owner's approval at exit criterion 7
+against `REL-0.87.0-release-candidate`, *“Yes. Approved.”*, and **its row is
+removed from the table above per exit criterion 8**. **No re-date was needed** --
+the changelog heading already read the day of the tag, the second cut running
+where that rule had nothing to do. All four `DEC-056` legs: **signed tag**
+(`Good signature`, key `25757DA6…`, tagging `a53be32` = `HEAD`, message in the
+same shape as `0.85.0`'s and `0.86.0`'s real tags), **pushed and confirmed at the
+remote** — remote tag object `2bdd6c2` identical to the local one and
+dereferencing to `a53be32`, with **GitHub's own verification reading `verified:
+true, reason: valid`** rather than only the local `gpg` —
+`cargo publish --workspace --locked` exit 0 with **all seven crates verified one
+at a time against crates.io and none yanked**, and the Release published `draft=false
+prerelease=false` at 01:14:21Z with the bare version as its title and this
+release's changelog section as its body, **identical once GitHub's appended
+trailing newline is normalised** (4,060 against 4,061 bytes). On the tagged
+commit: **CI 56/56**, re-derived from the jobs API rather than taken from the
+watcher that reported it and with the jobs' own `head_sha` checked against
+`a53be32`, and **Docs 2/2**. On the release event: **Release 5/5 with five assets
+`uploaded`**, `Release surfaces` title job `success` (``Release '0.87.0': title
+matches its tag.``) and **Image 1/1**. **No leg needed repair and no job needed a
+re-run** — unlike `0.86.0`, whose fifth asset took one.
+
+**The guard was read, and read in the wrong place.** `Release surfaces` ran on
+the tag push as run `52652238046`: tag-message job `success`, its own line
+``tag '0.87.0': subject and notes link both correct.``, and the title job
+correctly `skipped` on a push event. **`0.85.0` and `0.86.0` both read that guard
+between legs 2 and 3**, which is the last moment a wrong tag message can still be
+fixed, because a tag moves only before its crates publish. **At this cut it was
+read after leg 4.** The verdict was good and nothing is damaged, but it ran as a
+report where the two cuts before it had made it a gate, and that ordering was the
+architect's to keep rather than to rediscover.
+
+**One instrument lied about the publish and was caught before it was written
+down.** The crates.io check printed `yanked=?` for all seven crates, `?` being
+its own fallback for a missing field — but **jq's `//` treats `false` as empty
+exactly as it treats `null`**, so a correct `false` read as absent. Re-read with
+`has("yanked")` it is `false` on all seven. Recorded because it is the same shape
+as `grep -c`'s exit 1 on a zero count and `tail`'s status standing in for
+`cargo`'s: **a falsy value reported as a missing one.**
+
+**Criterion 2 was corroborated independently, by the team that did not write
+it.** The dev team re-measured the candidate's §3 claims and returned `56/56
+success, 0 failure` on run `52628223325` and `cargo fmt --all — --check` exit 0,
+bounding its own scope unprompted (*“No other claim in the candidate was
+re-measured here”*) and restating the role boundary without being asked — the
+four legs are the architect's on approval, *“never the dev team's, regardless of
+outcome”*. **The run they re-verified is `2bdbdec`'s, which is exactly what §3
+cites and is not evidence about the tagged commit**; `a53be32`'s own 56/56 above
+is. **Their corroboration is carried here rather than amended into the
+candidate**, because a new commit on the candidate would have restarted the very
+CI run the cut was waiting on.
+
+**At the moment of the `0.87.0` tag this table held no row proposed beyond the
+release being cut**, as at `0.86.0`'s and `0.85.0`'s. **Measured at this cut
+rather than carried, and with the definition stated**: counting the paragraphs
+that *open* a record — a line beginning ``**`<version>` was cut`` — *Cut
+records* holds **23 of them for 22 releases** with `0.87.0`'s added, `0.66.0`
+through `0.87.0` with `0.70.0` twice. **`0.86.0`'s record gives 23 for 22 as the
+count at its own cut, and that is one too many**: `0.85.0`'s recorded 21 for 20
+progresses to 22 for 21, which is what the tree measures at `0.86.0`. The
+likeliest cause is that it counted **`0.65.0`'s record, which the next clause of
+that same sentence says is still in *What ships next***. **It is reported and not
+repaired**, for the reason `0.85.0`'s paragraph already gives: editing a
+historical record is the owner's call. Both standing differences are unchanged --
+**`0.70.0` has two records**, and **`0.65.0`'s record is still in *What ships
+next*** rather than here, the one place exit criterion 8 has visibly not been
+applied.
+
+**The four cells below read as they did in the table.** The State cell was
+written on 2026-12-29, before criterion 7, so its sentence that approval of the
+release itself *“has not been asked for and has not given”* was true on the day it
+was written; the approval that answers it is recorded at the top of this record.
+
+**Row label** — **`0.87.0`** — *proposed 2026-12-29, **row authorized the same day**, **its governing RFC accepted earlier the same day on corrected text***
+
+**The other direction.** Series `090`, **eleven units** in three rounds, governed by [`RFC 049`](rfcs/accepted/049-the-other-direction.md). **45 documentation corrections across 22 files**, two restructurings, one paragraph in `hardening.md`, and **`docs_scan` rules 11 and 12** — the first in this project to run **tree → document** instead of document → tree. **Every mechanism here reads a claim that is written**, so omission is invisible to all of them by construction rather than by narrowness, and widening any existing rule along its own axis catches none of it: a complete, passing scan suite left these standing, the oldest for **73 of this repository's 80 releases** (`overview.md` denied a team concept after Teams shipped at `0.16.0`). The sharpest is a published operations page telling an operator there is **no liveness endpoint**, recommending `/login` and saying to open an issue, while `GET /health` has shipped since the v0.2 migration, sits in `external-design.md:618`, and is requested by **four workflows across 32 call sites**. **`hardening.md:64-66` is a documentation defect and not a vulnerability** — its three-sentence SQL argument fails on all three sentences, while `NFR-SEC-001`'s narrow property holds and `placeholder_order` guards it; the document had widened its own requirement and argued from the widened version. **Corrections land before either rule** (`DOCS-005`: *“a scan written first would fail on day one and acquire exceptions”*), so rounds 1 and 2 are the substance and round 3 is what stops the class recurring. **`AUD-011` exists because the RFC's own measurement found the series could not have made rule 11 green**: its derived population is 19 pages, **10 failing today**, four of them in no unit at all. **Measured at the cut, 2026-12-30**: **no requirement is new, none is removed and none changes status** — `docs/specification/requirements.md` did not change at all between the `0.86.0` tag and the candidate, an empty diff, so **Appendix A is unaffected and its population guard stays at 182**. What did change is the register's *weight*: rules 10 and 11 read it as their source of truth, so a status word drifting there would silently change what a documentation gate enforces. No migration.
+
+**Governing RFC** — `RFC 049`, which is what the cell held: unlike `0.86.0`'s, this cell carried no link, the link to [`RFC 049` — The other direction](rfcs/accepted/049-the-other-direction.md) sitting in the Theme cell's first sentence instead.
+
+**State at the cut** — **Authorized** 2026-12-29 by the owner, *“Yes. Authorized.”*, **proposed the same day** — the row, not the cut. Approval of the release itself is **exit criterion 7** and a separate decision the owner has not been asked for and has not given. **Nothing in this row authorizes a tag, a publish or a `gh release create`** (`DEC-056`'s four legs). The governing RFC was accepted earlier the same day, on its corrected text: entry criterion 1 is satisfied and `cargo test -p peisear-web --lib` reads **327 passed, 0 failed**.
+
 
 **`0.86.0` was cut 2026-12-29** on the owner's approval at exit criterion 7
 against `REL-0.86.0-candidate`, *"Authorized on the tag and publish when
