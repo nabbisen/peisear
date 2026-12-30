@@ -1,8 +1,24 @@
 # Series 091 — A question that is still open
 
-**Series `091` is OPEN, 2026-12-30. Start with round 1: `QST-001` and
-`APX-001`.** Six units, three rounds. One commit per unit, in the order the
-rounds give.
+**Series `091` is OPEN. Rounds 1 and 2 have landed and are accepted — start
+round 3: `QST-005` and `QST-006`.** Seven units, three rounds. One commit per
+unit, in the order the rounds give.
+
+**Round 1 and 2 status, 2026-12-31.** `QST-001`, `APX-001`, `QST-002` and
+`QST-003` are **accepted as implemented**; every gate figure in their reports
+was reproduced by the architect and matched. Two of their reports corrected a
+false premise in this very document — `tests/rendering.rs` is not a byte-pin
+suite, and English is the only shipped locale — and **both corrections stand;
+the handoff was wrong.** Four findings came out of that review, none of them a
+defect in those units: they are `QST-006`. **Two of them block the cut**, so
+`QST-006` is not optional.
+
+**Round 1 landed CI-red twice** (`QST-001`, then `APX-001` on top of it),
+fixed by a follow-up commit. The failing assertion was a PostgreSQL migration
+version pin that needs a live server and **cannot run locally** — the units'
+gate discipline was not at fault and these criteria never named it. **Wait for
+the previous unit's CI verdict before pushing the next**, so a commit does not
+inherit a red it did not cause.
 
 **Governing RFC**: [`RFC 050`](../../accepted/050-a-question-that-is-still-open.md),
 accepted 2026-12-30 by the owner, *"Accepted."*, proposed the same day and
@@ -82,6 +98,7 @@ one-constant change.
 |---|---|
 | [`QST-004`](./QST-004-the-four-proofs.md) | `RFC 050 §5`'s four required proofs, each asserted rather than assumed, the first proved non-vacuous by planting |
 | [`QST-005`](./QST-005-the-documents-this-release-owes.md) | `FR-COM-003`/`-004`, the `§11` amendment, Appendix A, and **both** Appendix C rows |
+| [`QST-006`](./QST-006-what-the-release-still-owes.md) | `§6.5`'s false counts, an attribution naming a released version, a wrong interval, dead storage API, and the gate that never posts a question |
 
 ## Four instructions that apply to every unit here
 
