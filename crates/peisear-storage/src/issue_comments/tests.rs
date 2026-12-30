@@ -183,3 +183,108 @@ async fn a_comment_does_not_advance_the_issues_updated_at() {
     pool.close().await;
     cleanup(&db);
 }
+
+#[tokio::test]
+async fn a_new_comment_s_question_state_is_none() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+
+    insert(&pool, "i", "u", "hello").await.expect("insert");
+    let comments = list_for_issue(&pool, "i").await.expect("list");
+
+    assert_eq!(
+        comments[0].question_state, None,
+        "a comment is not a question until something sets it, got {:?}",
+        comments[0].question_state
+    );
+
+    pool.close().await;
+    cleanup(&db);
+}
+
+#[tokio::test]
+async fn set_question_state_is_read_back_by_list_and_find_own() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+
+    set_question_state(&pool, &id, "i", Some("asked"))
+        .await
+        .expect("set to asked");
+    let comments = list_for_issue(&pool, "i").await.expect("list");
+    assert_eq!(comments[0].question_state.as_deref(), Some("asked"));
+    let found = find_own(&pool, &id, "i", "u").await.expect("find_own");
+    assert_eq!(found.question_state.as_deref(), Some("asked"));
+
+    set_question_state(&pool, &id, "i", Some("answered"))
+        .await
+        .expect("set to answered");
+    let comments = list_for_issue(&pool, "i").await.expect("list after answer");
+    assert_eq!(comments[0].question_state.as_deref(), Some("answered"));
+
+    set_question_state(&pool, &id, "i", None)
+        .await
+        .expect("clear back to not-a-question");
+    let comments = list_for_issue(&pool, "i").await.expect("list after clear");
+    assert_eq!(comments[0].question_state, None);
+
+    pool.close().await;
+    cleanup(&db);
+}
+
+#[tokio::test]
+async fn set_question_state_reports_not_found_for_a_missing_row_or_wrong_issue() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    seed_issue(&pool, "other_issue", "p", "u").await;
+    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+
+    let missing = set_question_state(&pool, "no-such-id", "i", Some("asked")).await;
+    assert!(
+        matches!(missing, Err(StorageError::NotFound)),
+        "a missing id must read as NotFound, got {missing:?}"
+    );
+
+    let wrong_issue = set_question_state(&pool, &id, "other_issue", Some("asked")).await;
+    assert!(
+        matches!(wrong_issue, Err(StorageError::NotFound)),
+        "the right id on the wrong issue must read as NotFound, got {wrong_issue:?}"
+    );
+    let comments = list_for_issue(&pool, "i").await.expect("list");
+    assert_eq!(
+        comments[0].question_state, None,
+        "a NotFound attempt must not have changed the row"
+    );
+
+    pool.close().await;
+    cleanup(&db);
+}
+
+#[tokio::test]
+async fn the_check_constraint_rejects_a_value_outside_the_three_named_states() {
+    let (pool, db) = migrated_pool().await;
+    seed_user(&pool, "u").await;
+    seed_project(&pool, "p", "u").await;
+    seed_issue(&pool, "i", "p", "u").await;
+    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+
+    // `set_question_state` writes whatever it is given; the migration's
+    // own CHECK is the real guard, so this is exercised directly
+    // rather than through a Rust-level validation this function
+    // deliberately does not add (QST-001's own scope: the column's
+    // vocabulary is the CHECK constraint's to own).
+    let outcome = set_question_state(&pool, &id, "i", Some("open")).await;
+    assert!(
+        matches!(outcome, Err(StorageError::Database(_))),
+        "a value outside ('asked', 'answered', 'withdrawn') must be refused by the CHECK, got {outcome:?}"
+    );
+
+    pool.close().await;
+    cleanup(&db);
+}

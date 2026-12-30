@@ -1,6 +1,7 @@
 //! A conversation on an issue, `RFC 034` ("What changed, who, and
 //! never why") §5. See `migrations/0026_issue_comments.sql` for the
-//! schema.
+//! schema, and `migrations/0027_issue_comment_question_state.sql`
+//! (`RFC 050`) for the one column added since.
 //!
 //! Deliberately not recorded in `issue_events` — every production
 //! read of that table filters `event_type = 'status_changed'`
@@ -9,8 +10,9 @@
 //! it**: there is no tombstone, no `edited_at`, nothing else that
 //! remembers a comment existed once its row is gone.
 //!
-//! Four functions: [`insert`], [`list_for_issue`], [`find_own`]
-//! (added by `COM-003`), [`delete`] (scoped by `issue_id` too, as of
+//! Five functions: [`insert`], [`list_for_issue`], [`find_own`]
+//! (added by `COM-003`), [`set_question_state`] (added by
+//! `QST-001`), [`delete`] (scoped by `issue_id` too, as of
 //! `COM-003`).
 
 use chrono::{DateTime, Utc};
@@ -34,6 +36,15 @@ pub struct IssueComment {
     pub body: String,
     pub created_at: DateTime<Utc>,
     pub author_display_name: String,
+    /// `NULL` means this comment is not a question (`RFC 050` D7).
+    /// `"asked"`, `"answered"` or `"withdrawn"` otherwise, enforced by
+    /// `migrations/0027_issue_comment_question_state.sql`'s own
+    /// `CHECK`. Plain `String`, not a typed enum, the same choice
+    /// this crate already makes for `teams::TeamRoleRow`'s `role` —
+    /// the vocabulary is this column's `CHECK` constraint's to own,
+    /// and a typed enum belongs to whichever later unit first needs
+    /// to act on the value rather than just carry it.
+    pub question_state: Option<String>,
 }
 
 /// Insert a new comment. Returns the new id.
@@ -77,6 +88,7 @@ pub async fn list_for_issue(pool: &Pool, issue_id: &str) -> StorageResult<Vec<Is
     let rows = sqlx::query_as::<_, IssueComment>(&crate::dialect::sql(
         r#"
         SELECT c.id, c.issue_id, c.author_id, c.body, c.created_at,
+               c.question_state,
                u.display_name AS author_display_name
         FROM issue_comments c JOIN users u ON u.id = c.author_id
         WHERE c.issue_id = ?
@@ -105,6 +117,7 @@ pub async fn find_own(
     let row = sqlx::query_as::<_, IssueComment>(&crate::dialect::sql(
         r#"
         SELECT c.id, c.issue_id, c.author_id, c.body, c.created_at,
+               c.question_state,
                u.display_name AS author_display_name
         FROM issue_comments c JOIN users u ON u.id = c.author_id
         WHERE c.id = ? AND c.issue_id = ? AND c.author_id = ?
@@ -116,6 +129,39 @@ pub async fn find_own(
     .fetch_optional(pool)
     .await?;
     row.ok_or(StorageError::NotFound)
+}
+
+/// Set, clear, or change a comment's `question_state`
+/// (`migrations/0027_issue_comment_question_state.sql`). `state`
+/// is written as given and not validated here beyond what the
+/// column's own `CHECK` enforces — this function is the raw column
+/// setter `QST-001` adds so the column can be written at all; the
+/// three named operations (`RFC 050` D4's *ask*, *answer*,
+/// *withdraw*) and the permission rule that decides who may call
+/// each one (`RFC 034` §2.2) are `QST-002`'s own scope, not
+/// duplicated here. Scoped to `id` and `issue_id` only, unlike
+/// [`delete`]'s author scoping: which actor may make which
+/// transition is exactly the question `QST-002` answers, so this
+/// function does not guess at it by adding an `author_id` constraint
+/// of its own.
+pub async fn set_question_state(
+    pool: &Pool,
+    id: &str,
+    issue_id: &str,
+    state: Option<&str>,
+) -> StorageResult<()> {
+    let res = sqlx::query(&crate::dialect::sql(
+        "UPDATE issue_comments SET question_state = ? WHERE id = ? AND issue_id = ?",
+    ))
+    .bind(state)
+    .bind(id)
+    .bind(issue_id)
+    .execute(pool)
+    .await?;
+    if res.rows_affected() == 0 {
+        return Err(StorageError::NotFound);
+    }
+    Ok(())
 }
 
 /// Delete a comment, scoped to its author and to the issue it is
