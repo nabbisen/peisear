@@ -359,8 +359,16 @@ export async function createFixtures(strings, onRegistered) {
   // and `doc-screenshots.mjs` capture, so the comment card renders
   // with content on every page this fixture feeds, not just its own
   // empty state.
+  //
+  // `QST-006` item 5: also asked as a question, left `asked` (no
+  // further action here), so the badge and both the Answer and
+  // Withdraw controls all render on every page and width this
+  // fixture already feeds -- before this, none of the three gates
+  // sharing this fixture (this one, `contrast-gate.mjs`,
+  // `occlusion-gate.mjs`) ever swept them.
   const commentRes = await jar.fetchForm(`${BASE}/projects/${projectId}/issues/${issueId}/comments`, {
     body: strings.commentBody,
+    is_question: 'true',
   });
   if (commentRes.status !== 303) throw new Error(`post comment on issue 2: expected 303, got ${commentRes.status}`);
 

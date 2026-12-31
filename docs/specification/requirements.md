@@ -5389,14 +5389,22 @@ said was owed has now been made.
 migration since `0024` to apply identically on all three backends, with
 no `POSTGRES_ONLY`/`MARIADB_ONLY` entry needed. A composite
 `(issue_id, created_at)` index carries `§5.2`'s own read order, one
-query per issue page. **Current counts, re-measured with `ls`, not
-carried forward from any number above: 24 under
-`crates/peisear-storage/migrations/` (SQLite), 25 under
-`migrations-postgres/`, 26 under `migrations-mariadb/`** —
-`migrations-mariadb/`'s own extra entry over the other two is
-`0025_update_of_fires_only_when_first.sql`, already carried in
-`migration_drift.rs`'s own `MARIADB_ONLY` list before this release and
-unrelated to this migration.
+query per issue page. **`migrations-mariadb/`'s one extra entry over
+the other two** is `0025_update_of_fires_only_when_first.sql`, already
+carried in `migration_drift.rs`'s own `MARIADB_ONLY` list before this
+release and unrelated to this migration.
+
+*Removed at 0.88.0*: this sentence previously stated the three
+directories' absolute counts, re-measured with `ls`. The same move was
+already made once before — this exact sentence read *"Current counts:
+22 … 23"*, went stale for four releases and four cuts until 0.75.0
+re-measured it to 23/24/24, and was wrong again by this release, now
+that `0025`, `0026` and `0027` have landed. Re-measuring a third time
+would only restate `ls` with no reader and a guaranteed next
+expiry — the structural fact above is what a reader actually needs,
+and `migration_drift.rs` already checks it by machine. No replacement
+count is written here; run `ls crates/peisear-storage/migrations*/`
+against each of the three directories for the current figure.
 
 ---
 

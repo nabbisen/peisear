@@ -1901,7 +1901,7 @@ MUST NOT appear in any user-visible string:
 | (personal data) | private to you |
 | closed (for a question comment) | answered / withdrawn |
 
-**Question state** — added `0.87.0` (`QST-003`, `RFC 050 D5`). A comment's
+**Question state** — added `0.88.0` (`QST-003`, `RFC 050 D5`). A comment's
 `question_state` renders as **Question** (asked), **Answered**, or
 **Withdrawn** — never *closed*, which is the word the issue's own lifecycle
 owns (`IssueStatus`'s `Open`/`InProgress`/`Done`). *"If a reader could read

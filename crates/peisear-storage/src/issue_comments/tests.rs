@@ -7,7 +7,9 @@ async fn insert_then_list_returns_the_row() {
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
 
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+    let id = insert(&pool, "i", "u", "hello", false)
+        .await
+        .expect("insert");
     let comments = list_for_issue(&pool, "i").await.expect("list");
 
     assert_eq!(
@@ -35,10 +37,10 @@ async fn two_comments_are_returned_oldest_first() {
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
 
-    let first = insert(&pool, "i", "u", "first")
+    let first = insert(&pool, "i", "u", "first", false)
         .await
         .expect("insert first");
-    let second = insert(&pool, "i", "u", "second")
+    let second = insert(&pool, "i", "u", "second", false)
         .await
         .expect("insert second");
 
@@ -61,7 +63,9 @@ async fn author_scoped_delete_removes_its_own_row_and_conceals_a_non_authors_att
     seed_user(&pool, "someone_else").await;
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+    let id = insert(&pool, "i", "u", "hello", false)
+        .await
+        .expect("insert");
 
     // A non-author's attempt affects zero rows and must read as
     // `NotFound`, not a refusal that confirms the comment exists --
@@ -99,7 +103,9 @@ async fn find_own_is_scoped_to_both_the_author_and_the_issue() {
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
     seed_issue(&pool, "other_issue", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+    let id = insert(&pool, "i", "u", "hello", false)
+        .await
+        .expect("insert");
 
     let found = find_own(&pool, &id, "i", "u").await.expect("author's own");
     assert_eq!(found.id, id);
@@ -131,7 +137,9 @@ async fn delete_also_refuses_the_right_author_on_the_wrong_issue() {
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
     seed_issue(&pool, "other_issue", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+    let id = insert(&pool, "i", "u", "hello", false)
+        .await
+        .expect("insert");
 
     let outcome = delete(&pool, &id, "other_issue", "u").await;
     assert!(
@@ -168,7 +176,9 @@ async fn a_comment_does_not_advance_the_issues_updated_at() {
         .await
         .unwrap();
 
-    insert(&pool, "i", "u", "a comment").await.expect("insert");
+    insert(&pool, "i", "u", "a comment", false)
+        .await
+        .expect("insert");
 
     let after: DateTime<Utc> = sqlx::query_scalar("SELECT updated_at FROM issues WHERE id = 'i'")
         .fetch_one(&pool)
@@ -191,75 +201,15 @@ async fn a_new_comment_s_question_state_is_none() {
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
 
-    insert(&pool, "i", "u", "hello").await.expect("insert");
+    insert(&pool, "i", "u", "hello", false)
+        .await
+        .expect("insert");
     let comments = list_for_issue(&pool, "i").await.expect("list");
 
     assert_eq!(
         comments[0].question_state, None,
-        "a comment is not a question until something sets it, got {:?}",
+        "a comment created without is_question must not be a question, got {:?}",
         comments[0].question_state
-    );
-
-    pool.close().await;
-    cleanup(&db);
-}
-
-#[tokio::test]
-async fn set_question_state_is_read_back_by_list_and_find_own() {
-    let (pool, db) = migrated_pool().await;
-    seed_user(&pool, "u").await;
-    seed_project(&pool, "p", "u").await;
-    seed_issue(&pool, "i", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
-
-    set_question_state(&pool, &id, "i", Some("asked"))
-        .await
-        .expect("set to asked");
-    let comments = list_for_issue(&pool, "i").await.expect("list");
-    assert_eq!(comments[0].question_state.as_deref(), Some("asked"));
-    let found = find_own(&pool, &id, "i", "u").await.expect("find_own");
-    assert_eq!(found.question_state.as_deref(), Some("asked"));
-
-    set_question_state(&pool, &id, "i", Some("answered"))
-        .await
-        .expect("set to answered");
-    let comments = list_for_issue(&pool, "i").await.expect("list after answer");
-    assert_eq!(comments[0].question_state.as_deref(), Some("answered"));
-
-    set_question_state(&pool, &id, "i", None)
-        .await
-        .expect("clear back to not-a-question");
-    let comments = list_for_issue(&pool, "i").await.expect("list after clear");
-    assert_eq!(comments[0].question_state, None);
-
-    pool.close().await;
-    cleanup(&db);
-}
-
-#[tokio::test]
-async fn set_question_state_reports_not_found_for_a_missing_row_or_wrong_issue() {
-    let (pool, db) = migrated_pool().await;
-    seed_user(&pool, "u").await;
-    seed_project(&pool, "p", "u").await;
-    seed_issue(&pool, "i", "p", "u").await;
-    seed_issue(&pool, "other_issue", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
-
-    let missing = set_question_state(&pool, "no-such-id", "i", Some("asked")).await;
-    assert!(
-        matches!(missing, Err(StorageError::NotFound)),
-        "a missing id must read as NotFound, got {missing:?}"
-    );
-
-    let wrong_issue = set_question_state(&pool, &id, "other_issue", Some("asked")).await;
-    assert!(
-        matches!(wrong_issue, Err(StorageError::NotFound)),
-        "the right id on the wrong issue must read as NotFound, got {wrong_issue:?}"
-    );
-    let comments = list_for_issue(&pool, "i").await.expect("list");
-    assert_eq!(
-        comments[0].question_state, None,
-        "a NotFound attempt must not have changed the row"
     );
 
     pool.close().await;
@@ -272,16 +222,24 @@ async fn the_check_constraint_rejects_a_value_outside_the_three_named_states() {
     seed_user(&pool, "u").await;
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+    let id = insert(&pool, "i", "u", "hello", false)
+        .await
+        .expect("insert");
 
-    // `set_question_state` writes whatever it is given; the migration's
-    // own CHECK is the real guard, so this is exercised directly
-    // rather than through a Rust-level validation this function
-    // deliberately does not add (QST-001's own scope: the column's
-    // vocabulary is the CHECK constraint's to own).
-    let outcome = set_question_state(&pool, &id, "i", Some("open")).await;
+    // `QST-006` removed the raw column setter this test used to reach
+    // the CHECK through; a raw `UPDATE` reaches it the same way,
+    // directly, with no Rust API between this test and the
+    // constraint it is actually about.
+    let outcome = sqlx::query(&crate::dialect::sql(
+        "UPDATE issue_comments SET question_state = ? WHERE id = ? AND issue_id = ?",
+    ))
+    .bind("open")
+    .bind(&id)
+    .bind("i")
+    .execute(&pool)
+    .await;
     assert!(
-        matches!(outcome, Err(StorageError::Database(_))),
+        matches!(outcome, Err(sqlx::Error::Database(_))),
         "a value outside ('asked', 'answered', 'withdrawn') must be refused by the CHECK, got {outcome:?}"
     );
 
@@ -290,14 +248,15 @@ async fn the_check_constraint_rejects_a_value_outside_the_three_named_states() {
 }
 
 #[tokio::test]
-async fn ask_then_answer_moves_asked_to_answered() {
+async fn a_question_asked_at_creation_then_answered_moves_to_answered() {
     let (pool, db) = migrated_pool().await;
     seed_user(&pool, "u").await;
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+    let id = insert(&pool, "i", "u", "hello", true)
+        .await
+        .expect("insert");
 
-    ask(&pool, &id, "i").await.expect("ask");
     let comments = list_for_issue(&pool, "i").await.expect("list");
     assert_eq!(comments[0].question_state.as_deref(), Some("asked"));
 
@@ -310,14 +269,15 @@ async fn ask_then_answer_moves_asked_to_answered() {
 }
 
 #[tokio::test]
-async fn ask_then_withdraw_moves_asked_to_withdrawn() {
+async fn a_question_asked_at_creation_then_withdrawn_moves_to_withdrawn() {
     let (pool, db) = migrated_pool().await;
     seed_user(&pool, "u").await;
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+    let id = insert(&pool, "i", "u", "hello", true)
+        .await
+        .expect("insert");
 
-    ask(&pool, &id, "i").await.expect("ask");
     withdraw(&pool, &id, "i").await.expect("withdraw");
     let comments = list_for_issue(&pool, "i")
         .await
@@ -329,31 +289,14 @@ async fn ask_then_withdraw_moves_asked_to_withdrawn() {
 }
 
 #[tokio::test]
-async fn ask_refuses_a_comment_that_is_already_a_question() {
-    let (pool, db) = migrated_pool().await;
-    seed_user(&pool, "u").await;
-    seed_project(&pool, "p", "u").await;
-    seed_issue(&pool, "i", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
-
-    ask(&pool, &id, "i").await.expect("first ask");
-    let outcome = ask(&pool, &id, "i").await;
-    assert!(
-        matches!(outcome, Err(StorageError::NotFound)),
-        "asking an already-asked comment a second time must be refused, got {outcome:?}"
-    );
-
-    pool.close().await;
-    cleanup(&db);
-}
-
-#[tokio::test]
 async fn answer_and_withdraw_refuse_a_comment_that_was_never_asked() {
     let (pool, db) = migrated_pool().await;
     seed_user(&pool, "u").await;
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+    let id = insert(&pool, "i", "u", "hello", false)
+        .await
+        .expect("insert");
 
     let outcome = answer(&pool, &id, "i").await;
     assert!(
@@ -376,8 +319,7 @@ async fn answer_and_withdraw_refuse_a_question_already_answered_or_withdrawn() {
     seed_user(&pool, "u").await;
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
-    let answered_id = insert(&pool, "i", "u", "one").await.expect("insert");
-    ask(&pool, &answered_id, "i").await.expect("ask");
+    let answered_id = insert(&pool, "i", "u", "one", true).await.expect("insert");
     answer(&pool, &answered_id, "i").await.expect("answer");
 
     let outcome = answer(&pool, &answered_id, "i").await;
@@ -391,8 +333,7 @@ async fn answer_and_withdraw_refuse_a_question_already_answered_or_withdrawn() {
         "withdrawing an already-answered question must be refused, got {outcome:?}"
     );
 
-    let withdrawn_id = insert(&pool, "i", "u", "two").await.expect("insert");
-    ask(&pool, &withdrawn_id, "i").await.expect("ask");
+    let withdrawn_id = insert(&pool, "i", "u", "two", true).await.expect("insert");
     withdraw(&pool, &withdrawn_id, "i").await.expect("withdraw");
 
     let outcome = answer(&pool, &withdrawn_id, "i").await;
@@ -412,20 +353,24 @@ async fn transitions_are_scoped_to_the_right_issue() {
     seed_project(&pool, "p", "u").await;
     seed_issue(&pool, "i", "p", "u").await;
     seed_issue(&pool, "other_issue", "p", "u").await;
-    let id = insert(&pool, "i", "u", "hello").await.expect("insert");
+    let id = insert(&pool, "i", "u", "hello", true)
+        .await
+        .expect("insert");
 
-    let outcome = ask(&pool, &id, "other_issue").await;
-    assert!(
-        matches!(outcome, Err(StorageError::NotFound)),
-        "the right id on the wrong issue must be refused, got {outcome:?}"
-    );
-
-    ask(&pool, &id, "i").await.expect("ask on the right issue");
     let outcome = answer(&pool, &id, "other_issue").await;
     assert!(
         matches!(outcome, Err(StorageError::NotFound)),
         "answer on the wrong issue must be refused, got {outcome:?}"
     );
+    let outcome = withdraw(&pool, &id, "other_issue").await;
+    assert!(
+        matches!(outcome, Err(StorageError::NotFound)),
+        "withdraw on the wrong issue must be refused, got {outcome:?}"
+    );
+
+    answer(&pool, &id, "i")
+        .await
+        .expect("answer on the right issue");
 
     pool.close().await;
     cleanup(&db);

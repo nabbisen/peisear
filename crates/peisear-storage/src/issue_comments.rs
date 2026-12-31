@@ -10,11 +10,22 @@
 //! it**: there is no tombstone, no `edited_at`, nothing else that
 //! remembers a comment existed once its row is gone.
 //!
-//! Eight functions: [`insert`], [`list_for_issue`], [`find_own`]
-//! (added by `COM-003`), [`set_question_state`] (added by
-//! `QST-001`), [`ask`], [`answer`], [`withdraw`] (`RFC 050` D4's
-//! three named transitions, added by `QST-002`), [`delete`] (scoped
-//! by `issue_id` too, as of `COM-003`).
+//! Six functions: [`insert`], [`list_for_issue`], [`find_own`]
+//! (added by `COM-003`), [`answer`], [`withdraw`] (`RFC 050` D4's
+//! other two named transitions, added by `QST-002`), [`delete`]
+//! (scoped by `issue_id` too, as of `COM-003`).
+//!
+//! `RFC 050` D4's first transition, **asked**, is not a separate
+//! function — [`insert`] takes the initial state directly, because
+//! asking happens only at creation (`QST-003` renders the checkbox
+//! nowhere else, and `RFC 050` provides no later route). `QST-006`
+//! removed the raw, unguarded column setter and the separate `ask`
+//! call this module shipped with at `QST-001`/`QST-002`: nothing
+//! outside this module ever called either, the setter was the one
+//! way to write this column without a transition guard, and routing
+//! creation through a second statement after `insert` bought a guard
+//! against a transition that cannot occur at the price of the
+//! feature's only non-atomic write.
 
 use chrono::{DateTime, Utc};
 use sqlx::FromRow;
@@ -50,6 +61,11 @@ pub struct IssueComment {
 
 /// Insert a new comment. Returns the new id.
 ///
+/// `is_question` is `RFC 050` D4's **asked** transition, folded into
+/// this one statement (`QST-006`) rather than a second `UPDATE` after
+/// it: `true` writes `question_state = 'asked'`, `false` leaves it
+/// `NULL`, and both are exactly one `INSERT`, atomic by construction.
+///
 /// No `updated_at` stamp on the issue, and no `Guarded` return:
 /// `RFC 034` §5.3 decides a comment must not
 /// advance `issues.updated_at`, the issue's optimistic-lock token —
@@ -60,18 +76,21 @@ pub async fn insert(
     issue_id: &str,
     author_id: &str,
     body: &str,
+    is_question: bool,
 ) -> StorageResult<String> {
     let id = Uuid::new_v4().to_string();
+    let question_state = is_question.then_some("asked");
     sqlx::query(&crate::dialect::sql(
         r#"
-        INSERT INTO issue_comments (id, issue_id, author_id, body)
-        VALUES (?, ?, ?, ?)
+        INSERT INTO issue_comments (id, issue_id, author_id, body, question_state)
+        VALUES (?, ?, ?, ?, ?)
         "#,
     ))
     .bind(&id)
     .bind(issue_id)
     .bind(author_id)
     .bind(body)
+    .bind(question_state)
     .execute(pool)
     .await?;
     Ok(id)
@@ -132,39 +151,6 @@ pub async fn find_own(
     row.ok_or(StorageError::NotFound)
 }
 
-/// Set, clear, or change a comment's `question_state`
-/// (`migrations/0027_issue_comment_question_state.sql`). `state`
-/// is written as given and not validated here beyond what the
-/// column's own `CHECK` enforces — this function is the raw column
-/// setter `QST-001` adds so the column can be written at all; the
-/// three named operations (`RFC 050` D4's *ask*, *answer*,
-/// *withdraw*) and the permission rule that decides who may call
-/// each one (`RFC 034` §2.2) are `QST-002`'s own scope, not
-/// duplicated here. Scoped to `id` and `issue_id` only, unlike
-/// [`delete`]'s author scoping: which actor may make which
-/// transition is exactly the question `QST-002` answers, so this
-/// function does not guess at it by adding an `author_id` constraint
-/// of its own.
-pub async fn set_question_state(
-    pool: &Pool,
-    id: &str,
-    issue_id: &str,
-    state: Option<&str>,
-) -> StorageResult<()> {
-    let res = sqlx::query(&crate::dialect::sql(
-        "UPDATE issue_comments SET question_state = ? WHERE id = ? AND issue_id = ?",
-    ))
-    .bind(state)
-    .bind(id)
-    .bind(issue_id)
-    .execute(pool)
-    .await?;
-    if res.rows_affected() == 0 {
-        return Err(StorageError::NotFound);
-    }
-    Ok(())
-}
-
 /// Guarded transition shared by [`answer`] and [`withdraw`]: writes
 /// `to` only when the row's current `question_state` is exactly
 /// `from`, in one statement, so a stale read between fetch and write
@@ -188,25 +174,6 @@ async fn transition(
     .bind(id)
     .bind(issue_id)
     .bind(from)
-    .execute(pool)
-    .await?;
-    if res.rows_affected() == 0 {
-        return Err(StorageError::NotFound);
-    }
-    Ok(())
-}
-
-/// `RFC 050` D4's first transition: a freshly inserted comment (whose
-/// `question_state` is `NULL`, [`insert`]'s own invariant) becomes
-/// **asked**. `QST-002`'s own named operation, built on
-/// [`set_question_state`]'s column rather than duplicating it.
-pub async fn ask(pool: &Pool, id: &str, issue_id: &str) -> StorageResult<()> {
-    let res = sqlx::query(&crate::dialect::sql(
-        "UPDATE issue_comments SET question_state = 'asked' \
-         WHERE id = ? AND issue_id = ? AND question_state IS NULL",
-    ))
-    .bind(id)
-    .bind(issue_id)
     .execute(pool)
     .await?;
     if res.rows_affected() == 0 {

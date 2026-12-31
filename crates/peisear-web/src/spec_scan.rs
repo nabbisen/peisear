@@ -246,9 +246,9 @@
 //! 029` was written (`requirements.md` has no row for `0.30.0` or
 //! `0.31.0`; `external-design.md` is also missing `0.22.0` and
 //! `0.23.0`) and a third time after it, in `0.87.0`'s own row in both
-//! documents, written five days after that release's tag rather than
-//! at it. `§3.2` is amended and rule 5, [`appendix_c_violations`], is
-//! the check adopted in its place.
+//! documents, written the same day, eleven hours after that release's
+//! tag, rather than at it. `§3.2` is amended and rule 5,
+//! [`appendix_c_violations`], is the check adopted in its place.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -582,8 +582,9 @@ fn covers_release_violations(path: &str, text: &str, workspace_version: &str) ->
 // way (`0.30.0`, `0.31.0`) and `external-design.md` four (those two
 // plus `0.22.0`, `0.23.0`) -- and a third, more recent instance is the
 // reason this rule exists at all: `0.87.0`'s own row in both documents
-// was written five days after that release's tag, found only while
-// scoping `0.88.0`. `§7` amends `§3.2` and adopts the check.
+// was written the same day, eleven hours after that release's tag,
+// found only while scoping `0.88.0`. `§7` amends `§3.2` and adopts
+// the check.
 // =====================================================================
 
 /// Does `text`'s own `## Appendix C` section hold a row whose first

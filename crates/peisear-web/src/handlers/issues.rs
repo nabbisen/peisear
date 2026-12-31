@@ -983,15 +983,17 @@ pub async fn create_comment(
             .into_response());
     }
 
-    let comment_id =
-        peisear_storage::issue_comments::insert(&state.db, &issue_id, &user.id, trimmed).await?;
-    if form.is_question.is_some() {
-        // `QST-002`: the row [`insert`] just created is always fresh
-        // (`question_state IS NULL`), so this cannot race any other
-        // transition -- the only actor who could have touched it yet
-        // is this same request.
-        peisear_storage::issue_comments::ask(&state.db, &comment_id, &issue_id).await?;
-    }
+    // `QST-006`: asking is folded into the one `INSERT`, not a second
+    // statement after it -- one write on the question path, atomic by
+    // construction.
+    peisear_storage::issue_comments::insert(
+        &state.db,
+        &issue_id,
+        &user.id,
+        trimmed,
+        form.is_question.is_some(),
+    )
+    .await?;
 
     Ok(Redirect::to(&format!("/projects/{project_id}/issues/{issue_id}")).into_response())
 }
