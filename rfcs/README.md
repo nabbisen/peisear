@@ -31,6 +31,7 @@ Design settled. Implementation may begin.
 
 | ID | Title | Target |
 |----|-------|--------|
+| 052 | [The ring the keyboard reveals](./accepted/052-the-ring-the-keyboard-reveals.md) — **accepted 2027-01-01** by the owner, *“Yes. Accepted.”*, proposed the same day. **Strikes `RFC 051`'s `D5`** and corrects its `§2`. `RFC 051` prescribed **a new gate file** to measure `NFR-A11Y-001`'s focus rings; `contrast-gate.mjs` (`SWP-001`, series `068`, 533 lines) **already measures a focused outline at 3:1 against the ancestor chain excluding the element**, resolving colour by `fillRect` + `getImageData` rather than by parsing a string `getComputedStyle` may hand back as `oklch(...)`. What is missing is **the population** — its selector is form controls only, **no buttons and no links** — and **the delivery of focus**: across all 8 files in `browser-checks/`, one presses a real `Tab` but measures no ring, one measures the ring but focuses programmatically, and **none names `:focus-visible`**, under which an ordinary button's ring solely exists, so widening the selector alone could read buttons with no ring and **skip them silently — a green gate over an empty population**. Decides: **`S1`** no new file, the job's name still updated; **`S2`** focus delivered by `Input.dispatchKeyEvent` with the check **proved able to fail first** (`A11Y-006 §5`), and whether `:focus-visible` matches a real `Tab` but not `el.focus()` left **unmeasured and said so**; **`S3`** an unpaintable ring **reported, never skipped**, and if the button ring cannot be measured from the cascade at all then **the status does not move on the strength of the buttons**; **`S4`** `RFC 051`'s three flows and status rule untouched. | 0.89.0 |
 | 051 | [Measured rather than inferred](./accepted/051-measured-rather-than-inferred.md) — **accepted 2027-01-01** by the owner, *“Yes. Accepted.”*, proposed the same day and **amended once before that acceptance took effect**, his philosophy check having struck `D1`. `NFR-A11Y-001` is **P0** and had never been exercised: its own audit note records that *“no browser was available, so every row was assessed from real server-rendered markup, not driven with a keyboard”*, claiming **necessary conditions** and saying so, with focus-ring visibility as its stated residue. **No static mechanism can close that residue** — `src/components/` styles no ring at all, and for an ordinary button the served stylesheets set `outline-style`, `-width` and `-offset` but **no `outline-color`**, so the painted colour is the user agent's; this is `NFR-A11Y-005` `§10.62`'s blind spot one property over, and that requirement answered the same shape at `0.70.0` with a rendered check. Decides four things and adds no requirement: the **flow population**, which is the **three** the requirement's own sentence names — **the *“four”* in its status note is `NFR-A11Y-006`'s count for a different and non-identical set, borrowed since `QA-011` and wrong in **two** places ever since, triaged against six other occurrences of the phrase in the two specifications that are correct as written**, and `D1`'s first draft invented a fourth flow to reconcile them, which is the error the owner's check caught; **“visible” as ≥ 3:1**, WCAG 1.4.11, the threshold `EDG-001` already chose here; **what the ring is measured against**, since `outline-offset` puts it outside the control; and **what status a green gate may reach**, including that a narrowed gate buys none and that a repair may not pin a user agent's own ring to one colour. | 0.89.0 |
 | 050 | [A question that is still open](./accepted/050-a-question-that-is-still-open.md) — **accepted 2026-12-30** by the owner, *“Accepted.”*, proposed the same day and **unamended**. `RFC 034 §2.4` had already decided that **`question` is the only kind that earns its own behaviour**, because it brings a closing condition; this designs that condition and nothing else — **one nullable column** on `issue_comments` with `NULL` meaning *not a question*, **two closing values** (*answered*, *withdrawn*), closing always **explicit and never inferred**, and who may close **delegated to `§2.2`'s existing rule** rather than defining new permissions. It makes the argument `§2.4` asserted without making: a conversation's closedness would contradict its container's, but a question is **one sentence inside** that conversation, so *answered* on an open issue and *open* on a done issue are both ordinary — and the second is how **something is wrong with finished work** gets said. The wording is part of the decision: the UI says *answered* and *withdrawn*, **never *closed***, which is the word the issue's own lifecycle owns. `§6.5`'s four deferred questions are **decided rather than defaulted**, which entry criterion 2 requires. **No indicator derives from it** — `§2.1` and normative design pillar 3 make that a refusal, not an omission — and two of the architect's own earlier measurements are corrected inside `§1` rather than repaired silently. | `0.88.0` |
 | 049 | [The other direction](./accepted/049-the-other-direction.md) — **accepted 2026-12-29** by the owner, *“Accepted.”*, proposed the same day. Every documentation mechanism here runs **document → tree**: it takes a claim that is written and checks it, so **omission is invisible by construction**. The 2026-12-29 audit measured **45 corrections across 22 files**, the oldest standing **73 of 80 releases**. This decides the direction and the principle that makes it mechanisable — **a rule's population is obtained mechanically and asserted by its own test, never inferred from prose** — honouring `REQ-003`'s bound rather than relaxing it. Two rules follow: **11**, rule 10 read backwards over the register's own backend list, and **12**, `docs/README.md`'s link set against `docs/` both ways, which is rule 3's shape aimed at a second pair. **Corrections land before either rule** (`DOCS-005`). **Accepted twice**: the first acceptance came with *“verify carefully it matches my fundamental philosophy”* and the check found four false present-tense claims and three deferred decisions, so the text went back — `TT-007` had been cited as an ordering record it is not, through four published files. Resolving question 1 by measurement **overturned its own default** and found that series `090` as scoped could not make rule 11 green, adding `AUD-011`. | `0.87.0` |
@@ -79,25 +80,6 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-- **[`RFC 052` — The ring the keyboard reveals](proposed/052-the-ring-the-keyboard-reveals.md)**
-  — proposed 2027-01-01. **Strikes `RFC 051`'s `D5`** and corrects its `§2`.
-  `RFC 051` prescribed **a new gate file** to measure `NFR-A11Y-001`'s focus
-  rings; `contrast-gate.mjs` (`SWP-001`, series `068`, 533 lines) **already
-  measures a focused outline at 3:1 against the ancestor chain excluding the
-  element**, by painted pixels rather than parsed strings. What is missing is
-  **the population** — its selector is form controls only, **no buttons and no
-  links** — and **the delivery of focus**: across all 8 files in
-  `browser-checks/`, one presses a real `Tab` but measures no ring, one
-  measures the ring but focuses programmatically, and **none names
-  `:focus-visible`**, under which an ordinary button's ring solely exists. So
-  widening the selector alone could read buttons with no ring and skip them
-  silently — a green gate over an empty population. Decides: no new file;
-  focus delivered by `Input.dispatchKeyEvent` with the check **proved able to
-  fail first** (`A11Y-006 §5`); an unpaintable ring **reported, never
-  skipped**; and the three flows left untouched. **It was first written as
-  `RFC 051 §9` E3 and withdrawn from there**: striking a decision and adding a
-  proof obligation is scope, and scope does not belong in an accepted RFC.
-
 - **[`RFC 047` — An accepted RFC takes errata, never scope](proposed/047-errata-not-scope.md)**
   — proposed 2026-12-26. One test: *does this edit change what anyone must
   do?* No, and it is errata and belongs in the accepted document; yes, and it
@@ -106,6 +88,11 @@ Open for review. Design may still change.
   forbids. Written after `RFC 045` took amendments to **nine of its twenty
   sections, plus two added outright, after the owner accepted it** — including
   a unit he had never read.
+
+`RFC 052` was proposed and accepted on 2027-01-01 and is listed above; it
+carries what had been written as `RFC 051 §9` E3 and withdrawn from there,
+because striking a decision and adding a proof obligation is scope, and scope
+does not belong in an accepted RFC.
 
 `RFC 051` was proposed, amended and accepted on 2027-01-01 and is listed
 above; its first acceptance was withdrawn the same day by the owner's

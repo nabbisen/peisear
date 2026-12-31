@@ -1,6 +1,8 @@
 # RFC 052: The ring the keyboard reveals
 
-**Status**: **Proposed** 2027-01-01 by the architect.
+**Status**: **Accepted** 2027-01-01 by the owner, *“Yes. Accepted.”*, proposed
+the same day. From here it takes **errata, never scope** — the rule whose
+misapplication to `RFC 051` is why this document exists.
 **Target**: `0.89.0`.
 **Supersedes**: `RFC 051` `D5`, and corrects `RFC 051 §2`.
 **Related spec sections**: `NFR-A11Y-001`, `NFR-A11Y-005` (`§5.3`), `§10.62`.

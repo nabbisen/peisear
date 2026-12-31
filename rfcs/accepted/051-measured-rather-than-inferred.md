@@ -393,8 +393,8 @@ level, `D5` saying *build a new gate file* and `§9` saying *do not*. That
 residual is on record as needing the owner's call. Creating a second one, in a
 document accepted the same day, is not a trade this project makes.
 
-**Its substance is unchanged and now lives in
-[`RFC 052`](../proposed/052-the-ring-the-keyboard-reveals.md)**, as decisions
+**Its substance is unchanged, was accepted 2027-01-01, and lives in
+[`RFC 052`](./052-the-ring-the-keyboard-reveals.md)**, as decisions
 rather than as a note: the gate that already measures a focused outline at 3:1,
 the selector that omits buttons and links, the fact that no gate in this
 product names `:focus-visible`, and the obligation to prove the check can fail
