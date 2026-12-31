@@ -3045,15 +3045,20 @@ Accessibility requirements are acceptance criteria per screen, not a
 final audit (`SPEC §30`).
 
 **NFR-A11Y-001 — Keyboard completeness**
-Every primary flow — list to detail to back, edit and cancel, marking a
-notification read — MUST be completable with the keyboard alone.
+The following MUST be completable with the keyboard alone: list to
+detail to back; edit and cancel; marking a notification read. **These
+three are the population** — the requirement's original wording read
+*"every primary flow — [the three] —"*, an em-dash apposition that
+could be read as defining or illustrative; closed as defining by the
+owner's decision of 2027-01-01 (`RFC 051` `D1`), since an open
+population on a P0 is a requirement no test could ever satisfy.
 *Source*: `SPEC §30.1`. *Status*: **Audited (`QA-011`, post-0.27.0) — no
 structural failure found**, with the qualification below. *Priority*: P0.
 *How it was audited, which matters as much as the result.* No browser was
 available, so **every row was assessed from real server-rendered markup, not
 driven with a keyboard.** That establishes necessary conditions — native
 interactive elements, explicit `type`, no `tabindex="-1"`, no `aria-hidden` on
-anything focusable, no `onclick`-only stand-in — across all four flows, and it
+anything focusable, no `onclick`-only stand-in — across all three flows, and it
 is sound here for a reason worth recording: **`src/components/` contains no
 ordering classes at all**, no `order-N`, no `flex-row-reverse`, so DOM order
 equals visual order and tab order can be inferred from markup. In a reordering
@@ -3065,9 +3070,17 @@ keyboard equivalent because a mouse-only drag was not enough, and
 `STATUS-001`/`STATUS-002` did the same for the list and detail surfaces under
 `DEC-021`'s no-JavaScript-path-first rule. The audit corroborates work already
 done rather than discovering that nothing was wrong.
-*Adjacent, not in the four flows*: `/settings` and sign-out are reachable only
+*Adjacent, not in the three flows*: `/settings` and sign-out are reachable only
 through the header's DaisyUI dropdown, which opens on `:focus-within` and is
 therefore keyboard-reachable — but it is their only path.
+*Correction (2027-01-01, `KEY-002`)*: this entry's status note twice read
+*"four flows"* (here, and in the adjacency note above) where the
+requirement's own sentence names three — the count was borrowed from
+its neighbour, `NFR-A11Y-006`, which genuinely names four in its own
+sentence and is a different population, overlapping only in
+notifications. The borrowing began at `QA-011`, whose own text reads
+*"The requirement names four flows"*, and nothing checked it until now
+(`RFC 051` `§9` `E1`/`E2`).
 
 **NFR-A11Y-002 — Focus management**
 After a **change made within the current document** — a control replaced in
