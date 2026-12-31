@@ -367,3 +367,73 @@ the borrowing began — *"The requirement names four flows"* — but a handoff i
 a frozen record of what was asked, not a document that is brought up to date;
 the same holds for `rfcs/done/`, the other handoffs, and the `history/`
 snapshot. **The origin is named, not rewritten.**
+
+### E3 — 2027-01-01: `§2` missed the one gate that already does most of this, and `D5` prescribes building it again
+
+**`§2` is incomplete in the way that matters most**, and `D5` is wrong as a
+consequence. Found by the architect while scoping series `092`, after the RFC
+was accepted.
+
+**`contrast-gate.mjs` (`SWP-001`, series `068`, 533 lines) already measures a
+focused outline's contrast at 3:1 against the ancestor chain excluding the
+element.** Not approximately — exactly:
+
+- its own header names **WCAG 1.4.11, non-text, 3:1** as half its remit;
+- `borderScanExpr()` calls `el.focus()`, reads `csFocus.outlineColor`, and
+  compares against `paintBgChain(chainExcl)` — *the chain excluding the
+  element* — failing below `need: 3`;
+- every colour is resolved by `fillRect` + `getImageData`, **never by string
+  parsing**, because `getComputedStyle` can hand back an `oklch(...)` string
+  this Chrome will not normalise;
+- it already carries an `unpaintable` category for a colour the canvas
+  refuses, and an exempt-and-log category for a boundary that `EDG-002 §4`
+  settled.
+
+**So `D2` and `D3` decide questions this product decided at `068` and
+implemented there.** They are not wrong — they agree with it — but the RFC
+presents them as choices to be made, and `§2` should have said the threshold,
+the mechanism and the exclusion rule were already in the tree. **`D2` and `D3`
+stand as written, restated rather than decided.**
+
+**`D5` does not stand.** It prescribes *"a new gate file"*. A new file would
+duplicate `paintLayer`, `paintBgChain`, `contrastOf`, `ancestorChain`, the
+`unpaintable` category and the non-degenerate-population sanity check, all of
+which exist. **What is actually missing is the population, not the
+mechanism**: the selector is
+
+    '.input-bordered, .select-bordered, .textarea-bordered, .checkbox'
+
+— **form controls only. Buttons and links are not in it.** That is the residue,
+stated precisely, and it is smaller than `§1` implies.
+
+**And extending that selector is not sufficient either, which is the finding
+underneath the finding.** Surveyed across all **8** files in `browser-checks/`:
+
+| File | real `Tab` | measures a ring | names `:focus-visible` |
+|---|---|---|---|
+| `drag-outcome-gate.mjs` | **yes**, 4 sites | **no** — zero `outline` mentions | no |
+| `contrast-gate.mjs` | no | **yes**, 9 `outline` mentions | no |
+| the other six | no | no | no |
+
+**No gate in this product mentions `:focus-visible`.** An ordinary button's
+ring exists *only* under that pseudo-class, and a browser is entitled to
+withhold it from programmatic focus. So `contrast-gate.mjs` with a widened
+selector may read buttons in a state that has no ring at all and **skip them
+silently** at its own `outlineStyle !== 'none'` test — a green gate over an
+empty population, which is the failure mode this RFC was written against.
+
+**Therefore the release combines two mechanisms this product already has** —
+`drag-outcome-gate.mjs`'s real `Input.dispatchKeyEvent` `Tab` and
+`contrast-gate.mjs`'s painted measurement — rather than building a third.
+**Whether that is errata or scope is arguable.** The architect's position: it
+is **errata**, because what is measured, the threshold, the population of
+flows and the status rule are all unchanged, and only the question of which
+file holds the code is answered differently. **If the owner reads it as scope,
+`D5` needs an amendment he accepts, and series `092` waits.**
+
+**Before anything is trusted, the method is proved able to fail**, which is
+`A11Y-006 §5`'s standing precedent in this repository: *"Prove each check can
+fail. Before reporting that a flow completes, break it and confirm the check
+notices."* Whether `:focus-visible` matches a real `Tab` but not `el.focus()`
+is **unmeasured here and is the first thing series `092` measures**, not an
+assumption this document makes.
