@@ -1,8 +1,15 @@
 # Series 091 — A question that is still open
 
-**Series `091` is OPEN. Rounds 1 and 2 have landed and are accepted — start
-round 3: `QST-005` and `QST-006`.** Seven units, three rounds. One commit per
-unit, in the order the rounds give.
+**Series `091` is OPEN. Five of the seven units have landed and are accepted —
+round 3 still owes [`QST-004`](./QST-004-the-four-proofs.md) and
+[`QST-005`](./QST-005-the-documents-this-release-owes.md). Take `QST-004`
+next.** Seven units, three rounds. One commit per unit.
+
+**Correction, 2026-12-31: this line previously read *"start round 3:
+`QST-005` and `QST-006`"* and left `QST-004` out.** The rounds table below
+has carried it since the series opened, but **the imperative at the top is
+what gets read**, and it named two units of three. `QST-004` is not optional
+and was never dropped — the omission was the architect's.
 
 **Round 1 and 2 status, 2026-12-31.** `QST-001`, `APX-001`, `QST-002` and
 `QST-003` are **accepted as implemented**; every gate figure in their reports
@@ -11,8 +18,14 @@ false premise in this very document — `tests/rendering.rs` is not a byte-pin
 suite, and English is the only shipped locale — and **both corrections stand;
 the handoff was wrong.** Four findings came out of that review, none of them a
 defect in those units; with one residual `QST-003` disclosed about its own
-measurement, they are **`QST-006`'s five items**. **Two block the cut**, so
-`QST-006` is not optional.
+measurement, they are **`QST-006`'s five items**. **Two blocked the cut**, and
+**`QST-006` has since landed and is accepted** (`70cd967`): both blockers are
+closed — `§6.5` no longer states a migration count, and `external-design.md`
+`§10` no longer credits a released version. It also fixed a **second** site
+for the wrong interval that this handoff never named, and preserved the
+`CHECK`-constraint test by rewriting it through a raw `UPDATE` once no Rust
+API could write an illegal value. Neither was asked for; both are the right
+call.
 
 **`QST-006` was itself rewritten once**, after the owner asked for a
 philosophy check rather than the hasty way: three of its own claims were
