@@ -268,7 +268,6 @@ sequence above went twenty minor versions stale.
 
 | Release | Theme | Governing RFC | State |
 |---|---|---|---|
-| `0.88.0` | **A question that is waiting for an answer — the one kind that earns its own behaviour.** `0.79.0` shipped one plain comment on an issue, and [`RFC 034 §2.4`](rfcs/accepted/034-what-changed-who-and-never-why.md) sets the test for anything that follows it: *“A kind must change behaviour — it must give the thing a closing condition, a trigger of its own, or a retrieval path. A kind that changes nothing is a label.”* By that test `report` is refused, `decision` waits on search, and `question` is *“the only kind that does”* earn an increment, because it brings a closing condition: asked, then answered or withdrawn. **This release is that increment and nothing past it.** What closes is **a question, never a conversation** — `§2.5` decided that a communication has no closing of its own and inherits the issue's. **The ceiling**: no mentions, no threading, no digests, no per-comment notification, no editing, no second kind — and **no indicator derives from it**, because `§2.1` refuses conversation as an indicator input, which design pillar 3 (*Non-evaluative*) and `§1.5`'s exclusion of appraisal features make normative rather than preferential. **The design is the governing RFC's and not this row's**: it must earn the kind under `§2.4`'s own test, answer `§6.5`'s four deferred questions, and answer a fifth this row adds — whether *answered* on an **open** issue is the same sentence `§2.5` refused when it rejected *closed* on an open issue, one level down. | **[`RFC 050` — A question that is still open](rfcs/accepted/050-a-question-that-is-still-open.md)**, **accepted 2026-12-30** by the owner, *“Accepted.”*, proposed the same day and **unamended**. **Entry criterion 1 is satisfied.** `050` was the next number rather than the first unused one: `000`–`049` were in use and `023` is unavailable, having been used once and withdrawn. | **Authorized** 2026-12-30 by the owner, *“Yes. Authorized.”*, proposed the same day — **the row, not the cut**. Approval of the release itself is **exit criterion 7**, a separate decision not yet asked for, and nothing here authorizes a tag, a publish or a `gh release create`. **An earlier subject — a conversation lifecycle — was authorized and withdrawn the same day; this authorization is for the row as corrected.** **Series [`091`](rfcs/handoffs/091-a-question-that-is-still-open/README.md) is open, 2026-12-30 — six units in three rounds**, and `entry_criterion_scan` passes on it, **proved by planting a broken link and watching `the_repository_satisfies_entry_criterion_1` go red** before the series was committed. **Entry criterion 2 is met by `RFC 050` itself**: `§3` decides `RFC 034 §6.5`'s four deferred questions rather than defaulting them, and `D5` answers the fifth this row added — an *answered* question on an **open** issue is ordinary, because a question is one sentence inside the discussion and not the container, *“this sentence has been answered”* saying nothing about whether the work is finished. **One gap in `RFC 050` was found while writing the units and closed by the architect rather than by a unit**: it fixes the shape and the two closing values and never names the column or the still-open state, so `QST-001` fixes `question_state` over `asked`/`answered`/`withdrawn` — `asked` rather than `open` because `issues.status` already owns that word and `D5`'s whole argument is that the two must not be confusable. **The owner may reverse that naming.** **Entry criterion 4 was not met when this row was authorized, and that is recorded rather than quietly fixed**: `0.87.0` moved the *Covers release* field in both specifications and added an Appendix C row to neither, against that field's own invariant that *“every release named in it has its own row there”*. Measured from `0.21.0`, **eight rows are absent across the two documents in five distinct releases** — `requirements.md` missing `0.30.0`, `0.31.0`, `0.87.0`, and `external-design.md` those plus `0.22.0` and `0.23.0`. Both `0.87.0` rows are now written; the four older ones are deliberately left unwritten, since the architect did not run those releases and will not reconstruct them from outside. **A rider, authorized 2026-12-30**: `APX-001` — **the check `RFC 029` `§3.2` declined**. That section measured `0.71.0`–`0.75.0`, five releases, and concluded the harm *“has not once occurred in 69 releases”*; four of the five misses predate the RFC and sit outside its window, so the harm had already happened when the sentence was written, and `0.87.0` is the latest — four releases after the check was declined because it would never fire. `§6.2` had named its own reversal condition, *“the argument against it is evidence, not principle”*, and the evidence changed; **`RFC 029 §7` is amendment 1** and the check is adopted beside rule 4, the same invariant from the other end. **The architect's half of this release**: `RFC 050`, this series, `RFC 029`'s amendment, the two Appendix C rows, and `§0.3`, which called `SPEC` **Canonical** for three months after `DEC-020` closed and `DEC-015` settled that there is no other specification in any language — a contradiction inside one document that cost this architect a wrongly-held release on 2026-12-30, reverted the same day. **Rounds 1 and 2 reviewed 2026-12-31 and accepted as implemented** — every gate figure in the four reports reproduced and matched, and two of those reports corrected a false premise in the handoff itself, both of which stand. **Four findings came out of that review, none of them a defect in the units, and two of them block this cut**: `requirements.md` `§6.5` states migration counts of 24/25/26 against a measured 25/26/27 since `0027` landed, in a sentence that advertises itself as *re-measured with `ls`, not carried forward*; and `external-design.md` `§10`'s new entry credits the feature to **`0.87.0`, a released version**, where that document's other 6 such phrasings all name releases **strictly older than the workspace version**, so this is the only one naming a release that had not shipped. **Both went unnoticed because nothing checks either** — `migration_drift` asserts the three directories agree, never a count against prose. `QST-006` carries them. **Both misses trace to incomplete acceptance criteria, not to the dev team**: the scope of adding a migration is every place that states the count, and round 1 landed CI-red twice on a third such place — a PostgreSQL version pin needing a live server, which no criterion named and no local gate can run. **And `§6.5`'s counts are removed, not corrected a third time.** On the owner's instruction to check this against his philosophy rather than take the hasty way, three of `QST-006`'s own claims were found wrong and reversed: that sentence had already gone stale once before — wrong for **four releases and four cuts** after `0024` landed — and the remedy both times was to re-measure and re-write the number, which is what guarantees a third instance. `0.81.0` already decided this exact case, removing the `Amended` field *“rather than given a reader — nothing in `crates/` read it, it had gone stale twice”*. The structural claim `migration_drift` checks is kept; the counts, which restate `ls` and have no reader, go. |
 
 **This table held no proposed row at the moment of the `0.78.0` tag on
 2026-12-10** — the **fourth** consecutive cut in that state — **and it holds one
@@ -591,6 +590,71 @@ that cut rather than deleted, because it was the only thing explaining why
 one record sat down here. **It is now true in a different form, and the form
 is the owner's**: the history is here, the plan is above, and exit criterion
 8 moves a shipped row to this section rather than merely deleting it.
+
+**`0.88.0` was cut 2026-12-31** on the owner's approval at exit criterion 7
+against `REL-0.88.0-release-candidate`, *“Approved.”*, and **its row is removed
+from the table above per exit criterion 8**. **No re-date was needed** — the
+changelog heading already read the day of the tag, the third cut running where
+that rule had nothing to do. All four `DEC-056` legs: **signed tag** (`Good
+signature`, key `25757DA6…`, tagging `0aa7d97` = `HEAD`), **pushed and confirmed
+at the remote** — remote tag object `cc4c957` identical to the local one and
+dereferencing to `0aa7d97`, with **GitHub's own verification reading `verified:
+true, reason: valid`** rather than only the local `gpg` —
+`cargo publish --workspace --locked` exit 0 with **all seven crates verified one
+at a time against crates.io and none yanked**, and the Release published
+`draft=false prerelease=false` at 14:18:17Z with the bare version as its title
+and this release's changelog section as its body, **byte-identical at 5,526
+bytes with nothing to normalise**, where `0.87.0`'s differed by GitHub's appended
+trailing newline. On the tagged commit: **CI 56/56** and **Docs 2/2**, re-derived
+from the jobs API with every job's own `head_sha` checked against `0aa7d97`
+rather than taken from the watcher that first reported them. On the release
+event: **Release 5/5 with five assets `uploaded`**, **Image 1/1**, and
+`Release surfaces`'s title job `success` (``Release '0.88.0': title matches its
+tag.``). **No leg needed repair and no job needed a re-run.**
+
+**The guard was read between legs 2 and 3, where `0.87.0`'s own record says it
+belongs.** That record discloses that at the previous cut it ran after leg 4, as
+a report where the two cuts before it had made it a gate, and that the ordering
+was *“the architect's to keep rather than to rediscover”*. It was kept.
+`Release surfaces` ran on the tag push as run `52979805708`: tag-message job
+`success`, title job correctly `skipped` on a push event — and it was read
+**before `cargo publish` started**, which is the last moment a wrong tag message
+can still be fixed, because a tag moves only before its crates publish.
+
+**Theme — the one kind that earns its own behaviour.** `RFC 034 §2.4` sets the
+test that anything following `0.79.0`'s plain comment must pass — *“a kind must
+change behaviour… a kind that changes nothing is a label”* — and `question` is
+the only kind that passes it, because it brings a closing condition: asked, then
+answered or withdrawn. **This release is that increment and nothing past it**,
+over `question_state` with `asked` rather than `open`, because `issues.status`
+already owns that word and the two must not be confusable. **It is the first
+release in five with something a user can see.**
+
+**Three documentation corrections rode with it that were not in the row when it
+was authorized**, and all three came out of the documentation audit the owner
+asked for rather than out of a unit. `SCR-05` recorded three controls as
+**`Planned (RFC 003)` that have shipped since `0.24.0`** — *Mark all read*, the
+silence-resume banner and the email opt-in prompt — which is **48 releases** of a
+screen's own table contradicting the requirements it cites. `SCR-04`'s layout box
+was torn by one column on two lines. And **`§0.3` now records two facts about
+this document's own derivation**, the load-bearing one being that **the fidelity
+of the `0.19.1` consolidation to its unopenable ancestors is not auditable from
+this repository** — written as prose rather than a list, deliberately, so that no
+reader can take it for a roadmap. **No decision is recorded on any of the areas
+it names.**
+
+**What the release does not fix is named in its own candidate, §7.** `RFC 034
+§2.4` still contradicts itself about the withdrawn `kind` column, and the
+architect's question on whether to leave it as written or amend it in a later
+release **is still open and is the owner's**. The two `spec_scan` rules the
+review produced are the next series' and not this one's: cross-document status
+agreement is **verified ready**, and label agreement is **measured and explicitly
+not ready**. **Criterion 1 was met on its own rationale and its one deviation is
+disclosed rather than resolved**: seven units landed as seven delivery commits in
+dependency order with no commit mixing two units' work, but **four acceptances
+were bundled into `8f94525`**, whose diff is the ROADMAP, one handoff and the
+series README and contains no unit work — recorded in the candidate's §3 for the
+owner's reading.
 
 **`0.87.0` was cut 2026-12-30** on the owner's approval at exit criterion 7
 against `REL-0.87.0-release-candidate`, *“Yes. Approved.”*, and **its row is
