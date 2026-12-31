@@ -79,6 +79,25 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
+- **[`RFC 052` — The ring the keyboard reveals](proposed/052-the-ring-the-keyboard-reveals.md)**
+  — proposed 2027-01-01. **Strikes `RFC 051`'s `D5`** and corrects its `§2`.
+  `RFC 051` prescribed **a new gate file** to measure `NFR-A11Y-001`'s focus
+  rings; `contrast-gate.mjs` (`SWP-001`, series `068`, 533 lines) **already
+  measures a focused outline at 3:1 against the ancestor chain excluding the
+  element**, by painted pixels rather than parsed strings. What is missing is
+  **the population** — its selector is form controls only, **no buttons and no
+  links** — and **the delivery of focus**: across all 8 files in
+  `browser-checks/`, one presses a real `Tab` but measures no ring, one
+  measures the ring but focuses programmatically, and **none names
+  `:focus-visible`**, under which an ordinary button's ring solely exists. So
+  widening the selector alone could read buttons with no ring and skip them
+  silently — a green gate over an empty population. Decides: no new file;
+  focus delivered by `Input.dispatchKeyEvent` with the check **proved able to
+  fail first** (`A11Y-006 §5`); an unpaintable ring **reported, never
+  skipped**; and the three flows left untouched. **It was first written as
+  `RFC 051 §9` E3 and withdrawn from there**: striking a decision and adding a
+  proof obligation is scope, and scope does not belong in an accepted RFC.
+
 - **[`RFC 047` — An accepted RFC takes errata, never scope](proposed/047-errata-not-scope.md)**
   — proposed 2026-12-26. One test: *does this edit change what anyone must
   do?* No, and it is errata and belongs in the accepted document; yes, and it

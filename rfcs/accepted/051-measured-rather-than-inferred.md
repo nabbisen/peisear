@@ -230,6 +230,9 @@ cut:
 
 ### D5 — a new gate file, and the CI job's own name
 
+**[Superseded 2027-01-01 — see `§9` E3 and `RFC 052`. The decision below is
+left exactly as accepted; this line is a pointer, not a change to it.]**
+
 **Decided**: a new `browser-checks/` gate rather than an extension of
 `drag-outcome-gate.mjs`, whose subject is drag outcomes and the undo control.
 **And the CI job's name is updated in the same change**, because that job's name
@@ -368,72 +371,33 @@ a frozen record of what was asked, not a document that is brought up to date;
 the same holds for `rfcs/done/`, the other handoffs, and the `history/`
 snapshot. **The origin is named, not rewritten.**
 
-### E3 — 2027-01-01: `§2` missed the one gate that already does most of this, and `D5` prescribes building it again
+### E3 — 2027-01-01: withdrawn from this document; it was scope, filed as errata
 
-**`§2` is incomplete in the way that matters most**, and `D5` is wrong as a
-consequence. Found by the architect while scoping series `092`, after the RFC
-was accepted.
+**What stood here was 70 lines and it did not belong in this document.** It
+struck `D5` and replaced the mechanism that decision prescribes. By `RFC 047`'s
+one-line test — *"Does this edit change what anyone must do?"* — that is
+**scope**: errata *"take nothing away and demand nothing new"*, and `RFC 047`
+lists **"a proof obligation struck or added"** among the things that are scope.
+It took `D5` away and demanded a new proof obligation. Scope *"does not belong
+in the accepted document at all"*.
 
-**`contrast-gate.mjs` (`SWP-001`, series `068`, 533 lines) already measures a
-focused outline's contrast at 3:1 against the ancestor chain excluding the
-element.** Not approximately — exactly:
+**Both routes agree, which is why this is acted on rather than argued.**
+`RFC 047` is still `proposed/`, so its test does not bind; the authority is
+precedent, and the precedent cited in this section's preamble — `RFC 029 §7`,
+appended `+90 −0` — appended a **measurement**. **This repository has no
+precedent for withdrawing a decision by errata.**
 
-- its own header names **WCAG 1.4.11, non-text, 3:1** as half its remit;
-- `borderScanExpr()` calls `el.focus()`, reads `csFocus.outlineColor`, and
-  compares against `paintBgChain(chainExcl)` — *the chain excluding the
-  element* — failing below `need: 3`;
-- every colour is resolved by `fillRect` + `getImageData`, **never by string
-  parsing**, because `getComputedStyle` can hand back an `oklch(...)` string
-  this Chrome will not normalise;
-- it already carries an `unpaintable` category for a colour the canvas
-  refuses, and an exempt-and-log category for a boundary that `EDG-002 §4`
-  settled.
+**And leaving it would have built the defect this architect reported against
+`RFC 034 §2.4`**: a document asserting a thing and its negation at the same
+level, `D5` saying *build a new gate file* and `§9` saying *do not*. That
+residual is on record as needing the owner's call. Creating a second one, in a
+document accepted the same day, is not a trade this project makes.
 
-**So `D2` and `D3` decide questions this product decided at `068` and
-implemented there.** They are not wrong — they agree with it — but the RFC
-presents them as choices to be made, and `§2` should have said the threshold,
-the mechanism and the exclusion rule were already in the tree. **`D2` and `D3`
-stand as written, restated rather than decided.**
-
-**`D5` does not stand.** It prescribes *"a new gate file"*. A new file would
-duplicate `paintLayer`, `paintBgChain`, `contrastOf`, `ancestorChain`, the
-`unpaintable` category and the non-degenerate-population sanity check, all of
-which exist. **What is actually missing is the population, not the
-mechanism**: the selector is
-
-    '.input-bordered, .select-bordered, .textarea-bordered, .checkbox'
-
-— **form controls only. Buttons and links are not in it.** That is the residue,
-stated precisely, and it is smaller than `§1` implies.
-
-**And extending that selector is not sufficient either, which is the finding
-underneath the finding.** Surveyed across all **8** files in `browser-checks/`:
-
-| File | real `Tab` | measures a ring | names `:focus-visible` |
-|---|---|---|---|
-| `drag-outcome-gate.mjs` | **yes**, 4 sites | **no** — zero `outline` mentions | no |
-| `contrast-gate.mjs` | no | **yes**, 9 `outline` mentions | no |
-| the other six | no | no | no |
-
-**No gate in this product mentions `:focus-visible`.** An ordinary button's
-ring exists *only* under that pseudo-class, and a browser is entitled to
-withhold it from programmatic focus. So `contrast-gate.mjs` with a widened
-selector may read buttons in a state that has no ring at all and **skip them
-silently** at its own `outlineStyle !== 'none'` test — a green gate over an
-empty population, which is the failure mode this RFC was written against.
-
-**Therefore the release combines two mechanisms this product already has** —
-`drag-outcome-gate.mjs`'s real `Input.dispatchKeyEvent` `Tab` and
-`contrast-gate.mjs`'s painted measurement — rather than building a third.
-**Whether that is errata or scope is arguable.** The architect's position: it
-is **errata**, because what is measured, the threshold, the population of
-flows and the status rule are all unchanged, and only the question of which
-file holds the code is answered differently. **If the owner reads it as scope,
-`D5` needs an amendment he accepts, and series `092` waits.**
-
-**Before anything is trusted, the method is proved able to fail**, which is
-`A11Y-006 §5`'s standing precedent in this repository: *"Prove each check can
-fail. Before reporting that a flow completes, break it and confirm the check
-notices."* Whether `:focus-visible` matches a real `Tab` but not `el.focus()`
-is **unmeasured here and is the first thing series `092` measures**, not an
-assumption this document makes.
+**Its substance is unchanged and now lives in
+[`RFC 052`](../proposed/052-the-ring-the-keyboard-reveals.md)**, as decisions
+rather than as a note: the gate that already measures a focused outline at 3:1,
+the selector that omits buttons and links, the fact that no gate in this
+product names `:focus-visible`, and the obligation to prove the check can fail
+before it is trusted. **The removed text is in this repository's history at
+`39d0929`.** Nothing is lost; it is filed where a decision can be accepted or
+refused.
