@@ -1,0 +1,254 @@
+# RFC 051: Measured rather than inferred
+
+**Status**: **Proposed** 2027-01-01 by the architect. The governing row for
+`0.89.0` was authorized earlier the same day — **the row, not the cut** — after
+an earlier subject for that release was authorized and withdrawn on the owner's
+philosophy check. **Entry criterion 1 is not satisfied until this document is
+accepted**, so no series may open on it. Approval of the release itself is
+**exit criterion 7** and has not been asked for.
+**Target**: 0.89.0
+**Related spec sections**: `NFR-A11Y-001`, `NFR-A11Y-002`, `NFR-A11Y-005`
+(`§5.3`), `§0.6`'s status vocabulary, `§10.61`–`§10.63`
+**Last updated**: 2027-01-01
+
+## Summary
+
+`NFR-A11Y-001` is **P0** — *"product-defining; violating it makes the product
+something else"* — and **has never been exercised**. Its own audit note says
+so: *"No browser was available, so every row was assessed from real
+server-rendered markup, **not driven with a keyboard**."* That audit was sound
+for what it claimed, and it claimed **necessary conditions**. Its stated open
+residue is *"that the focus ring is actually visible against each background at
+each control's size."*
+
+**The condition that forced that method is gone, and one gate in this
+repository already presses a real `Tab` for exactly this reason.**
+
+This RFC proposes driving the requirement's own flows with the keyboard and
+measuring the ring where focus lands. **It proposes no new requirement, no new
+dependency, no new gate framework, and no claim about assistive technology.**
+What it decides is narrower than it sounds: **which flows**, **what "visible"
+means**, **what the ring is measured against**, and **what status a green gate
+may reach**.
+
+## §1 — the measurement this comes from
+
+**`NFR-A11Y-001` is the register's highest-priority entry whose governing
+status is neither `Implemented` nor `Met`.** Measured 2027-01-01 across all
+**184** entries by `§0.6`'s own rule — the **last** `*Status*` line in an
+entry's body governs, which is what `spec_scan`'s `governing_status_token`
+implements — it is the only **P0** in that set; `NFR-A11Y-005` is the only P1.
+Its governing status is `Audited (QA-011, post-0.27.0) — no structural failure
+found`, and `spec_scan` maps `Audited` to **Divergent**, with its reasoning
+written out in that module rather than guessed here.
+
+**Why the markup inference was sound.** `QA-011` established that DOM order
+equals visual order, because `src/components/` contains no ordering classes at
+all. **Re-measured 2027-01-01: still 0** — no `order-N`, no `order-first`/
+`-last`/`-none`, no `flex-row-reverse`, no `flex-col-reverse`, anywhere in that
+tree. The inference the audit drew was correct and remains correct.
+
+**Why it cannot reach the residue, and why no static mechanism can.** Measured
+2027-01-01:
+
+- **`src/components/` styles no focus ring.** Every `focus:` utility in that
+  tree sits on **two lines of `layout.rs`** (`:138`, `:166`), and both belong to
+  the skip link revealing itself. No component carries a ring token at all.
+- **The ring is a served-stylesheet property**: `daisyui.min.css` carries
+  **69** `focus-visible` occurrences, `tailwind.css` **8**, `app.css` **1**.
+- **And for buttons the served stylesheets do not settle it either.** Three rule
+  blocks match `.btn` with `:focus-visible`. The ordinary one is
+  `.btn:focus-visible{outline-style:solid;outline-width:2px;outline-offset:2px}`
+  — **style, width and offset, and no `outline-color`**. Only the
+  checked-checkbox and checked-radio variants carry a colour
+  (`outline-color:var(--fallback-p,…)`); the third is a `.menu` rule ringing in
+  `transparent`. **So the painted colour of an ordinary button's focus ring is
+  the user agent's, decided at paint time.** Links are different and explicit:
+  `a:focus-visible{outline:2px solid currentColor;outline-offset:2px}`.
+
+**That is the structural argument.** A scan of component tokens cannot see a
+ring the components do not carry; a scan of the served stylesheets cannot see a
+colour the stylesheets do not state. `NFR-A11Y-005` `§10.62` already names this
+exact blind spot for text colour — *"a colour no component class token itself
+carries, which the first two mechanisms cannot see at all"*. **The focus ring
+is the same blind spot one property over**, and for buttons it is worse,
+because the value is absent from the cascade rather than merely indirect.
+
+## §2 — what already exists, so nothing is re-litigated on feasibility
+
+**Three of the four pieces are already in this repository.**
+
+- **A real browser in CI.** `browser-checks/` holds **eight** `.mjs` files: a
+  CDP harness (`cdp.mjs`), a screenshot tool (`doc-screenshots.mjs`), and
+  **six gates that CI runs**, in one job, after `cargo build -p peisear`.
+- **Real keyboard input, already proven here.** `drag-outcome-gate.mjs` defines
+  `realTabPress`, which dispatches `Input.dispatchKeyEvent` as a
+  `rawKeyDown`/`keyUp` pair with `key: 'Tab'`, and asserts on **two** surfaces
+  that *"Tab from the acted-on row lands on the undo button"*. It dispatches a
+  real `Enter` the same way. **Its own stated reason is this RFC's title**: that
+  Tab order should be *"measured rather than inferred"*.
+- **A ring-contrast instrument and a threshold, already chosen.** `EDG-001`
+  (series `066`) measured DaisyUI's own `.input:focus{outline-color:
+  oklch(var(--bc)/.2)}` at **1.52:1** on `base-100` and ~**1.51:1** on the page
+  body, against **WCAG 1.4.11's 3:1 for a control's own state** — *"and a focus
+  ring is exactly that"* — and overrode it to full `base-content`. It recorded
+  at the time that `.checkbox:focus-visible` rings at **17.21:1** and that
+  `.btn`/`a` ring in `currentColor`. **That last clause is right for links and
+  not established for buttons**, per `§1`: no stylesheet here sets a button's
+  ring colour. Recorded as an imprecision in a code comment, not a wrong claim
+  in a requirement.
+
+**The missing piece is the one this release adds**: nothing drives the
+requirement's own flows, and nothing measures the ring where focus lands.
+
+**The precedent is this requirement's own neighbour.** `NFR-A11Y-005` went
+*Not verified* (0.19.1–0.27.0) → three static mechanisms → **widened at
+`0.70.0` with a rendered browser check** (`SWP-001`, series `068`), *"not a
+fifth static mechanism"*, once the static ones could not see the rest.
+**`NFR-A11Y-001` is one step behind on the same road.**
+
+## §3 — the decisions this document asks for
+
+### D1 — the flow population is enumerated here, not inferred from prose
+
+**The requirement's own sentence cannot carry the population.** It reads
+*"Every primary flow — list to detail to back, edit and cancel, marking a
+notification read — MUST be completable with the keyboard alone"*, which parses
+as **three** items; the audit note beneath it says **"all four flows"**, twice.
+`RFC 049` settled the principle that governs this: **a rule's population is
+obtained mechanically and asserted by its own test, never inferred from prose.**
+
+**Decided**: the population is **four**, enumerated, and the gate asserts its
+own count so that a fifth flow cannot be added by a code change without the
+gate going red:
+
+1. **list → detail → back**
+2. **edit a field and save**
+3. **edit and cancel**
+4. **mark a notification read**
+
+**`/settings` and sign-out stay outside it**, exactly as the entry already says:
+they are *"adjacent, not in the four flows"*, reachable only through the
+header's DaisyUI dropdown which opens on `:focus-within`. **This RFC does not
+widen the requirement to cover them**, and a reader should not take a green gate
+as a statement about them.
+
+### D2 — "visible" means a measured ratio, not the presence of an outline
+
+**Decided**: ≥ **3:1**, WCAG 1.4.11, the same threshold and the same reasoning
+`EDG-001` already used in this product — reused rather than re-chosen.
+
+**Why not the weaker assertion.** "An outline exists" is exactly what
+`.btn:focus-visible` already guarantees, and `§1` shows that tells us nothing
+about whether anyone can see it. An unmeasurable assertion is how `QA-011`
+acquired this residue in the first place, and repeating it would be the defect
+rather than the fix.
+
+### D3 — the ring is measured against what it is drawn against
+
+**This is the detail that makes the measurement correct or wrong, so it is
+decided here and not left to the gate's code.** `outline-offset: 2px` places
+the ring **outside** the control. The relevant background is therefore **what
+sits behind the control at that offset**, not the control's own fill — which for
+a filled button is a different colour, and may be a different colour on each
+screen the control appears on.
+
+**Decided**: the gate samples the painted pixels at the ring's own position and
+compares them with the painted pixels immediately outside it, per control, on
+the screen the flow actually reaches. **Not** a token-level computation, which
+is the thing `§1` establishes cannot work.
+
+### D4 — what a green gate may do to the status, and what it may not
+
+**Decided**: on a green gate over the whole of D1's population, with the
+adjacency note preserved, `NFR-A11Y-001` becomes **`Implemented`** —
+`§0.6`'s own definition is *"shipped and covered by at least one automated
+test"*, and this would be that test.
+
+**And three things it may not do**, stated now so they are not negotiated at a
+cut:
+
+- **A narrowed gate buys no status.** If the gate covers three of the four
+  flows, the entry stays as it is. Status follows the population, not the
+  effort.
+- **A failing control is fixed or recorded, never excluded.** If a ring fails
+  3:1, the release either repairs it — `EDG-001` is the precedent, a colour
+  override in `app.css` with its reasoning in the comment — or records the
+  failure as a compliance gap. **It does not become an exclusion** so the gate
+  can be green.
+- **No status may be claimed for assistive technology.** This requirement is
+  about the keyboard. `NFR-A11Y-002` owns focus management and is already
+  `Met at 0.41.0`; announcement is neither entry's subject.
+
+### D5 — a new gate file, and the CI job's own name
+
+**Decided**: a new `browser-checks/` gate rather than an extension of
+`drag-outcome-gate.mjs`, whose subject is drag outcomes and the undo control.
+**And the CI job's name is updated in the same change**, because that job's name
+enumerates its gates and `ROADMAP.md`'s *Unscheduled work* already records an
+instance of such labels understating what they run.
+
+## §4 — what this release does not do
+
+- **It does not widen `NFR-A11Y-001`.** The requirement's words are unchanged.
+- **It does not touch `NFR-A11Y-005`**, which is `Measured and repaired` and
+  already has its rendered gate. No contrast mechanism is added.
+- **It adds no dependency.** `cdp.mjs` and Node are already what the six
+  existing gates run on.
+- **It makes no claim about screen readers, magnification, reduced motion, or
+  colour-blind rendering.** Each is a different requirement or none.
+- **It does not audit `/settings` or sign-out**, per D1.
+
+## §5 — what the product says
+
+**No user-visible string changes, and no screen changes**, unless D4's second
+clause fires and a ring colour is repaired — in which case the change is a
+stylesheet override with its measurement in its own comment, exactly as
+`EDG-001` and `PLC-001` did, and the release says so in `CHANGELOG.md` in those
+terms.
+
+**`requirements.md` changes in one place**: `NFR-A11Y-001`'s status line and
+the record of how it moved, including **the population D1 fixes** so that a
+later reader does not have to re-derive "four" from a sentence that reads as
+three.
+
+## §6 — alternatives, named so they are not rediscovered
+
+- **A fifth static mechanism.** Refused in `§1` on measurement, not on taste:
+  for an ordinary button the ring's colour is **absent from the cascade**, so
+  no static reading of components or stylesheets can produce it. This is the
+  same conclusion `NFR-A11Y-005` reached at `0.70.0` one property over.
+- **Asserting that an outline exists.** Refused in D2 — already guaranteed,
+  already uninformative.
+- **Driving all screens rather than the requirement's flows.** Refused: the
+  population would then be the architect's rather than the requirement's, which
+  is how an acceptance criterion inherits a scope nobody authorized.
+- **A human keyboard walk instead of a gate.** Named and not chosen, and this
+  is the one the owner may reverse. A gate runs on every push and a walk
+  happens once; but a machine pressing `Tab` is **not** a person using the
+  product, and no gate establishes that the experience is good. **The
+  architect's position**: the gate replaces an inference with a measurement and
+  is strictly better evidence than what the entry rests on today, so it should
+  carry the status — and if the owner wants a human walk as well, it is a
+  separate record and not a gate.
+- **Fixing the button ring colour first, without a gate.** Refused: it would
+  repair a thing nobody has measured, on a prediction about what a browser
+  paints. The gate is the measurement; the repair, if any, follows it.
+
+## §7 — what this RFC does not claim
+
+- **It does not claim the ring is currently invisible.** `§1` establishes that
+  the colour is **not determined by this product's stylesheets** for ordinary
+  buttons, which is a statement about the cascade and **not** a measurement of
+  what Chrome paints. Whether any control fails 3:1 is **unknown until the gate
+  runs**, and the first run is that measurement.
+- **It does not claim `QA-011` was wrong.** It was right about what it
+  measured and explicit about what it could not.
+- **It does not claim the four flows are every keyboard path**, only that they
+  are the population `NFR-A11Y-001` names.
+
+## §8 — the decision this document asks for
+
+**Accept this RFC**, which satisfies entry criterion 1 for `0.89.0` and settles
+D1–D5. The row is already authorized; the cut is exit criterion 7 and is not
+asked for here.

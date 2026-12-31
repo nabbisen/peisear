@@ -78,6 +78,23 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
+- **[`RFC 051` — Measured rather than inferred](proposed/051-measured-rather-than-inferred.md)**
+  — proposed 2027-01-01, against the `0.89.0` row authorized the same day.
+  `NFR-A11Y-001` is **P0** and has never been exercised: its own audit note
+  records that *“no browser was available, so every row was assessed from real
+  server-rendered markup, not driven with a keyboard”*, claiming **necessary
+  conditions** and saying so, with focus-ring visibility as its stated residue.
+  **No static mechanism can close that residue** — `src/components/` styles no
+  ring at all, and for an ordinary button the served stylesheets set
+  `outline-style`, `-width` and `-offset` but **no `outline-color`**, so the
+  painted colour is the user agent's. Decides four things and adds no
+  requirement: the **flow population**, by enumeration rather than from a
+  sentence that reads as three while its own note says four (`RFC 049`'s
+  principle); **“visible” as ≥ 3:1**, WCAG 1.4.11, the threshold `EDG-001`
+  already chose here; **what the ring is measured against**, since
+  `outline-offset` puts it outside the control; and **what status a green gate
+  may reach**, including that a narrowed gate buys none.
+
 - **[`RFC 047` — An accepted RFC takes errata, never scope](proposed/047-errata-not-scope.md)**
   — proposed 2026-12-26. One test: *does this edit change what anyone must
   do?* No, and it is errata and belongs in the accepted document; yes, and it
