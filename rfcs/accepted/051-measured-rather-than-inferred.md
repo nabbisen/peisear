@@ -313,3 +313,57 @@ three.
 **Accept this RFC**, which satisfies entry criterion 1 for `0.89.0` and settles
 D1–D5. The row is already authorized; the cut is exit criterion 7 and is not
 asked for here.
+
+## §9 — errata
+
+**Appended, not edited.** The sentences below are left standing in `§3`; this
+section corrects them. That is the precedent `RFC 029 §7` set — appended
+`+90 −0`, with the sentence it corrects left in place — and the practice
+`RFC 047` proposes to codify. **`RFC 047` is still in `proposed/`**, so it is
+cited here as a proposal and not as authority; the authority is the precedent.
+
+### E1 — 2027-01-01: `D1`'s *"three places"* is wrong; the count is **two**
+
+`D1` states that the borrowed count is wrong *"in **three** places inside
+`NFR-A11Y-001`"* and glosses that as *"twice as 'all four flows' and once as
+'adjacent, not in the four flows'"*. **That gloss is self-contradicting** —
+it describes three sites while naming two — and the measurement gives **two**.
+The word *four* occurs **exactly twice** in that entry's 25 lines
+(`requirements.md:3047`–`3071` at `bc73aed`):
+
+| Line | Text | Verdict |
+|---|---|---|
+| `3056` | *"across all four flows"* | **wrong** — the population is three |
+| `3068` | *"Adjacent, not in the four flows"* | **wrong** — same borrowed count |
+
+**This errata is the same defect `D1` is about**, committed in the sentence
+describing it: a prose count written beside its own list without being run.
+It is recorded rather than quietly fixed for that reason.
+
+### E2 — 2027-01-01: the triaged population, which `D1` did not state
+
+`D1` names the defect but never bounds it, and a correction unscoped to
+*every place that states the thing* is how such a repair goes wrong. The exact
+phrase *four flows* occurs **five** times in `requirements.md` and **three** in
+`external-design.md`. **Two of those eight are wrong — both above.** The other
+six are **correct as written and MUST NOT be changed**:
+
+- `requirements.md:3488` — `NFR-A11Y-006`'s own *"only the four flows this
+  requirement names"*. Its count.
+- `requirements.md:5629` — `NFR-CMP-008`'s compliance table, which says
+  *"Mobile completion (`NFR-A11Y-006`) verified by driving all four named
+  flows"*. Cites the right requirement.
+- `requirements.md:12175` — a release-history row, *"four flows, three
+  viewports, emulated touch, both status paths"*. `NFR-A11Y-006`'s audit, and
+  a frozen record besides.
+- `external-design.md:537` and `:2878` — **a different sense entirely**: the
+  four *destructive* flows that gained a server-rendered interstitial at
+  `0.25.0`. Nothing to do with keyboard or mobile.
+- `external-design.md:2259` — the mobile column's marker, which points at
+  `NFR-A11Y-006` by name.
+
+**Outside the two specifications, nothing is corrected.** `QA-011` is where
+the borrowing began — *"The requirement names four flows"* — but a handoff is
+a frozen record of what was asked, not a document that is brought up to date;
+the same holds for `rfcs/done/`, the other handoffs, and the `history/`
+snapshot. **The origin is named, not rewritten.**
