@@ -21,7 +21,24 @@ question surface shipped and were accepted **without this document being
 amended for them** — `§4.2` had no rows and `SCR-11` still showed the
 `0.79.0` shape — and the gap was found by the series' last unit while writing
 the Appendix C row below, because that row could not honestly say nothing
-changed.)
+changed.
+
+**And `SCR-05` said three shipped controls were planned.** *Mark all read*,
+the silence-resume banner and the email opt-in prompt each read **Planned
+(RFC 003)** in the Elements table, with two `← planned` annotations repeating
+it, while all three ship and each is pinned by a named acceptance test.
+`REQ-001` corrected the identical claim in `requirements.md` at **0.40.0** and
+left this one standing — **the same claim repaired in one half of the source
+of truth and not the other, for 48 releases.** Corrected here with the old
+wording kept in a dated note beside the table. It was found by comparing the
+two documents' status words mechanically, not by reading: **nothing checks
+that agreement today**, and nothing checks that a label quoted in a diagram is
+the label the product ships either, which is how `SCR-11`'s checkbox was
+misquoted in this same release. Both checks are scheduled, not done. **And
+`SCR-04`'s layout box was torn** — three lines one column wide of the other
+twenty — found by sweeping every bordered block in both documents rather than
+only the one being edited, and repaired with the columns re-measured
+afterwards.)
 
 **What did change is that this document is read by something.** Until
 `0.76.0` **nothing in `crates/` referenced it at all** — measured
@@ -1166,9 +1183,9 @@ there is no route by which one user requests another's dashboard
 │ Personal metrics for {name}. Visible only to you.    │
 ├──────────────────────────────────────────────────────┤
 │ ┌── what to read first (0 or 1) ──────────────────┐  │
-│ │ {title}                                          │  │
-│ │ {one supporting sentence}                        │  │
-│ └──────────────────────────────────────────────────┘  │
+│ │ {title}                                         │  │
+│ │ {one supporting sentence}                       │  │
+│ └─────────────────────────────────────────────────┘  │
 ├──────────────────────────────────────────────────────┤
 │ RIGHT NOW                            (always open)   │
 │   WIP  [3 / 5]      Load  [12 pt]                    │
@@ -1225,9 +1242,9 @@ to the recipient → `FR-NTF-009`.
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│ Inbox                            [ Mark all read ]   │  ← planned
+│ Inbox                            [ Mark all read ]   │  ← hidden when nothing unread
 ├──────────────────────────────────────────────────────┤
-│ ┌ Notifications are silenced.   [ Resume ] ┐         │  ← planned
+│ ┌ Notifications are silenced.   [ Resume ] ┐         │  ← 0.24.0, shown only while silenced
 │ └──────────────────────────────────────────┘         │
 ├──────────────────────────────────────────────────────┤
 │ ● {kind}   {factual body}                {relative}  │
@@ -1241,9 +1258,24 @@ to the recipient → `FR-NTF-009`.
 |---|---|---|
 | Notification row | Implemented | Unread marked by glyph + text, not colour alone |
 | Mark one read | Implemented | POST, recipient only |
-| Mark all read | Planned (RFC 003) | Hidden when nothing unread → `FR-NTF-005` |
-| Silence-resume banner | Planned (RFC 003) | Shown only while silenced → `FR-NTF-006` |
-| Email opt-in prompt | Planned (RFC 003) | After first notification → `FR-NTF-007` |
+| Mark all read | Implemented | Hidden when nothing unread → `FR-NTF-005` |
+| Silence-resume banner | Implemented (0.24.0) | Shown only while silenced → `FR-NTF-006` |
+| Email opt-in prompt | Implemented (0.24.0) | After first notification → `FR-NTF-007` |
+
+*Corrected 2026-12-31 (0.88.0).* All three rows above read **Planned (RFC
+003)**, and the two diagram annotations read **← planned**, while all three
+controls ship: `POST /inbox/mark-all-read` and `POST /inbox/resume` are routed
+at `app.rs:60` and `:65`, the banner and the opt-in prompt landed with
+`INBOX-001` at **0.24.0**, and each is pinned by a named acceptance test. The
+register had already been corrected — `FR-NTF-005` and `FR-NTF-006` were moved
+from *Specified (RFC 003)* to **Met** by `REQ-001` at **0.40.0**, and
+`FR-NTF-007` has read *Implemented (0.24.0)* since it shipped — so **the same
+claim was repaired in one half of the source of truth and left standing in the
+other for 48 releases.** `Mark all read` is dated no further than
+*Implemented*: its route has existed since 0.17.0, but the release that first
+satisfied the hidden-when-nothing-unread limb was not established here and is
+not asserted. Found by a cross-document status comparison, not by reading; the
+check that would have caught it does not exist yet.
 
 **Messages.** Notification bodies are factual descriptions. Severity is
 limited to Info and Watch → `FR-NTF-003`.

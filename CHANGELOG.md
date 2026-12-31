@@ -66,6 +66,38 @@ itself — ship without an indicator that has no data model behind it — is
 unchanged; only its arithmetic was wrong, and it was wrong on the day it was
 written rather than having gone stale.
 
+**Three published statements that a shipped control was planned are
+corrected.** `external-design.md`'s inbox screen listed *Mark all read*, the
+silence-resume banner and the email opt-in prompt as **Planned (RFC 003)**,
+and annotated two of them `← planned` in the layout sketch. All three ship:
+the routes are live, the banner and the opt-in prompt landed at **0.24.0**,
+and each is pinned by a named acceptance test. The requirements register had
+already been fixed — `REQ-001` moved two of the three off *Specified (RFC
+003)* at **0.40.0** — so the same claim was repaired in one half of the source
+of truth and left standing in the other for 48 releases. *Mark all read* is
+dated no further than *Implemented*, because the release that first satisfied
+its hidden-when-nothing-unread half was not established and is not asserted.
+
+**And `SCR-04`'s layout box was torn.** Three of its lines sat one column wide
+of the other twenty, so the dashboard's *what to read first* panel broke its
+own right border in the published page. Found by indexing the border glyph per
+line and asserting one column — the same measurement that found `SCR-11`'s
+tear earlier in this release, run this time across every bordered block in
+both specifications rather than the one being edited. No rule sees box
+geometry: the render check reads emphasis and link syntax, and is blind inside
+a fenced block.
+
+**And `requirements.md §0.3` now says what cannot be checked.** This register
+was derived from documents that cannot be published, and the 0.19.1 snapshots
+in `history/` are the consolidation of them rather than the sources, so
+comparing today's document against those measures drift since consolidation
+and never the faithfulness of the consolidation itself. A reader deserves to
+know that the check is impossible rather than that there is nothing to check.
+The same paragraph records that the readable part of the provenance was
+compared against this register and the comparison was not empty, and names
+what has no counterpart here — while stating plainly that it decides nothing:
+`§11` is where deliberately-unscheduled scope lives, and none of it is there.
+
 The `peisear-web` library suite goes **349 → 359**, and the `issue_comments`
 integration suite holds **27**. Series `091`, seven units in three rounds,
 governed by `RFC 050`.

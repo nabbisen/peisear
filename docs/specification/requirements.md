@@ -27,7 +27,17 @@ unchanged and `FR-HLT-001` is untouched — only the arithmetic was wrong, and
 dated at source it was wrong the day it was written rather than having gone
 stale. **This document's Appendix C row and `external-design.md`'s land in the
 same release**, which is the behaviour `APX-001` and `RFC 029 §7`'s rule 5
-exist to require.)
+exist to require.
+
+**And `§0.3` now records two facts about this document's own derivation.**
+That fidelity of the 0.19.1 consolidation to its unopenable ancestors is **not
+auditable from this repository** — comparing this document against `history/`
+checks drift since consolidation and never the consolidation itself, both
+sides inheriting any transcription error equally — and that the readable part
+of the provenance was measured against this register and **the comparison was
+not empty**, with the areas named. **Neither is a scope decision, and the
+paragraph says so**: `§11` holds what was accepted in principle and
+deliberately not scheduled, and none of these is there.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**
@@ -313,6 +323,32 @@ answered it since 2026-09-24 (`537e671`, reverted by `4b6f790`). The
 promise is not reworded but **withdrawn**: `§10` records what checking
 has found against the requirements as written, which is the only thing
 it was ever able to record.
+
+*Measured 2026-12-31 (0.88.0).* Two facts about the derivation above,
+recorded because the question *could a requirement have been lost?* has
+been asked of this document and the answer was not in it. **First,
+fidelity is not auditable from this repository.** `SPEC`, `GUI` and
+`KICK` cannot be opened, and the 0.19.1 documents under
+[history](./history/) are the **consolidation** of them — Appendix C's
+own row for that baseline says so — so comparing this document against
+those checks drift since consolidation and never the faithfulness of
+the consolidation itself, both sides inheriting any transcription error
+equally. A reader meeting *"none of them can be opened"* above should
+read it as *the check is impossible*, not as *there is nothing to
+check*. **Second, the readable part of the provenance was compared
+against this register, and the comparison was not empty.** These
+product areas appear in it with no counterpart here: project
+milestones, release scopes, a project activity log, and a guided
+onboarding path. These are implemented narrower than it asks: backlog
+readiness states and a project-level backlog, bulk actions beyond
+sprint assignment, named and shareable saved views, a timeline view,
+project overview cards, and project export. **No decision is recorded
+on any of them, and this paragraph is not one** — it states a
+measurement, and promises, schedules and declines nothing; `§11` holds
+what was accepted in principle and deliberately not scheduled, and none
+of these is there. `DEC-015` settles which document governs. It does
+not say that everything worth requiring was captured, and the sources
+were first read and counted three months after `DEC-020` closed.
 
 ### 0.4 Normative keywords
 
