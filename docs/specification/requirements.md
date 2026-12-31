@@ -6026,10 +6026,10 @@ the still-open choice above, not a foregone one.
 *Correction (0.88.0, `QST-005`)*: this decision sentence read *"ship
 the **five-indicator set** this assessment describes rather than hold
 the health feature for a **sixth indicator** with no data model behind
-it."* Both numbers were wrong. The assessment's own paragraph above,
-three lines up, already names **six** implemented indicators
-(Throughput, Staleness, Activity, Bus factor, Long-stale, WIP
-compliance), matching the code (`peisear_core::project_health::ALL_INDICATORS`,
+it."* Both numbers were wrong. This entry's own opening paragraph
+already names **six** implemented indicators (Throughput,
+Staleness, Activity, Bus factor, Long-stale, WIP compliance),
+matching the code (`peisear_core::project_health::ALL_INDICATORS`,
 six `IndicatorKind` variants) — so the shipped set is six, not five,
 and `Dependency tightness`, the one this decision declines, is the
 **seventh** it would make, not the sixth. Found by `QST-004` (series

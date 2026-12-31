@@ -1336,8 +1336,9 @@ it. This screen never mutates.
 ├──────────────────────────────────────────────────────┤
 │ CONVERSATION                                         │  ← 0.79.0, RFC 034
 │   {author} {instant}         [ Question ]            │  ← badge, 0.88.0, if asked
-│   {body}      [ Delete ] [ Answer ] [ Withdraw ]      │  ← author/write access, while asked
-│   [ textarea ]  [ ] Ask a question     [ Comment ]    │  ← write access, not editing
+│   {body}      [ Delete ] [ Answer ] [ Withdraw ]     │  ← Delete: author. Answer/Withdraw: write access, while asked
+│   [ textarea ]                                       │  ← write access, not editing
+│   [ ] Ask this as a question            [ Comment ]  │  ← 0.88.0, unchecked by default
 └──────────────────────────────────────────────────────┘
 ```
 
@@ -1395,7 +1396,7 @@ for the assignee.
 | Write access, edit mode (`SCR-12`) | List; **the comment form is absent** — no write form sits beside the edit form, by the same reasoning `§7.4`'s own form contract states for every other write control on this screen |
 | A comment authored by the current user, author still has write access | That comment's own row carries a `Delete` action → `SCR-33` |
 | A comment authored by another user, or by a now-demoted former author | No `Delete` action on that row |
-| Write access, read mode, not editing | The comment form carries an *Ask a question* checkbox (`is_question`), unchecked by default |
+| Write access, read mode, not editing | The comment form carries an *Ask this as a question* checkbox (`is_question`), unchecked by default |
 | A comment is marked a question | Its row carries a badge — **Question**, **Answered**, or **Withdrawn**, never *closed* — `§10.2` |
 | A comment's question state is `asked`, and the viewer has write access | That row also carries `Answer` and `Withdraw` actions, regardless of who asked it — `D2`: whoever may modify the issue may close any question on it, not the asker alone |
 | A comment's question state is `answered` or `withdrawn`, or it is a plain comment | No `Answer`/`Withdraw` action on that row |

@@ -1,13 +1,55 @@
 # Series 091 — A question that is still open
 
-**Series `091` is OPEN. Six of the seven units have landed and are accepted —
-[`QST-005`](./QST-005-the-documents-this-release-owes.md) is the last one.
-Take it next.** Seven units, three rounds. One commit per unit.
+**Series `091` is CLOSED. All seven units have landed and are accepted —
+[`QST-005`](./QST-005-the-documents-this-release-owes.md) was the last one.
+There is nothing in this series to take.** Seven units, three rounds. Do not
+wait on a relay for this series: the next instruction arrives with the next
+series, which is not open yet, because `0.88.0` has not been cut and the cut
+is the owner's to approve.
 
-**`QST-005`'s scope grew on 2026-12-31, before it started**: it now also
-carries **`§10.1`'s two wrong numbers**, found by `QST-004`. Read that
-section of the unit — `§10.1` was in no unit, and the addition is written
-down rather than folded in silently.
+**`QST-005` is accepted (`fbcb437`), and it went past its own criteria to
+close a gap nobody had assigned.** Writing `external-design.md`'s Appendix C
+row, it found that row could not honestly say *nothing changed*: `QST-002`'s
+`answer`/`withdraw` routes and `QST-003`'s checkbox, badge and actions had
+shipped and been accepted **with that document never amended for them** —
+`§4.2` had no route rows and `SCR-11`'s layout still showed the 0.79.0 shape.
+Verified: of this series' commits, only `00eac43` touched that document
+before this unit, and only to add `§10.2`'s vocabulary entry. It fixed the
+gap rather than only reporting it, which is the right call, and said plainly
+that it was outside its criteria.
+
+**Four corrections the architect made in the acceptance commit**, all in the
+two specifications, none of them a defect in the unit's reasoning: `SCR-11`'s
+diagram had its right border one column out on both new lines, so the
+published box was torn; that diagram's own convention is that `[ X ]` quotes
+the shipped label, and the checkbox was written *Ask a question* where the
+product says **Ask this as a question** (two occurrences, both introduced
+here, none anywhere else in `docs/`); the `[ Delete ]` annotation had acquired
+*while asked*, which is false for `Delete`; and `§10.1`'s correction note
+pointed at *"the assessment's own paragraph above, three lines up"* when the
+paragraph naming six is this entry's opening one (`requirements.md:6000`–
+`6003` at this commit, against the corrected sentence at `:6016`) — and the
+paragraph actually labelled *Assessment* is a different one that does not
+name six. A positional claim inside a note correcting a miscount is worth
+getting right, so the note now names no distance at all.
+
+**One residual found while checking this unit's citations, reported and not
+repaired**: `RFC 034` `§2.4` contradicts itself in one sentence — *"**So the
+first increment ships one plain kind** — and ships it behind a `kind` column
+the **application** owns, following `0010`'s decision and not `0006`'s **and
+it ships no column to record one.**"* The closing clause was appended at
+`47711ac` (2026-12-10) when the column was withdrawn, and the clause it
+contradicts was left standing; the document's six other mentions of that
+column (lines 6, 60, 63, 122, 623, 1024) all name it as withdrawn, so this
+is the one site that still asserts it ships. It predates this series, it is in an accepted RFC governing
+`0.79.0`, and `§11`'s new note and `RFC 050 §6` both lean on *no `kind`
+column exists* — so a reader who checks the citation finds a sentence saying
+both. Not this unit's doing and not a blocker for this release; it needs the
+owner's call on whether an accepted RFC is amended now or as errata.
+
+**`QST-005`'s scope grew on 2026-12-31, before it started**: it also
+carried **`§10.1`'s two wrong numbers**, found by `QST-004`. `§10.1` was in
+no unit, and the addition was written down rather than folded in silently.
 
 **Earlier correction, 2026-12-31**: this line once read *"start round 3:
 `QST-005` and `QST-006`"* and left `QST-004` out. The rounds table carried it
