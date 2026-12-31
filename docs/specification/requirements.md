@@ -329,7 +329,7 @@ recorded because the question *could a requirement have been lost?* has
 been asked of this document and the answer was not in it. **First,
 fidelity is not auditable from this repository.** `SPEC`, `GUI` and
 `KICK` cannot be opened, and the 0.19.1 documents under
-[history](./history/) are the **consolidation** of them — Appendix C's
+`history/` are the **consolidation** of them — Appendix C's
 own row for that baseline says so — so comparing this document against
 those checks drift since consolidation and never the faithfulness of
 the consolidation itself, both sides inheriting any transcription error
