@@ -1,6 +1,11 @@
 # RFC 051: Measured rather than inferred
 
-**Status**: **Proposed** 2027-01-01 by the architect. The governing row for
+**Status**: **Proposed** 2027-01-01 by the architect, **accepted the same day and
+amended the same day before that acceptance took effect**, on the owner's
+*“verify carefully it matches my fundamental philosophy”* — which struck `D1`
+outright. The amendment is made **in place because this document is still in
+`proposed/`**; once it is in `accepted/` it would take errata, never scope
+(`RFC 047`). **The acceptance is therefore asked for again, on this text.** The governing row for
 `0.89.0` was authorized earlier the same day — **the row, not the cut** — after
 an earlier subject for that release was authorized and withdrawn on the owner's
 philosophy check. **Entry criterion 1 is not satisfied until this document is
@@ -109,29 +114,56 @@ fifth static mechanism"*, once the static ones could not see the rest.
 
 ## §3 — the decisions this document asks for
 
-### D1 — the flow population is enumerated here, not inferred from prose
+### D1 — the flow population is **three**, and the “four” belongs to another requirement
 
-**The requirement's own sentence cannot carry the population.** It reads
-*"Every primary flow — list to detail to back, edit and cancel, marking a
-notification read — MUST be completable with the keyboard alone"*, which parses
-as **three** items; the audit note beneath it says **"all four flows"**, twice.
-`RFC 049` settled the principle that governs this: **a rule's population is
-obtained mechanically and asserted by its own test, never inferred from prose.**
+**The first draft of this section got this wrong, and the error is instructive
+enough to keep.** It read the requirement's sentence as three items, read the
+audit note's *"all four flows"* as authoritative, and **invented a fourth flow**
+— *"edit a field and save"* — to reconcile them. It then presented that as a
+decision derived from `RFC 049`'s principle that *a rule's population is
+obtained mechanically and asserted by its own test, never inferred from prose*.
+**Inventing a member to match a count is that principle's exact opposite.**
 
-**Decided**: the population is **four**, enumerated, and the gate asserts its
-own count so that a fifth flow cannot be added by a code change without the
-gate going red:
+**What the measurement shows.** `NFR-A11Y-001`'s normative sentence names
+**three** flows: *list to detail to back*, *edit and cancel*, *marking a
+notification read*. The **four** comes from its neighbour. `NFR-A11Y-006 —
+Mobile completion of key flows` names four in its own normative sentence —
+*"reviewing and reading notifications; viewing `/today`; changing issue status
+from the issue detail; viewing today's calendar"* — is `Met`, P1, and is the
+requirement `external-design.md` points at: *"**Required** in the mobile column
+marks the four flows that MUST complete on a phone → `NFR-A11Y-006`"*.
+**The two sets are not the same**: they overlap in notifications alone, and
+`NFR-A11Y-001`'s list-to-detail-to-back and edit-and-cancel appear in neither of
+`NFR-A11Y-006`'s remaining three.
+
+**So a P0's status note has carried a neighbouring P1's flow count since
+`QA-011` (post-0.27.0)**, in **three** places inside `NFR-A11Y-001` — twice as
+*"all four flows"* and once as *"adjacent, not in the four flows"* — and
+**nothing checks it**, which is how it survived every release since.
+
+**Decided**: the population is the **three** the requirement's own sentence
+names, the gate asserts its own count of three, and **this release corrects the
+three occurrences of the wrong count** in that entry.
 
 1. **list → detail → back**
-2. **edit a field and save**
-3. **edit and cancel**
-4. **mark a notification read**
+2. **edit and cancel**
+3. **mark a notification read**
 
-**`/settings` and sign-out stay outside it**, exactly as the entry already says:
-they are *"adjacent, not in the four flows"*, reachable only through the
-header's DaisyUI dropdown which opens on `:focus-within`. **This RFC does not
-widen the requirement to cover them**, and a reader should not take a green gate
-as a statement about them.
+**`/settings` and sign-out stay outside it**, as the entry already says —
+reachable only through the header's DaisyUI dropdown, which opens on
+`:focus-within`. The correction changes that note's *count*, not its substance.
+
+**One thing in this decision is the owner's and not the architect's.** The
+sentence reads *"**Every** primary flow — [the three] —"*, and an em-dash
+apposition can be defining or illustrative. Closing it at three reads it as
+defining. **That is a narrowing of an apparently open obligation on a P0**, and
+narrowing it silently through a gate's scope would be the worse way to do it.
+`NFR-A11Y-006`, which closed its population in its own sentence with a
+semicolon list, is the shape this entry should have had. **The architect's
+position**: read it as defining and say so in the entry, because an open
+population on a P0 is a requirement no test can ever satisfy, and three named
+flows measured beats "every flow" inferred. **If the owner reads it as
+illustrative, the gate still ships and the status does not move** — see D4.
 
 ### D2 — "visible" means a measured ratio, not the presence of an outline
 
@@ -160,15 +192,18 @@ is the thing `§1` establishes cannot work.
 
 ### D4 — what a green gate may do to the status, and what it may not
 
-**Decided**: on a green gate over the whole of D1's population, with the
-adjacency note preserved, `NFR-A11Y-001` becomes **`Implemented`** —
+**Decided**: on a green gate over the whole of D1's population — **all three
+flows** — with the adjacency note preserved and its count corrected,
+`NFR-A11Y-001` becomes **`Implemented`**, **and only if the owner accepts D1's
+reading of “every primary flow”**; if he reads it as illustrative the gate
+still ships, the count is still corrected, and the status stays as it is —
 `§0.6`'s own definition is *"shipped and covered by at least one automated
 test"*, and this would be that test.
 
 **And three things it may not do**, stated now so they are not negotiated at a
 cut:
 
-- **A narrowed gate buys no status.** If the gate covers three of the four
+- **A narrowed gate buys no status.** If the gate covers two of the three
   flows, the entry stays as it is. Status follows the population, not the
   effort.
 - **A failing control is fixed or recorded, never excluded.** If a ring fails
@@ -176,6 +211,15 @@ cut:
   override in `app.css` with its reasoning in the comment — or records the
   failure as a compliance gap. **It does not become an exclusion** so the gate
   can be green.
+- **And a repair may not replace a user agent's own ring with a fixed colour
+  on one measurement.** `§1` establishes that an ordinary button's ring colour
+  comes from the user agent, not from this product. A browser that chooses that
+  colour may be choosing it **to be visible against whatever is behind it**, and
+  pinning it to one value would defeat that on every background except the one
+  measured. **Unmeasured, and stated as a constraint rather than a finding**:
+  where the failing ring is one this product's own stylesheets colour, repair it
+  as `EDG-001` did; where it is the user agent's, **record it and bring it**
+  rather than override it in the same release.
 - **No status may be claimed for assistive technology.** This requirement is
   about the keyboard. `NFR-A11Y-002` owns focus management and is already
   `Met at 0.41.0`; announcement is neither entry's subject.
@@ -190,7 +234,11 @@ instance of such labels understating what they run.
 
 ## §4 — what this release does not do
 
-- **It does not widen `NFR-A11Y-001`.** The requirement's words are unchanged.
+- **It does not widen `NFR-A11Y-001`.** Its **normative sentence is unchanged**.
+  What this release does change in that entry is **a count that was always
+  wrong** (D1) and, if the owner accepts D1's reading, one sentence saying the
+  three named flows are the population. **Neither adds an obligation**; the
+  first removes a borrowed number and the second closes an open one.
 - **It does not touch `NFR-A11Y-005`**, which is `Measured and repaired` and
   already has its rendered gate. No contrast mechanism is added.
 - **It adds no dependency.** `cdp.mjs` and Node are already what the six
@@ -231,6 +279,12 @@ three.
   is strictly better evidence than what the entry rests on today, so it should
   carry the status — and if the owner wants a human walk as well, it is a
   separate record and not a gate.
+- **Taking the audit note's “four” and enumerating four flows.** **This RFC's
+  own first draft, withdrawn on the owner's philosophy review** the day it was
+  accepted. It invented *“edit a field and save”* to reach four, and cited
+  `RFC 049` while doing the thing `RFC 049` forbids. **Recorded rather than
+  deleted**, the same way `RFC 025 §6` records the draft this architect's
+  predecessor had reversed there.
 - **Fixing the button ring colour first, without a gate.** Refused: it would
   repair a thing nobody has measured, on a prediction about what a browser
   paints. The gate is the measurement; the repair, if any, follows it.
@@ -244,8 +298,11 @@ three.
   runs**, and the first run is that measurement.
 - **It does not claim `QA-011` was wrong.** It was right about what it
   measured and explicit about what it could not.
-- **It does not claim the four flows are every keyboard path**, only that they
-  are the population `NFR-A11Y-001` names.
+- **It does not claim the three flows are every keyboard path**, only that they
+  are the population `NFR-A11Y-001`'s own sentence names.
+- **It does not claim `NFR-A11Y-006` is wrong.** That requirement names its four
+  flows correctly, in its own sentence, and is `Met`. What is wrong is
+  `NFR-A11Y-001` having borrowed its count.
 
 ## §8 — the decision this document asks for
 

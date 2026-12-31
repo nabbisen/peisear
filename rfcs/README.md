@@ -88,9 +88,10 @@ Open for review. Design may still change.
   ring at all, and for an ordinary button the served stylesheets set
   `outline-style`, `-width` and `-offset` but **no `outline-color`**, so the
   painted colour is the user agent's. Decides four things and adds no
-  requirement: the **flow population**, by enumeration rather than from a
-  sentence that reads as three while its own note says four (`RFC 049`'s
-  principle); **“visible” as ≥ 3:1**, WCAG 1.4.11, the threshold `EDG-001`
+  requirement: the **flow population**, which is the **three** its own sentence
+  names — the *“four”* in its status note is **`NFR-A11Y-006`'s count for a
+  different and non-identical set**, borrowed since `QA-011` and corrected here;
+  **“visible” as ≥ 3:1**, WCAG 1.4.11, the threshold `EDG-001`
   already chose here; **what the ring is measured against**, since
   `outline-offset` puts it outside the control; and **what status a green gate
   may reach**, including that a narrowed gate buys none.
