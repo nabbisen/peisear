@@ -31,6 +31,7 @@ Design settled. Implementation may begin.
 
 | ID | Title | Target |
 |----|-------|--------|
+| 051 | [Measured rather than inferred](./accepted/051-measured-rather-than-inferred.md) — **accepted 2027-01-01** by the owner, *“Yes. Accepted.”*, proposed the same day and **amended once before that acceptance took effect**, his philosophy check having struck `D1`. `NFR-A11Y-001` is **P0** and had never been exercised: its own audit note records that *“no browser was available, so every row was assessed from real server-rendered markup, not driven with a keyboard”*, claiming **necessary conditions** and saying so, with focus-ring visibility as its stated residue. **No static mechanism can close that residue** — `src/components/` styles no ring at all, and for an ordinary button the served stylesheets set `outline-style`, `-width` and `-offset` but **no `outline-color`**, so the painted colour is the user agent's; this is `NFR-A11Y-005` `§10.62`'s blind spot one property over, and that requirement answered the same shape at `0.70.0` with a rendered check. Decides four things and adds no requirement: the **flow population**, which is the **three** the requirement's own sentence names — **the *“four”* in its status note is `NFR-A11Y-006`'s count for a different and non-identical set, borrowed since `QA-011` and wrong in three places ever since**, and `D1`'s first draft invented a fourth flow to reconcile them, which is the error the owner's check caught; **“visible” as ≥ 3:1**, WCAG 1.4.11, the threshold `EDG-001` already chose here; **what the ring is measured against**, since `outline-offset` puts it outside the control; and **what status a green gate may reach**, including that a narrowed gate buys none and that a repair may not pin a user agent's own ring to one colour. | 0.89.0 |
 | 050 | [A question that is still open](./accepted/050-a-question-that-is-still-open.md) — **accepted 2026-12-30** by the owner, *“Accepted.”*, proposed the same day and **unamended**. `RFC 034 §2.4` had already decided that **`question` is the only kind that earns its own behaviour**, because it brings a closing condition; this designs that condition and nothing else — **one nullable column** on `issue_comments` with `NULL` meaning *not a question*, **two closing values** (*answered*, *withdrawn*), closing always **explicit and never inferred**, and who may close **delegated to `§2.2`'s existing rule** rather than defining new permissions. It makes the argument `§2.4` asserted without making: a conversation's closedness would contradict its container's, but a question is **one sentence inside** that conversation, so *answered* on an open issue and *open* on a done issue are both ordinary — and the second is how **something is wrong with finished work** gets said. The wording is part of the decision: the UI says *answered* and *withdrawn*, **never *closed***, which is the word the issue's own lifecycle owns. `§6.5`'s four deferred questions are **decided rather than defaulted**, which entry criterion 2 requires. **No indicator derives from it** — `§2.1` and normative design pillar 3 make that a refusal, not an omission — and two of the architect's own earlier measurements are corrected inside `§1` rather than repaired silently. | `0.88.0` |
 | 049 | [The other direction](./accepted/049-the-other-direction.md) — **accepted 2026-12-29** by the owner, *“Accepted.”*, proposed the same day. Every documentation mechanism here runs **document → tree**: it takes a claim that is written and checks it, so **omission is invisible by construction**. The 2026-12-29 audit measured **45 corrections across 22 files**, the oldest standing **73 of 80 releases**. This decides the direction and the principle that makes it mechanisable — **a rule's population is obtained mechanically and asserted by its own test, never inferred from prose** — honouring `REQ-003`'s bound rather than relaxing it. Two rules follow: **11**, rule 10 read backwards over the register's own backend list, and **12**, `docs/README.md`'s link set against `docs/` both ways, which is rule 3's shape aimed at a second pair. **Corrections land before either rule** (`DOCS-005`). **Accepted twice**: the first acceptance came with *“verify carefully it matches my fundamental philosophy”* and the check found four false present-tense claims and three deferred decisions, so the text went back — `TT-007` had been cited as an ordering record it is not, through four published files. Resolving question 1 by measurement **overturned its own default** and found that series `090` as scoped could not make rule 11 green, adding `AUD-011`. | `0.87.0` |
 | 048 | [A test owns its database](./accepted/048-a-test-owns-its-database.md) — **accepted 2026-12-27** by the owner, *“Yes.”*, proposed 2026-12-26. **Supersedes [`RFC 045`](./archive/045-a-database-nobody-resets.md)** rather than amending it, and says why that choice was the architect's and rejectable. `ISO-001` measured both designs: a database per test closes **all three** races this work found, costs **+3s and +12s** per step on CI's own runner, and is **24 lines smaller** because it deletes the guard `RFC 045` itself added. **One rule — a test owns its database** — with writing only rows it alone names kept as a named, enumerated exception rather than an equal second option. **The cleanup fix lands first** and may stop the release, which `§8` calls a success rather than a failure; `SED-001` step 2 is **cancelled**; both backends **unpin**. **Accepted three times**: the first two acceptances came with *“verify carefully it matches my fundamental philosophy”* and each verification found three false statements in it, all six being present-tense claims about this repository that carried no citation — the rule itself was narrowed, a census corrected, and a release-stopping bound restated after its figure proved wrong by twentyfold. The third acceptance moved the rule's reader into `§5.2`, so the rule arrives in the same commit as the check that reads it. | `0.86.0` |
@@ -78,24 +79,6 @@ RFC 008 shipped in 0.29.0 and moved to `done/`.
 
 Open for review. Design may still change.
 
-- **[`RFC 051` — Measured rather than inferred](proposed/051-measured-rather-than-inferred.md)**
-  — proposed 2027-01-01, against the `0.89.0` row authorized the same day.
-  `NFR-A11Y-001` is **P0** and has never been exercised: its own audit note
-  records that *“no browser was available, so every row was assessed from real
-  server-rendered markup, not driven with a keyboard”*, claiming **necessary
-  conditions** and saying so, with focus-ring visibility as its stated residue.
-  **No static mechanism can close that residue** — `src/components/` styles no
-  ring at all, and for an ordinary button the served stylesheets set
-  `outline-style`, `-width` and `-offset` but **no `outline-color`**, so the
-  painted colour is the user agent's. Decides four things and adds no
-  requirement: the **flow population**, which is the **three** its own sentence
-  names — the *“four”* in its status note is **`NFR-A11Y-006`'s count for a
-  different and non-identical set**, borrowed since `QA-011` and corrected here;
-  **“visible” as ≥ 3:1**, WCAG 1.4.11, the threshold `EDG-001`
-  already chose here; **what the ring is measured against**, since
-  `outline-offset` puts it outside the control; and **what status a green gate
-  may reach**, including that a narrowed gate buys none.
-
 - **[`RFC 047` — An accepted RFC takes errata, never scope](proposed/047-errata-not-scope.md)**
   — proposed 2026-12-26. One test: *does this edit change what anyone must
   do?* No, and it is errata and belongs in the accepted document; yes, and it
@@ -104,6 +87,11 @@ Open for review. Design may still change.
   forbids. Written after `RFC 045` took amendments to **nine of its twenty
   sections, plus two added outright, after the owner accepted it** — including
   a unit he had never read.
+
+`RFC 051` was proposed, amended and accepted on 2027-01-01 and is listed
+above; its first acceptance was withdrawn the same day by the owner's
+philosophy check, which struck its `D1`, and the text went back before the
+acceptance took effect.
 
 `RFC 046` was proposed 2026-12-26 and **withdrawn the same
 day, before acceptance**, when the owner's *“verify carefully it matches my

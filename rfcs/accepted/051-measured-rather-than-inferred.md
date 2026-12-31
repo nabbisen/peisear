@@ -1,11 +1,14 @@
 # RFC 051: Measured rather than inferred
 
-**Status**: **Proposed** 2027-01-01 by the architect, **accepted the same day and
-amended the same day before that acceptance took effect**, on the owner's
-*“verify carefully it matches my fundamental philosophy”* — which struck `D1`
-outright. The amendment is made **in place because this document is still in
-`proposed/`**; once it is in `accepted/` it would take errata, never scope
-(`RFC 047`). **The acceptance is therefore asked for again, on this text.** The governing row for
+**Status**: **Accepted** 2027-01-01 by the owner, *“Yes. Accepted.”*, proposed
+the same day and **amended once before acceptance took effect**. The first
+acceptance came with *“verify carefully it matches my fundamental philosophy”*,
+and that check **struck `D1` outright** — it had invented a flow to match a
+count borrowed from another requirement — so the text went back and was accepted
+again on this version. The amendment was made **in place while the document was
+still in `proposed/`**; from here it takes **errata, never scope** (`RFC 047`).
+**Entry criterion 1 is satisfied by this acceptance.** Approval of the release
+itself is **exit criterion 7** and has not been asked for. The governing row for
 `0.89.0` was authorized earlier the same day — **the row, not the cut** — after
 an earlier subject for that release was authorized and withdrawn on the owner's
 philosophy check. **Entry criterion 1 is not satisfied until this document is
@@ -162,8 +165,10 @@ narrowing it silently through a gate's scope would be the worse way to do it.
 semicolon list, is the shape this entry should have had. **The architect's
 position**: read it as defining and say so in the entry, because an open
 population on a P0 is a requirement no test can ever satisfy, and three named
-flows measured beats "every flow" inferred. **If the owner reads it as
-illustrative, the gate still ships and the status does not move** — see D4.
+flows measured beats "every flow" inferred. **Decided by the owner 2027-01-01**, accepting this
+RFC on the question as put: *“every primary flow”* is **defining**, the three
+named flows are the population, and the entry says so. The illustrative reading
+is recorded as what was offered and not taken.
 
 ### D2 — "visible" means a measured ratio, not the presence of an outline
 
@@ -194,9 +199,8 @@ is the thing `§1` establishes cannot work.
 
 **Decided**: on a green gate over the whole of D1's population — **all three
 flows** — with the adjacency note preserved and its count corrected,
-`NFR-A11Y-001` becomes **`Implemented`**, **and only if the owner accepts D1's
-reading of “every primary flow”**; if he reads it as illustrative the gate
-still ships, the count is still corrected, and the status stays as it is —
+`NFR-A11Y-001` becomes **`Implemented`** — the condition this
+clause carried is met, D1's reading having been accepted 2027-01-01 —
 `§0.6`'s own definition is *"shipped and covered by at least one automated
 test"*, and this would be that test.
 
