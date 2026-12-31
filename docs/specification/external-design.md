@@ -2,17 +2,26 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.87.0` (**Nothing this document describes changed.**
-One leg — `RFC 049`, series `090`, eleven units — and no route, screen, form
-field, API response, HTTP status or user-visible string changed. **The fourth
-consecutive release with nothing user-visible**, and this time the release is
-documentation only: this document's own text is untouched. One thing it is
-cited for is the whole shape of the release — its `GET /health` entry at
-`:618` specifies an endpoint that `docs/operations/observability.md` had been
-telling operators does not exist. **This document was right and the page
-contradicting it was wrong**, for long enough that four CI workflows request
-that endpoint across 32 call sites while the page invited readers to file an
-issue asking for it.)
+**Covers release**: `0.88.0` (**the first release in five that changes
+something this document describes.** One leg — `RFC 050`, series `091`, seven
+units — and what changed is one screen section and two routes. **`§4.2` gains
+`POST …/comments/{comment_id}/answer` and `…/withdraw`**, each carrying the
+same write-access check as the comment routes above them and **no author
+check** (`D2`: whoever may modify the issue may close any question on it).
+**`SCR-11`'s *Conversation* section**, written at `0.79.0`, gains the *Ask
+this as a question* checkbox, the three-state badge — **Question**,
+**Answered**, **Withdrawn**, never *closed* — and the `Answer`/`Withdraw`
+actions, each shown only while the question is still `asked`. `§10.2` already
+carried the vocabulary entry. **No new screen and no new HTTP status row**:
+the `404` on a non-question comment is the same unnamed-resource shape `§9`'s
+existing rows already cover.
+
+**The honest part is when this was written.** The routes and the whole
+question surface shipped and were accepted **without this document being
+amended for them** — `§4.2` had no rows and `SCR-11` still showed the
+`0.79.0` shape — and the gap was found by the series' last unit while writing
+the Appendix C row below, because that row could not honestly say nothing
+changed.)
 
 **What did change is that this document is read by something.** Until
 `0.76.0` **nothing in `crates/` referenced it at all** — measured

@@ -1,25 +1,33 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.87.0` (**the other direction.** One leg, `RFC 049`,
-series `090` — eleven units in three rounds. **No requirement is new, none is
-removed, none changes status, and Appendix A's population guard stays at
-182**, confirmed by `spec_scan`'s own 182-entry test passing in CI run
-`52628223325` rather than by reading this document. **This document did not
-change at all between the `0.86.0` tag and this field**, measured as an empty
-diff — the strongest form that claim can take, and the reason none of the
-usual re-derivation was owed.
+**Covers release**: `0.88.0` (**a question that is still open.** One leg,
+`RFC 050`, series `091` — seven units in three rounds. **Two requirements are
+new and both arrive `Implemented`**: `FR-COM-003` (a comment may carry a
+question state) and `FR-COM-004` (closing a question is explicit, and names
+how), under `§4.17`. `FR-COM-003`'s own text records that the number was
+**reserved rather than assigned** at `0.79.0`, where a different requirement
+held it and was withdrawn before acceptance — `§0.5` spends an identifier at
+acceptance, so the number stayed free and a reader meeting it here must not
+take it for that withdrawn one.
 
-**What this release changes about this document is its weight, not its
-text.** `docs_scan` rules 10 and 11 read the register here as their source of
-truth: rule 11 iterates every entry whose status reads `Implemented` to decide
-which backends a documentation page must name, and reads `NFR-CMP-003`'s
-status **by id** because SQLite's entry never took the shape the others did.
-**A status word drifting here now silently changes what a documentation gate
-enforces.** If `NFR-CMP-003` ever stopped reading `Implemented`, rule 11 would
-stop requiring SQLite anywhere and nineteen pages would pass while omitting
-it. `§10.42`'s relic — that nothing reads this document for its own
-consistency — now has a consequence it did not have when it closed.)
+**`§11` is amended and Appendix A is re-derived.** The deferred *kinds* entry
+narrows to *kinds other than `question`*, every other kind untouched.
+*Issue conversation* goes `2 → 4`, the functional total `104 → 106` and the
+population `182 → 184` — **re-summed from each entry's own governing
+`*Status*` line rather than incremented by the delta**, per `DEC-028`, with
+the arithmetic shown in the appendix; `spec_scan`'s population test is renamed
+with the count and re-asserted on the real tree, the same rule every prior
+addition followed.
+
+**`§10.1`'s `DEC-030` sentence is corrected**: it called the shipped health
+set *"the five-indicator set"* and `Dependency tightness` *"a sixth
+indicator"*, where there are six and it would be the seventh. The decision is
+unchanged and `FR-HLT-001` is untouched — only the arithmetic was wrong, and
+dated at source it was wrong the day it was written rather than having gone
+stale. **This document's Appendix C row and `external-design.md`'s land in the
+same release**, which is the behaviour `APX-001` and `RFC 029 §7`'s rule 5
+exist to require.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**

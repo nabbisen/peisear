@@ -9,6 +9,67 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.88.0] — 2026-12-31 — a question that is still open
+
+**This is the first release in five with something you can see.** A comment on
+an issue can now be marked as a **question**, and a question has a closing
+condition of its own: it starts *asked*, and someone closes it explicitly as
+**Answered** or **Withdrawn**.
+
+**You mark it when you write it.** The comment form carries an *Ask this as a
+question* checkbox, unchecked by default. Nothing infers a question from your
+words — the checkbox is the only input, so a question mark in the body changes
+nothing, and an unticked box leaves a plain comment.
+
+**Closing is always an action, never a side effect.** Posting a later comment
+does not close an earlier question, and it does not advance the issue's
+`updated_at` — the guarantee commenting already carried at `0.79.0`, extended
+to the two closing actions themselves. A test holds that byte for byte, and it
+is sharp enough to catch a move inside the same second.
+
+**A marked comment carries a badge — Question, Answered or Withdrawn — and
+never says *closed*.** That word belongs to the issue's own lifecycle, and a
+question that is *closed* on an issue that is *open* is a sentence nobody
+should have to interpret. The two closing words also carry a distinction worth
+having: a question that stopped mattering is **withdrawn**, not answered.
+
+**A question's state and the issue's status are independent.** An asked
+question on a `done` issue and an answered question on an `open` issue are both
+ordinary. The state says *this sentence has been answered*, never *this work is
+finished*.
+
+**Whoever may modify the issue may close any question on it**, not the asker
+alone. Comment permissions already follow the issue's own, and this release
+adds no rule beside them.
+
+**No indicator reads it** — not now, and not as an omission for a later release
+to fill in. Conversation is refused as an indicator input, and a question
+waiting for an answer is a signal a person reads, not a measurement something
+scores you on.
+
+**What this release deliberately is not.** No second comment kind and no `kind`
+column. No mentions, no threading, no digests, no notification when a question
+is asked or answered, no editing, and no search over comments. The storage is
+**one nullable column** on `issue_comments`, added by migration `0027`,
+byte-identical across the SQLite, PostgreSQL and MariaDB directories.
+
+**Two requirements are added** — `FR-COM-003` (a comment may carry a question
+state) and `FR-COM-004` (closing a question is explicit, and names how) —
+taking the register from 182 entries to **184**. `requirements.md §11`'s
+deferred *kinds* narrows to *kinds other than `question`*; every other kind a
+comment might carry stays deferred.
+
+**One older number is corrected.** `§10.1`'s `DEC-030` sentence called the
+shipped health set *"the five-indicator set"* and `Dependency tightness` *"a
+sixth indicator"*. There are six, so it would be the seventh. The decision
+itself — ship without an indicator that has no data model behind it — is
+unchanged; only its arithmetic was wrong, and it was wrong on the day it was
+written rather than having gone stale.
+
+The `peisear-web` library suite goes **349 → 359**, and the `issue_comments`
+integration suite holds **27**. Series `091`, seven units in three rounds,
+governed by `RFC 050`.
+
 ## [0.87.0] — 2026-12-30 — the other direction
 
 **If you run peisear, the binary is unchanged — but the documentation you
