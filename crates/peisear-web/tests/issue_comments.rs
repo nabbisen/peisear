@@ -10,6 +10,7 @@ use axum::http::StatusCode;
 use common::auth::{TestUser, login, register_and_login};
 use common::fixture::{create_issue, create_personal_project, create_team_project};
 use common::server::TestApp;
+use peisear_core::project_health::{ALL_INDICATORS, ProjectHealthReport, compute_report};
 use peisear_core::teams::TeamRole;
 use peisear_storage::{issue_comments, issues, teams};
 
@@ -817,4 +818,336 @@ async fn an_asked_question_on_a_done_issue_still_renders_on_the_page() {
         body.contains("Question"),
         "its asked state must still render too, not be hidden by the done status: {body}"
     );
+}
+
+// ── QST-004 (RFC 050 §5): the four proofs ────────────────────────────
+
+/// Proof 2's other limb: a question answered while its issue stays
+/// `open` -- the full cross product `RFC 050 D5` calls "both
+/// ordinary" needs asking-on-done asserted too, which the rendering
+/// check above already covers; this limb asserts the transition
+/// itself still succeeds and the issue's own status is untouched by
+/// it, not just that a page renders.
+#[tokio::test]
+async fn asked_on_done_and_answered_on_open_are_both_legal() {
+    let app = TestApp::spawn().await;
+    let (owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    // Limb 1: ask, then mark the issue done, then answer the
+    // question -- the transition route must not refuse it just
+    // because the issue it is on has since closed.
+    app.server
+        .post(&comments_action)
+        .form(&[
+            ("body", "Asked, then the issue closes"),
+            ("is_question", "true"),
+        ])
+        .await;
+    issues::update_status(
+        &app.db,
+        &issue_id,
+        &project_id,
+        &owner_id,
+        peisear_core::IssueStatus::Done,
+    )
+    .await
+    .expect("mark done");
+    let asked_on_done_id =
+        comment_id_by_body(&app, &issue_id, "Asked, then the issue closes").await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{asked_on_done_id}/answer"
+        ))
+        .await;
+    assert_eq!(
+        resp.status_code(),
+        StatusCode::SEE_OTHER,
+        "answering a question on a done issue must be legal, not refused"
+    );
+    let comment = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list")
+        .into_iter()
+        .find(|c| c.id == asked_on_done_id)
+        .expect("the comment");
+    assert_eq!(comment.question_state.as_deref(), Some("answered"));
+
+    // Limb 2: a second, separate issue -- open throughout -- whose
+    // question is answered while the issue itself stays open. The
+    // answer must not require, or cause, the issue to close.
+    let open_issue_id = create_issue(&app.db, &project_id, &owner_id, "Stays open").await;
+    let open_comments_action = format!("/projects/{project_id}/issues/{open_issue_id}/comments");
+    app.server
+        .post(&open_comments_action)
+        .form(&[
+            ("body", "Answered on an open issue"),
+            ("is_question", "true"),
+        ])
+        .await;
+    let answered_on_open_id =
+        comment_id_by_body(&app, &open_issue_id, "Answered on an open issue").await;
+    let resp = app
+        .server
+        .post(&format!(
+            "/projects/{project_id}/issues/{open_issue_id}/comments/{answered_on_open_id}/answer"
+        ))
+        .await;
+    assert_eq!(resp.status_code(), StatusCode::SEE_OTHER);
+
+    let open_issue = issues::find(&app.db, &open_issue_id, &project_id)
+        .await
+        .expect("find issue");
+    assert_eq!(
+        open_issue.status,
+        peisear_core::IssueStatus::Open,
+        "answering a question must not advance the issue's own status"
+    );
+    let comment = issue_comments::list_for_issue(&app.db, &open_issue_id)
+        .await
+        .expect("list")
+        .into_iter()
+        .find(|c| c.id == answered_on_open_id)
+        .expect("the comment");
+    assert_eq!(comment.question_state.as_deref(), Some("answered"));
+}
+
+/// Proof 3, strengthened across all three question states rather
+/// than just the asked one `QST-003`'s own
+/// `a_later_plain_comment_does_not_close_an_earlier_question` covers:
+/// `RFC 050 §5` reads *"no test may close a question by adding a
+/// comment"*, which constrains this fixture too -- the plain comment
+/// posted last here must not be read by anything as an answer to any
+/// of the three.
+#[tokio::test]
+async fn a_later_plain_comment_leaves_every_question_state_unchanged() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Still asked"), ("is_question", "true")])
+        .await;
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Will be answered"), ("is_question", "true")])
+        .await;
+    let answered_id = comment_id_by_body(&app, &issue_id, "Will be answered").await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{answered_id}/answer"
+        ))
+        .await;
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Will be withdrawn"), ("is_question", "true")])
+        .await;
+    let withdrawn_id = comment_id_by_body(&app, &issue_id, "Will be withdrawn").await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{withdrawn_id}/withdraw"
+        ))
+        .await;
+
+    // The fixture's own last write: a plain comment, no checkbox.
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Just a reply")])
+        .await;
+
+    let comments = issue_comments::list_for_issue(&app.db, &issue_id)
+        .await
+        .expect("list");
+    let state_of = |body: &str| {
+        comments
+            .iter()
+            .find(|c| c.body == body)
+            .unwrap_or_else(|| panic!("missing comment: {body}"))
+            .question_state
+            .clone()
+    };
+    assert_eq!(
+        state_of("Still asked"),
+        Some("asked".to_string()),
+        "a later plain comment must not touch an asked question"
+    );
+    assert_eq!(
+        state_of("Will be answered"),
+        Some("answered".to_string()),
+        "a later plain comment must not touch an answered question"
+    );
+    assert_eq!(
+        state_of("Will be withdrawn"),
+        Some("withdrawn".to_string()),
+        "a later plain comment must not touch a withdrawn question"
+    );
+}
+
+/// Proof 1: a question's state change leaves the issue's `updated_at`
+/// byte-for-byte unchanged, the same property `0.79.0` established
+/// for adding a plain comment (`posting_a_comment_leaves_the_issues_
+/// updated_at_unchanged`, above) -- asserted here across all three
+/// transitions, not just creation.
+///
+/// **Plant performed 2026-12-31, reported in full in this unit's
+/// review-request package**: `issue_comments::transition` was given
+/// an extra statement advancing `issues.updated_at` for the issue
+/// named by `issue_id`, this test was run and observed to fail on
+/// the `answering` assertion below with a byte-for-byte mismatch, the
+/// plant was reverted, and the test was re-run and observed to pass.
+/// `insert`'s own asked-at-creation path is already exercised by
+/// `posting_a_comment_leaves_the_issues_updated_at_unchanged`, which
+/// predates this unit and needed no plant of its own since it was
+/// already observed red once, against the pre-`0017` application
+/// code this property was written against.
+#[tokio::test]
+async fn question_transitions_leave_the_issues_updated_at_byte_for_byte_unchanged() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+    let before = issues::find(&app.db, &issue_id, &project_id)
+        .await
+        .expect("find issue")
+        .updated_at;
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "Asking"), ("is_question", "true")])
+        .await;
+    let asking_id = comment_id_by_body(&app, &issue_id, "Asking").await;
+    let after_asking = issues::find(&app.db, &issue_id, &project_id)
+        .await
+        .expect("find issue")
+        .updated_at;
+    assert_eq!(before, after_asking, "asking must not advance updated_at");
+
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{asking_id}/answer"
+        ))
+        .await;
+    let after_answering = issues::find(&app.db, &issue_id, &project_id)
+        .await
+        .expect("find issue")
+        .updated_at;
+    assert_eq!(
+        before, after_answering,
+        "answering must not advance updated_at"
+    );
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "A second question"), ("is_question", "true")])
+        .await;
+    let second_id = comment_id_by_body(&app, &issue_id, "A second question").await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{second_id}/withdraw"
+        ))
+        .await;
+    let after_withdrawing = issues::find(&app.db, &issue_id, &project_id)
+        .await
+        .expect("find issue")
+        .updated_at;
+    assert_eq!(
+        before, after_withdrawing,
+        "withdrawing must not advance updated_at"
+    );
+}
+
+/// Proof 4 (`RFC 050 D6`): no indicator value changes across any of
+/// the three transitions, asserted over the actual computed report
+/// -- `peisear_core::project_health::ALL_INDICATORS`' own kind,
+/// classification, normalized value and display key, plus the
+/// composite score -- not by grepping that the code never calls the
+/// health module. `project_health::for_project`'s SQL has no
+/// reference to `issue_comments` at all, which is what this proof
+/// holds over.
+async fn health_snapshot(app: &TestApp, project_id: &str) -> ProjectHealthReport {
+    let raw = peisear_storage::project_health::for_project(&app.db, project_id)
+        .await
+        .expect("for_project");
+    compute_report(raw)
+}
+
+fn assert_report_unchanged(before: &ProjectHealthReport, after: &ProjectHealthReport, when: &str) {
+    assert_eq!(
+        before.indicators.len(),
+        after.indicators.len(),
+        "{when}: indicator count changed"
+    );
+    for (b, a) in before.indicators.iter().zip(after.indicators.iter()) {
+        assert_eq!(b.kind, a.kind, "{when}: indicator order changed");
+        assert_eq!(
+            b.state, a.state,
+            "{when}: {:?}'s classification changed",
+            b.kind
+        );
+        assert_eq!(
+            b.normalized, a.normalized,
+            "{when}: {:?}'s normalized value changed",
+            b.kind
+        );
+        assert_eq!(
+            b.value_display, a.value_display,
+            "{when}: {:?}'s displayed value changed",
+            b.kind
+        );
+    }
+    assert_eq!(
+        before.score.value, after.score.value,
+        "{when}: composite score value changed"
+    );
+    assert_eq!(
+        before.score.state, after.score.state,
+        "{when}: composite score state changed"
+    );
+}
+
+#[tokio::test]
+async fn no_indicator_value_changes_across_any_question_transition() {
+    let app = TestApp::spawn().await;
+    let (_owner_id, project_id, issue_id) = personal_owner_with_issue(&app).await;
+    let comments_action = format!("/projects/{project_id}/issues/{issue_id}/comments");
+
+    let before = health_snapshot(&app, &project_id).await;
+    assert_eq!(
+        before.indicators.len(),
+        ALL_INDICATORS.len(),
+        "compute_report must report exactly ALL_INDICATORS' own set"
+    );
+
+    app.server
+        .post(&comments_action)
+        .form(&[
+            ("body", "Does this affect health?"),
+            ("is_question", "true"),
+        ])
+        .await;
+    let after_ask = health_snapshot(&app, &project_id).await;
+    assert_report_unchanged(&before, &after_ask, "asking");
+
+    let asked_id = comment_id_by_body(&app, &issue_id, "Does this affect health?").await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{asked_id}/answer"
+        ))
+        .await;
+    let after_answer = health_snapshot(&app, &project_id).await;
+    assert_report_unchanged(&before, &after_answer, "answering");
+
+    app.server
+        .post(&comments_action)
+        .form(&[("body", "A second question"), ("is_question", "true")])
+        .await;
+    let second_id = comment_id_by_body(&app, &issue_id, "A second question").await;
+    app.server
+        .post(&format!(
+            "/projects/{project_id}/issues/{issue_id}/comments/{second_id}/withdraw"
+        ))
+        .await;
+    let after_withdraw = health_snapshot(&app, &project_id).await;
+    assert_report_unchanged(&before, &after_withdraw, "withdrawing");
 }
