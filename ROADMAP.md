@@ -633,9 +633,13 @@ release in five with something a user can see.**
 **Three documentation corrections rode with it that were not in the row when it
 was authorized**, and all three came out of the documentation audit the owner
 asked for rather than out of a unit. `SCR-05` recorded three controls as
-**`Planned (RFC 003)` that have shipped since `0.24.0`** — *Mark all read*, the
-silence-resume banner and the email opt-in prompt — which is **48 releases** of a
-screen's own table contradicting the requirements it cites. `SCR-04`'s layout box
+**`Planned (RFC 003)` when all three had shipped** — *Mark all read*, the
+silence-resume banner and the email opt-in prompt, the latter two at `0.24.0`.
+**The claim stood for 48 releases, `0.41.0` through `0.87.0` inclusive with
+`0.58.1` among them**: `REQ-001` repaired the requirements half at `0.40.0`, so
+that is when a screen's own table began to contradict the register it cites.
+**The span since the controls themselves shipped is a longer figure** and is not
+what the 48 counts. `SCR-04`'s layout box
 was torn by one column on two lines. And **`§0.3` now records two facts about
 this document's own derivation**, the load-bearing one being that **the fidelity
 of the `0.19.1` consolidation to its unopenable ancestors is not auditable from
