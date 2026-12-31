@@ -7,6 +7,13 @@ wait on a relay for this series: the next instruction arrives with the next
 series, which is not open yet, because `0.88.0` has not been cut and the cut
 is the owner's to approve.
 
+**The release candidate is
+[`REL-0.88.0`](./REL-0.88.0-release-candidate.md), prepared 2026-12-31.** It
+carries the exit-criteria walk, the architect's recommendation at criterion 7,
+one disclosed deviation on criterion 1, and what this release deliberately
+does not fix. **It approves nothing**: the cut is exit criterion 7 and the
+owner's alone.
+
 **`QST-005` is accepted (`fbcb437`), and it went past its own criteria to
 close a gap nobody had assigned.** Writing `external-design.md`'s Appendix C
 row, it found that row could not honestly say *nothing changed*: `QST-002`'s
