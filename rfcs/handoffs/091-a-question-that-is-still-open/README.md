@@ -1,15 +1,18 @@
 # Series 091 — A question that is still open
 
-**Series `091` is OPEN. Five of the seven units have landed and are accepted —
-round 3 still owes [`QST-004`](./QST-004-the-four-proofs.md) and
-[`QST-005`](./QST-005-the-documents-this-release-owes.md). Take `QST-004`
-next.** Seven units, three rounds. One commit per unit.
+**Series `091` is OPEN. Six of the seven units have landed and are accepted —
+[`QST-005`](./QST-005-the-documents-this-release-owes.md) is the last one.
+Take it next.** Seven units, three rounds. One commit per unit.
 
-**Correction, 2026-12-31: this line previously read *"start round 3:
-`QST-005` and `QST-006`"* and left `QST-004` out.** The rounds table below
-has carried it since the series opened, but **the imperative at the top is
-what gets read**, and it named two units of three. `QST-004` is not optional
-and was never dropped — the omission was the architect's.
+**`QST-005`'s scope grew on 2026-12-31, before it started**: it now also
+carries **`§10.1`'s two wrong numbers**, found by `QST-004`. Read that
+section of the unit — `§10.1` was in no unit, and the addition is written
+down rather than folded in silently.
+
+**Earlier correction, 2026-12-31**: this line once read *"start round 3:
+`QST-005` and `QST-006`"* and left `QST-004` out. The rounds table carried it
+all along, but **the imperative at the top is what gets read** — which is
+very likely why `QST-004` arrived last.
 
 **Round 1 and 2 status, 2026-12-31.** `QST-001`, `APX-001`, `QST-002` and
 `QST-003` are **accepted as implemented**; every gate figure in their reports
@@ -26,6 +29,15 @@ for the wrong interval that this handoff never named, and preserved the
 `CHECK`-constraint test by rewriting it through a raw `UPDATE` once no Rust
 API could write an illegal value. Neither was asked for; both are the right
 call.
+
+**`QST-004` is accepted (`deb8c0d`), and it caught a false figure in its own
+handoff.** Criterion 5 said *"`FR-HLT-001`'s set is five indicators"*; the set
+is **six**, the unit measured it, reported the discrepancy rather than
+matching either number, and held proof 4 over all six. **That is exactly the
+standing instruction working**, and it is why `QST-005` now carries `§10.1`.
+The architect also re-planted proof 1 independently and watched it fail at
+**971 ms** before restoring the file byte-identically — the test catches a
+move inside the same second, which is what *byte-for-byte* was asking for.
 
 **`QST-006` was itself rewritten once**, after the owner asked for a
 philosophy check rather than the hasty way: three of its own claims were

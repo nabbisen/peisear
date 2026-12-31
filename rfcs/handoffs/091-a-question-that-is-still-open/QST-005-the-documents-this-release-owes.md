@@ -72,6 +72,38 @@ changed"* — check whether that is true, since `QST-003` adds user-visible
 strings and `§10` is that document's catalogue. **If `QST-003` touched it, say
 what changed.**
 
+## `§10.1`'s two numbers — added 2026-12-31, before this unit started
+
+**Scope added after this unit was written, and stated here rather than
+assumed.** `QST-004` found it; `§10.1` was in no unit. This is recorded as an
+addition because a criterion that quietly acquires a new subject stops
+describing what the unit must do.
+
+`§10.1`'s `DEC-030` sentence reads *"ship the **five-indicator set** this
+assessment describes rather than hold the health feature for a **sixth
+indicator** with no data model behind it"*. **Both numbers are wrong.** The
+assessment's own paragraph, three lines above, names **six** implemented
+indicators, and the code has exactly those six (`ALL_INDICATORS`,
+`IndicatorKind`). So the shipped set is six, and `Dependency tightness` — the
+one `DEC-030` declines — would be the **seventh**.
+
+**This is not a record that was true when written**, so it does not get a
+tense marker the way `Appendix C`'s `0.75.0` row keeps its `35`. Dated at
+source: `WipCompliance` entered the code 2026-05-07, `§10.1`'s six-indicator
+prose was written 2026-09-24, and the *"five-indicator set"* sentence was
+written **2026-10-13** — three weeks after the paragraph it summarises
+already said six.
+
+**Correct the two numbers. Do not touch the decision.** `DEC-030`'s ruling —
+ship without `Dependency tightness`, which has no data model behind it — is
+sound and unchanged. **Keep the wrong wording visible** beside the
+correction, per `docs/specification/README.md`.
+
+**Bounded, and re-measure the bound yourself**: `grep -rnoiE 'five[- ]indicator|five indicators' docs/`
+returned **exactly one** hit on 2026-12-31. **`FR-HLT-001` is correct and must
+not be amended** — it names six properties, and the series README's rule that
+this series does not amend it stands.
+
 ## Acceptance criteria
 
 1. `FR-COM-003` and `FR-COM-004` exist under `§4.17`, each naming its asserting
@@ -86,7 +118,11 @@ what changed.**
    `rfc_index_scan` and `entry_criterion_scan` all read what this unit edits.
 7. `cargo fmt --all -- --check` exit 0, and the report gives every command's
    real exit code.
-8. The report states which sections of both specifications it read and which it
+8. `§10.1`'s two numbers corrected, the `DEC-030` decision itself unchanged
+   (shown by `git diff` touching only the figures and the added correction
+   note), the wrong wording kept visible, and the one-hit `grep` bound
+   **re-measured by this unit**. `FR-HLT-001` untouched.
+9. The report states which sections of both specifications it read and which it
    did not.
 
 ## Out of scope

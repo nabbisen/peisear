@@ -69,7 +69,18 @@ Targets: `cargo test -p peisear-web --test health_explainability` and
 4. Proof 3 asserts the negative, and the report confirms no fixture in this
    unit closes a question by commenting.
 5. Proof 4 compares **values**, and the report says which indicators were read
-   and which were not. `FR-HLT-001`'s set is five indicators — name them.
+   and which were not. **Name every indicator in the set.**
+
+   *Corrected 2026-12-31, after the unit landed.* This criterion read
+   *"`FR-HLT-001`'s set is five indicators — name them."* **Five was wrong.**
+   `ALL_INDICATORS` holds **six** — `Throughput`, `Staleness`, `Activity`,
+   `BusFactor`, `LongStale`, `WipCompliance` — and `IndicatorKind` has
+   exactly those six variants. `FR-HLT-001` itself names six properties and
+   is right; the architect took "five" from `§10.1`'s `DEC-030` sentence
+   without checking it. **The unit measured six, reported the discrepancy
+   rather than matching either number, and held its proof over all six** —
+   which is what the series' standing instruction asks for, and it is the
+   reason `QST-005` now carries `§10.1`'s correction.
 6. All of `cargo test -p peisear-web --test issue_comments`,
    `--test updated_at_authority`, `--test health_explainability`,
    `--test basis_route`, `cargo test -p peisear-web --lib`,
