@@ -404,7 +404,7 @@ fn every_superseded_status_line_is_marked_on_the_real_tree() {
 }
 
 #[test]
-fn requirement_entries_is_182_on_the_real_tree() {
+fn requirement_entries_is_184_on_the_real_tree() {
     // SPEC-002 §1: 99 FR + 71 NFR, matching Appendix A's own totals --
     // the population this whole round's checks depend on.
     //
@@ -480,12 +480,18 @@ fn requirement_entries_is_182_on_the_real_tree() {
     // printable) added by `RED-003`, on the owner's 2026-12-13
     // acceptance of `RFC 037`. Renamed with the count, same rule as
     // every change above.
+    //
+    // 0.88.0 (series 091): 182 -> 184, FR-COM-003 (a comment may carry
+    // a question state) and FR-COM-004 (closing a question is
+    // explicit, and names how) added by `QST-005`, on the owner's
+    // 2026-12-30 acceptance of `RFC 050`. Renamed with the count, same
+    // rule as every change above.
     let input = real_input();
     let entries = requirement_entries(&input.requirements);
-    assert_eq!(entries.len(), 182, "expected 104 FR + 78 NFR entries");
+    assert_eq!(entries.len(), 184, "expected 106 FR + 78 NFR entries");
     assert_eq!(
         entries.iter().filter(|e| e.id.starts_with("FR-")).count(),
-        104
+        106
     );
     assert_eq!(
         entries.iter().filter(|e| e.id.starts_with("NFR-")).count(),

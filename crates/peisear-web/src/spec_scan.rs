@@ -76,7 +76,7 @@
 //!     version of this sentence that said "exactly 168 entries" here,
 //!     as if `appendix_violations` checked it too -- it does not, and
 //!     never has). The frozen entry count lives in
-//!     [`tests::requirement_entries_is_182_on_the_real_tree`], a test
+//!     [`tests::requirement_entries_is_184_on_the_real_tree`], a test
 //!     that renames itself with the number each time the register
 //!     changes (`169` at `0.59.0`, `170` at `0.61.0`, `173` then `174`
 //!     at `0.72.0`/`0.73.0`, each with its own dated reason in that

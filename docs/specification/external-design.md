@@ -643,8 +643,10 @@ describes what the user is looking at.
 | POST | `…/issues/{issue_id}/status/list` | Status change from SCR-08's list view (0.25.0) | Write access |
 | GET, POST | `/projects/{id}/issues/{issue_id}/delete` | SCR-30 (GET, 0.25.0), delete (POST); **POST requires `client_updated_at`** (0.27.0) | Write access |
 | GET, POST | `/projects/{id}/issues/{issue_id}/sub-issues/new` | SCR-13 | Write access |
-| POST | `/projects/{id}/issues/{issue_id}/comments` | Post a comment (0.79.0) | Write access |
+| POST | `/projects/{id}/issues/{issue_id}/comments` | Post a comment (0.79.0); `is_question` checkbox marks it a question, starting `asked` (0.88.0, `RFC 050 D1`) | Write access |
 | GET, POST | `/projects/{id}/issues/{issue_id}/comments/{comment_id}/delete` | SCR-33 (GET, 0.79.0), delete (POST); refuses a non-author `404`, a demoted author `403` | Write access, and the comment's own author |
+| POST | `/projects/{id}/issues/{issue_id}/comments/{comment_id}/answer` | Close an asked question as answered (0.88.0, `RFC 050 D4`); refuses a non-question comment `404` | Write access, no author check — `D2` |
+| POST | `/projects/{id}/issues/{issue_id}/comments/{comment_id}/withdraw` | Close an asked question as withdrawn (0.88.0, `RFC 050 D4`); same refusal as `answer` | Write access, no author check — `D2` |
 | POST | `/projects/{project_id}/issues/{issue_id}/sprint` | Sprint assignment | Write access |
 | GET | `/teams` | SCR-14 | User |
 | GET, POST | `/teams/new` | SCR-15 | User |
@@ -1333,9 +1335,9 @@ it. This screen never mutates.
 │ SPRINT   [ select ▾ ]  [ Save ]                      │  ← top-level, team only
 ├──────────────────────────────────────────────────────┤
 │ CONVERSATION                                         │  ← 0.79.0, RFC 034
-│   {author} {instant}                                 │
-│   {body}                       [ Delete ]            │  ← author only
-│   [ textarea ]                           [ Comment ] │  ← write access, not editing
+│   {author} {instant}         [ Question ]            │  ← badge, 0.88.0, if asked
+│   {body}      [ Delete ] [ Answer ] [ Withdraw ]      │  ← author/write access, while asked
+│   [ textarea ]  [ ] Ask a question     [ Comment ]    │  ← write access, not editing
 └──────────────────────────────────────────────────────┘
 ```
 
@@ -1393,6 +1395,18 @@ for the assignee.
 | Write access, edit mode (`SCR-12`) | List; **the comment form is absent** — no write form sits beside the edit form, by the same reasoning `§7.4`'s own form contract states for every other write control on this screen |
 | A comment authored by the current user, author still has write access | That comment's own row carries a `Delete` action → `SCR-33` |
 | A comment authored by another user, or by a now-demoted former author | No `Delete` action on that row |
+| Write access, read mode, not editing | The comment form carries an *Ask a question* checkbox (`is_question`), unchecked by default |
+| A comment is marked a question | Its row carries a badge — **Question**, **Answered**, or **Withdrawn**, never *closed* — `§10.2` |
+| A comment's question state is `asked`, and the viewer has write access | That row also carries `Answer` and `Withdraw` actions, regardless of who asked it — `D2`: whoever may modify the issue may close any question on it, not the asker alone |
+| A comment's question state is `answered` or `withdrawn`, or it is a plain comment | No `Answer`/`Withdraw` action on that row |
+
+**Question state** (0.88.0, series `091`, `RFC 050`; `FR-COM-003`, `FR-COM-004`).
+One sentence inside the conversation, not the conversation's own closedness
+— `D5` — so it renders independently of the issue's own status: an asked
+question on a `done` issue still carries its badge and actions, and an
+answered question on an `open` issue advances nothing about the issue.
+Closing is always an explicit `Answer`/`Withdraw` action; no plain comment
+ever changes another comment's question state.
 
 *Design note.* The removal control is gated on two conditions, not one:
 authorship, and current write access to the project. A control shown
@@ -2758,6 +2772,7 @@ entries about what is executed by nothing.
 | Version | Change |
 |---|---|
 | GUI v0.1 | Original GUI external specification, based on `0.16.0` |
+| 0.88.0 | **One screen section amended, two routes added.** One leg, `RFC 050`, series `091`, seven units in three rounds. `SCR-11`'s *Conversation* section (0.79.0) gains the question checkbox, the three-state badge, and the `Answer`/`Withdraw` actions `QST-002`/`QST-003` shipped; `§10.2` already carried the vocabulary entry (`QST-003`, added at its own cut). **`§4.2` gains two routes**: `POST …/comments/{comment_id}/answer` and `…/withdraw`, same write-access check as the comment routes above them, no author check (`RFC 050 D2`). **No new screen, no new HTTP status row** — `answer`/`withdraw`'s `404` on a non-question comment is the same unnamed-resource shape `§9`'s existing rows already cover, not a new case. **Found while writing this row, not by either shipping unit's own report**: `QST-002` and `QST-003` landed and were accepted without this document's route table or `SCR-11`'s layout being amended for them — the gap this unit, landing last to record what the others did, exists to close |
 | 0.87.0 | **Nothing this document describes changed.** One leg, `RFC 049`, series `090`, eleven units in three rounds — no route, screen, form field, API response, HTTP status or user-visible string changed, **the fourth consecutive release with nothing user-visible**, and this one documentation-only: this document's own text was untouched, the release commit moving the *Covers release* field alone. **What the release turned on is a page contradicting this document and this document being right.** Its `GET /health` entry at `:618` specifies an endpoint `docs/operations/observability.md` had been telling operators does not exist — long enough that four CI workflows request it across 32 call sites while the page invited readers to file an issue asking for it. **This row was added 2026-12-30, after the cut, and is the defect it records**: the release moved the field and not this table. `RFC 029` `§3.2` declined the check that would have caught it on the measurement that *“both documents have that row at every single tag”* across `0.71.0`–`0.75.0`; measured across every tag from `0.21.0`, **this document is missing `0.22.0`, `0.23.0`, `0.30.0`, `0.31.0` and `0.87.0`** — five, against `requirements.md`'s three. `§3.2` is amended and the check adopted (`RFC 029 §7`, `APX-001`). The four older rows are left unwritten rather than reconstructed from outside by someone who did not run those releases |
 | 0.86.0 | **Nothing this document describes changed.** One leg, `RFC 048`, series `089`, six units — no route, screen, form field, API response, HTTP status or user-visible string changed, **the third consecutive release with nothing user-visible**. Recorded with one precision rather than the usual shorthand: the work is test fixtures and CI configuration, but **not** all of it is `#[cfg(test)]` code — `TestDatabase` in `pool.rs` is deliberately ungated so `peisear-web`'s integration binaries can compile the crate in non-test mode, so that type and its `Drop` ship in the library. Nothing a user can reach touches either. |
 | 0.85.0 | **Nothing this document describes changed.** One leg, `RFC 044`, series `088`, two units — both checks on this repository's own conventions rather than on the product. The only user-visible surface is the Releases page: titles are the bare version again, and a body may now open with a heading saying what the release is about, *owner decision 2026-12-24*, **permission rather than a requirement**. A publication convention, not an external interface. |

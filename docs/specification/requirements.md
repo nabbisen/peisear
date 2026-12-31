@@ -2393,14 +2393,83 @@ is the corrected one, not the proposal; caught before filing, the same
 as `FR-COM-001`'s clause (c) above.
 *Status*: Implemented. *Priority*: P2.
 
-**No `FR-COM-003` is proposed.** A third requirement — *unread
-conversation is notified once, not per comment* — was withdrawn
-2026-12-10 with the trigger it would have governed (`RFC 034` `§6`),
-before acceptance. `§0.5`'s identifiers are spent at acceptance, not at
-proposal, so the number stays free rather than entering this register as
-a `Withdrawn` row: nothing was ever accepted to retain history for. The
-design question it was an answer to belongs to a later increment, should
-one take it up.
+**FR-COM-003 — A comment may carry a question state**
+A comment MAY be marked as a question when it is created, and when
+marked MUST carry one of three states — *asked*, *answered*, or
+*withdrawn* — starting at *asked*. The state is a property of the
+comment itself, not a second entity, and has no attributes of its own.
+An open question on a `done` issue and an answered question on an
+`open` issue are both legal: the state says nothing about the issue's
+own status. No indicator MAY read this state: it is a signal a person
+reads, not a measurement.
+*Rationale*: `RFC 050` `D1` — the state is 1:1 with the comment and
+needs no join, so a second table would be a container invented for a
+property. `D5` — a question is one sentence inside the discussion, not
+the container, so its own state and the issue's are independent; the
+same argument `§2.5` already made for the issue's own lifecycle, one
+level down. `D6` — not an indicator input, and this is a refusal rather
+than an omission: `RFC 034 §2.1`, `requirements.md §1.5` (performance
+review, appraisal and ranking out of scope) and design pillar 3
+(`requirements.md §1.6`) are all already normative; this entry adds
+nothing to them, it confirms the question state does not touch them.
+*Source*: `RFC 050 §4`, `D1`, `D5`, `D6`, `D7`.
+*Acceptance*: `issue_comments` suite —
+`posting_a_comment_with_is_question_asks_it` and
+`posting_a_comment_without_is_question_does_not_ask_it` (the state is
+opt-in, never inferred from the body);
+`asked_on_done_and_answered_on_open_are_both_legal` (`D5`'s cross
+product, both limbs); `no_indicator_value_changes_across_any_question_transition`
+(`D6`, over the real computed health report, not a grep for absence of
+a call).
+*This identifier was reserved, not assigned, at 0.79.0.* A different
+requirement was proposed under this number there — *unread
+conversation is notified once, not per comment* — and was withdrawn
+2026-12-10 with the notification trigger it would have governed
+(`RFC 034 §7.1`). `§0.5`'s identifiers are spent at acceptance, not at
+proposal, so the number stayed free rather than entering this register
+as a `Withdrawn` row: nothing was ever accepted to retain history for.
+**A reader meeting `FR-COM-003` here must not take it for that
+withdrawn one** — this is a different requirement, filed under the
+same free number.
+*Status*: Implemented. *Priority*: P2.
+
+**FR-COM-004 — Closing a question is explicit, and names how**
+Closing a question MUST be an explicit action, never inferred from a
+later comment: adding a plain comment MUST NOT change the state of any
+existing question, and MUST NOT advance the issue's `updated_at`, the
+same guarantee `FR-COM-001` already gives for adding a plain comment,
+extended here to the `answer`/`withdraw` transitions themselves.
+Closing MUST name how it closed — *answered* or *withdrawn* — with no
+free text, and the UI MUST use those two words, never *closed*: that
+word belongs to the issue's own lifecycle. The two closing routes MUST
+apply the same access check as the issue's own mutation route and MUST
+define no rule of their own: the asker may close their own question,
+and whoever may modify the issue may close any question on it.
+*Rationale*: `RFC 050` `D2` — who may close follows `§2.2`'s delegation
+and defines nothing new: *"whoever may modify an issue may comment on
+it, and whoever may read the issue may read its comments"*, applied
+without exception. `D3` — closing is explicit and never inferred,
+because an inferred answer is the product interpreting, and design
+pillar 3 (`requirements.md §1.6`) is normative. `D4` — closing names
+how, in two values, because a question that stops mattering is
+withdrawn, not answered, and the difference is the whole reason the
+state is worth having. The wording itself carries `D5`'s argument, so
+it is part of this decision, not presentation polish.
+*Source*: `RFC 050 §4`, `D2`, `D3`, `D4`, `D5`.
+*Acceptance*: `issue_comments` suite —
+`the_answer_route_moves_an_asked_question_to_answered` and
+`the_withdraw_route_moves_an_asked_question_to_withdrawn`;
+`answering_a_plain_comment_is_refused` (no question to close);
+`a_later_plain_comment_does_not_close_an_earlier_question` and its
+`QST-004` strengthening across all three states,
+`a_later_plain_comment_leaves_every_question_state_unchanged`;
+`question_transitions_leave_the_issues_updated_at_byte_for_byte_unchanged`,
+proved non-vacuous by planting the violation and observing it fail
+before reverting (`RFC 050 §5`);
+`no_question_surface_ever_says_closed_across_all_three_states` and
+`the_three_states_render_their_own_distinct_label` (the wording
+clause, `D5`).
+*Status*: Implemented. *Priority*: P2.
 
 ---
 
@@ -5944,8 +6013,8 @@ open: revise `SPEC §28.1` to the implemented set, or specify an issue
 dependency model and add the indicator. `FR-HLT-001` is written to the
 implemented set pending that decision.
 
-*Decision (`DEC-030`)*: ship the five-indicator set this assessment
-describes rather than hold the health feature for a sixth indicator
+*Decision (`DEC-030`)*: ship the six-indicator set this assessment
+describes rather than hold the health feature for a seventh indicator
 with no data model behind it — the four close mappings already cover
 what `SPEC §28.1` asked for in substance, and `Dependency tightness`
 needs issue dependencies to exist as data before it can be computed at
@@ -5953,6 +6022,28 @@ all, which is a separate feature, not a health-indicator gap.
 `SPEC §28.1`'s own amendment stays pending (recorded the way this
 entry is), open rather than resolved, since closing it either way is
 the still-open choice above, not a foregone one.
+
+*Correction (0.88.0, `QST-005`)*: this decision sentence read *"ship
+the **five-indicator set** this assessment describes rather than hold
+the health feature for a **sixth indicator** with no data model behind
+it."* Both numbers were wrong. The assessment's own paragraph above,
+three lines up, already names **six** implemented indicators
+(Throughput, Staleness, Activity, Bus factor, Long-stale, WIP
+compliance), matching the code (`peisear_core::project_health::ALL_INDICATORS`,
+six `IndicatorKind` variants) — so the shipped set is six, not five,
+and `Dependency tightness`, the one this decision declines, is the
+**seventh** it would make, not the sixth. Found by `QST-004` (series
+`091`), which needed to name `FR-HLT-001`'s indicator set for its own
+proof and measured it directly rather than trusting this sentence.
+**Not a record that was true when written**: dated at source,
+`WipCompliance` entered the code 2026-05-07 (`a3b4b88`), this section's
+own six-indicator prose above was written 2026-09-24 (`c0ba02b`), and
+this sentence was written 2026-10-13 (`38b9bb5`, `DOC-006`) — three
+weeks after the paragraph it was meant to summarise already said six.
+**The decision itself is unchanged**: ship without `Dependency
+tightness`, which has no data model, still stands — only its
+arithmetic was wrong. `FR-HLT-001` is untouched by this correction; it
+already names six properties and needed no amendment.
 
 ### 10.0 How to read this register at 0.29.0
 
@@ -11623,6 +11714,15 @@ e-mail, and search coverage. **The *Webhook channel* row above is
 untouched**: this release adds no notification channel, by its own
 `§6` decision not to.
 
+**Kinds narrowed to kinds other than `question` (0.88.0, series `091`,
+`RFC 050 §4`).** `FR-COM-003`/`-004` give one comment kind — a
+question — a closing condition of its own, so it is no longer
+deferred; every other kind a comment might carry still is. No second
+kind is proposed and no `kind` column exists (`RFC 050 §6`), so
+nothing else in this note moves: mentions, threading, digests, inbound
+e-mail, search coverage, and the untouched *Webhook channel* row above
+all stand as written at 0.79.0.
+
 ---
 
 ## Appendix A — Requirement status summary
@@ -11645,8 +11745,8 @@ untouched**: this release adds no notification channel, by its own
 | Settings | 3 | 3 | — | — | — | — |
 | API | 6 | 5 | — | 1 | — | — |
 | Direct manipulation | 7 | 7 | — | — | — | — |
-| Issue conversation | 2 | 2 | — | — | — | — |
-| **Functional total** | **104** | **101** | **1** | **1** | **1** | **0** |
+| Issue conversation | 4 | 4 | — | — | — | — |
+| **Functional total** | **106** | **103** | **1** | **1** | **1** | **0** |
 | Privacy | 8 | 8 | — | — | — | — |
 | Concurrency | 9 | 9 | — | — | — | — |
 | Accessibility | 12 | 9 | — | — | 1 | 2 (residual, unguarded) |
@@ -11660,6 +11760,24 @@ untouched**: this release adds no notification channel, by its own
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.88.0 (series `091`), one row and the total: Issue
+conversation, on `FR-COM-003`/`-004` being added** (`QST-005`, the
+owner's 2026-12-30 acceptance of `RFC 050`). Both entries' own
+governing `*Status*` line reads `Implemented` — `QST-002` through
+`QST-004` shipped and are tested before this entry was ever
+transcribed, so the row opens at `Implemented` rather than at
+`Specified` and moving later, per `§0.6`'s own instruction. **Re-summed
+from each entry's own governing `*Status*` line rather than incremented
+by the delta**, per `DEC-028`'s standing instruction: the row is `4 | 4
+| — | — | — | —`, and the functional total re-sums across its
+seventeen rows to `99+4=103` Implemented, `103+1+1+1+0=106` in total —
+the column sums being `6+6+4+7+10+5+4+5+8+8+9+4+8+3+5+7+4 = 103`
+Implemented and `7+6+4+7+10+5+4+5+9+8+9+4+8+3+6+7+4 = 106` in total,
+the other sixteen rows' own cells unchanged, re-read rather than
+assumed — against `spec_scan`'s own population assertion, now **184**
+(106 functional, 78 non-functional, non-functional row unchanged by
+this addition).
 
 **Re-derived at 0.84.0 (series `080`), one row and the total: Release, on
 `NFR-REL-004` moving from `Partial` to `Implemented`** — the only status
@@ -11954,6 +12072,7 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 | V3 (`V3`) | Reconciliation with implemented state through 0.19.0 |
 | 0.19.1 baseline | Consolidation into English normative requirements; identifiers assigned; §10 compliance gaps recorded |
 | 0.20.0 | Compliance pass. Nine recorded statuses corrected — five of them P0 or P1 requirements annotated as satisfied while the code did the opposite. `NFR-PRIV-002` scoped (`DEC-019`); `NFR-CMP-001` extended with the toolchain/MSRV distinction (`DEC-044`/`DEC-045`); `NFR-LANG-005` rescheduled to 0.21.0 (`DEC-022`). §10 gains a state table and six new entries, five of which close in this release. Test inventory 65 → 82 active, 0 disabled. `RSK-001` closed |
+| 0.88.0 | **A question that is still open.** One leg, `RFC 050`, series `091`, seven units in three rounds (`QST-001`–`QST-006`, `APX-001`). **`§4.17` gains two entries**: `FR-COM-003` (a comment may carry a question state) and `FR-COM-004` (closing a question is explicit, and names how), both `Implemented` — `QST-002` through `QST-004` shipped and are tested before either was transcribed. `FR-COM-003`'s own text records that the number was reserved, not assigned, at 0.79.0: a different, withdrawn requirement held it there and no identifier was ever spent on it. **`§11` is amended**: *kinds* narrows to *kinds other than `question`* — `question` now has the closing condition that made it pass `RFC 034 §2.4`'s own test, and every other kind stays deferred, untouched, alongside mentions, threading, digests, inbound e-mail and search coverage. **Appendix A**: *Issue conversation* `2 → 4`, functional total re-sums `104 → 106`, population `182 → 184` — re-summed from each entry's own governing status, not incremented. `spec_scan`'s population test is renamed with the count, the same rule every prior addition followed. **`§10.1`'s `DEC-030` sentence is corrected**: it read *"the five-indicator set… a sixth indicator"*, both wrong — the paragraph above it already named six implemented indicators and the code (`ALL_INDICATORS`) has exactly those six, so `Dependency tightness` is the **seventh**, not the sixth. **Not a record that was true when written**: the sentence was drafted 2026-10-13, three weeks after this section's own six-indicator prose, and five months after the sixth indicator (`WipCompliance`) entered the code. Found by `QST-004`, which needed `FR-HLT-001`'s real indicator set for its own proof and measured it rather than trusting this sentence; `DEC-030`'s decision — ship without `Dependency tightness` — is unchanged, only its arithmetic was wrong, and `FR-HLT-001` itself is untouched, correct as written. **`§10.1` was in no unit until this one**: the series README records the addition in writing, since a criterion that quietly acquires a new subject stops describing what the unit must do. **This row and `external-design.md`'s own `0.88.0` row land together**, the behaviour `APX-001`'s rule (`RFC 029 §7`) exists to require |
 | 0.87.0 | **The other direction.** One leg, `RFC 049`, series `090` — **eleven units in three rounds**. **No requirement is new, none is removed, none changes status, and Appendix A's population guard stays at 182**, confirmed by `spec_scan`'s own 182-entry test passing in CI run `52628223325`; this document showed an **empty diff** between the `0.86.0` tag and that release's own *Covers release* field. The release corrected **45 statements across `docs/`** that were false about the product, the binary unchanged — the fourth consecutive release with nothing user-visible. **What it changed about this document is its weight, not its text**: `docs_scan` gains rules 11 and 12, which run tree to document and catch what the first ten cannot see, and rules 10 and 11 read this register's `Implemented` statuses to decide which backends a page must name — `NFR-CMP-003` **by id**, its entry never having taken the shape the others did. A status word drifting here now silently changes what a documentation gate enforces, so `§10.42`'s relic (nothing reads this document for its own consistency) has a consequence it did not have when it closed. **This row was added 2026-12-30, after the cut, and is the defect it records.** `0.87.0` amended the *Covers release* field and not this table, breaking that field's own stated invariant — *“that is Appendix C's job, and every release named in it has its own row there”*. **`RFC 029` `§3.2` declined exactly the check that would have caught it**, on a measurement taken across `0.71.0`–`0.75.0` and generalised to *“not once … in 69 releases”*: **`0.30.0` and `0.31.0` have no row either** — each is mentioned only inside other releases' rows — so the harm had already occurred twice before that RFC was written, and a third time here. Found while scoping `0.88.0`, and written rather than quietly filled in |
 | 0.86.0 | **The pin comes off.** One leg, `RFC 048`, series `089`, **six units**, two of which deliberately never landed — `SED-001`'s step 2 cancelled on its own measurement and `ISO-001` branch-only by design. **No requirement is new, removed, or changed in status, and Appendix A's population guard stays at 182.** One entry corrected: `NFR-REL-004`'s gate evidence said a contributor running `cargo test` without `--test-threads=1` does not reproduce the gate, which **inverted** when `PIN-002` removed that flag from all 47 CI command lines and both in `CONTRIBUTING.md`; corrected by a dated appended note, not rewritten. `RFC 045` is **Superseded by `RFC 048`**, `RFC 046` was **withdrawn at its own philosophy check**, and `RFC 047` remains **proposed and undecided**. |
 | 0.85.0 | **A convention nobody reads.** One leg, `RFC 044`, series `088`, two units. **No requirement is new, removed, or changed in status, and the population guard stays at 182** — the release adds two checks and deletes one claim, and a sweep of this document for `SUR-001`, `IDX-001`, `RFC 044` and `release-surfaces` returns nothing. Recorded because the register's evidence rests on release conventions that had drifted: seven Release titles departed from the owner's decision of 2026-10-10 and **four tags carry no link to the notes at all**, which cannot be repaired because a tag message cannot be edited. |
