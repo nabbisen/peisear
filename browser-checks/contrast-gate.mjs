@@ -124,8 +124,9 @@
 // `opacity-*`) -- the fifteen bare-`opacity` sites that entry already
 // named stay unmeasured here too.
 
-import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch } from './cdp.mjs';
@@ -373,6 +374,180 @@ function borderScanExpr() {
   })()`;
 }
 
+// `KEY-001`/`RFC 052 S2` -- `NFR-A11Y-001`'s own population: three
+// keyboard flows, buttons and links, reached with a real `Tab`, not
+// `el.focus()`. `borderScanExpr()`'s selector (above) never names a
+// `<button>` or `<a>`, and `el.focus()` is not proof that `:focus-visible`
+// will ever match the same way a real key press does -- the whole
+// residue this unit exists to measure. `Input.dispatchKeyEvent` is the
+// mechanism `drag-outcome-gate.mjs`'s `realTabPress` already uses;
+// duplicated here rather than imported, because that file's own
+// `main()` runs unconditionally on import (no `import.meta.url` guard),
+// so importing it would start a second server and sweep as a side
+// effect.
+async function realTabPress(browser) {
+  const common = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 };
+  await browser.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...common });
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
+}
+
+// One step of the walk: read whatever `Input.dispatchKeyEvent`'s `Tab`
+// actually landed on. `data-tabwalk-seen` is stamped on *every* focusable
+// element the walk passes, not only buttons/links, so a full cycle back
+// to the first element is detected reliably even when that first element
+// is an input `borderScanExpr()` already covers -- the alternative,
+// matching by tag/class/text, would falsely call two distinct same-class
+// controls (two board cards' own links, say) a cycle.
+function focusedControlExpr() {
+  return `(() => {
+    ${SHARED_JS}
+    const el = document.activeElement;
+    if (!el || el === document.body) return { wrapped: true };
+    if (el.hasAttribute('data-tabwalk-seen')) return { wrapped: true };
+    el.setAttribute('data-tabwalk-seen', '1');
+    if (el.tagName !== 'BUTTON' && el.tagName !== 'A') return { skip: true };
+    const base = describe(el);
+    const matchesFocusVisible = el.matches(':focus-visible');
+    const cs = getComputedStyle(el);
+    if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) === 0) {
+      return { ...base, matchesFocusVisible, noRing: true };
+    }
+    const chainExcl = ancestorChain(el).slice(0, -1);
+    const bg = paintBgChain(chainExcl);
+    if (!bg || !paintLayer(cs.outlineColor)) {
+      return { ...base, matchesFocusVisible, unpaintable: true };
+    }
+    const ratio = contrastOf(readPixel(), bg);
+    return { ...base, matchesFocusVisible, ratio: Math.round(ratio * 100) / 100 };
+  })()`;
+}
+
+// Walks one page's real Tab order once, from nothing focused, reporting
+// every button/link it lands on. Bounded (not "until wrapped" alone) so a
+// genuine focus trap fails this gate instead of hanging it.
+const TAB_WALK_MAX_STEPS = 150;
+async function walkFlowPage(browser, url, flow, page) {
+  await browser.goto(url);
+  await browser.waitForSelector('header.navbar', 5000);
+  await browser.eval(`document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
+  const expr = focusedControlExpr();
+  const controls = [];
+  for (let i = 0; i < TAB_WALK_MAX_STEPS; i++) {
+    await realTabPress(browser);
+    const r = await browser.eval(expr);
+    if (r.wrapped) break;
+    if (r.skip) continue;
+    controls.push({ flow, page, ...r });
+  }
+  return controls;
+}
+
+// `NFR-A11Y-001 D1`'s own three flows, in the gate -- every page named
+// here comes from the fixture's own ids (`fixture`, from
+// `overflow-gate.mjs`'s `createFixtures`), never from this handoff,
+// which names no URL at all. "Back" (flow 1) and "cancel" (flow 2) both
+// land back on a page already in this list, so neither needs a URL of
+// its own.
+function buildFlows(fixture) {
+  return [
+    {
+      name: 'list -> detail -> back',
+      pages: {
+        list: `${BASE}/projects/${fixture.projectId}?view=list`,
+        issue_detail: `${BASE}/projects/${fixture.projectId}/issues/${fixture.issueId}`,
+      },
+    },
+    {
+      name: 'edit and cancel',
+      pages: {
+        issue_edit: `${BASE}/projects/${fixture.projectId}/issues/${fixture.issueId}/edit`,
+      },
+    },
+    {
+      name: 'mark a notification read',
+      pages: {
+        inbox: `${BASE}/inbox`,
+      },
+    },
+  ];
+}
+
+// `KEY-001 §6`: `sqlite3` is required (the seed below shells out to it),
+// and the architect's own condition 5 is that a missing binary fails
+// with an actionable message rather than an opaque ENOENT -- this also
+// runs on a developer's machine, not only the CI image that already has
+// it for an unrelated job (`test.yml`'s backup-and-restore job, not this
+// one).
+function assertSqlite3Present() {
+  const r = spawnSync('sqlite3', ['-version']);
+  if (r.error || r.status !== 0) {
+    throw new Error(
+      'sqlite3 CLI not found (or not runnable) in PATH -- required to seed the one ' +
+      'notification this gate needs for the "mark a notification read" flow, because ' +
+      'no HTTP route in this product can create that row (KEY-001 §6). Install it ' +
+      '(e.g. `apt-get install sqlite3` / `brew install sqlite3`) and re-run.',
+    );
+  }
+}
+
+function sqlQuote(s) {
+  return `'${s.replace(/'/g, "''")}'`;
+}
+
+function sqliteQuery(dbPath, sql) {
+  const r = spawnSync('sqlite3', [dbPath, sql], { encoding: 'utf8' });
+  if (r.status !== 0) {
+    throw new Error(`sqlite3 query failed (exit ${r.status}) against ${dbPath}: ${sql}\n${r.stderr}`);
+  }
+  return r.stdout.trim();
+}
+
+// `KEY-001 §6`, option A, all five of its conditions: this product has
+// exactly one production writer of a `notifications` row
+// (`peisear-notify::dispatch::dispatch_loop`), fed only by the two
+// burnout-streak edge detectors the six-hourly background snapshot loop
+// calls -- no HTTP route reaches it, confirmed by the architect's own
+// ruling before this code existed. Seeding directly is the ruling, not a
+// shortcut invented here; `QA-011` set the same precedent by hand, once.
+function seedNotificationFixture(dbPath, email) {
+  assertSqlite3Present();
+
+  // Condition 1: only ever seed the database this run's own server just
+  // created -- never write into a file that existed before this run, and
+  // fail loudly rather than guess.
+  if (!existsSync(dbPath)) {
+    throw new Error(`refusing to seed ${dbPath}: it does not exist yet (the server has not created it)`);
+  }
+  const userId = sqliteQuery(dbPath, `SELECT id FROM users WHERE email = ${sqlQuote(email)};`);
+  if (!userId) {
+    throw new Error(`refusing to seed: no user found for ${email} in ${dbPath}`);
+  }
+  const existing = sqliteQuery(dbPath, `SELECT COUNT(*) FROM notifications WHERE user_id = ${sqlQuote(userId)};`);
+  if (existing !== '0') {
+    throw new Error(`refusing to seed ${dbPath}: user ${userId} already has ${existing} notification row(s) -- this database is not the fresh one this run created`);
+  }
+
+  // Condition 2: a kind with a real emitter (one of the two burnout
+  // kinds, `peisear_core::notifications::kind`) -- not
+  // `PROJECT_TREND_DECLINE`, which `enumeration_guard.rs` excludes
+  // deliberately because nothing in this product ever produces it.
+  const id = randomUUID();
+  sqliteQuery(
+    dbPath,
+    `INSERT INTO notifications (id, user_id, kind, severity, title, body) VALUES (` +
+      `${sqlQuote(id)}, ${sqlQuote(userId)}, 'burnout_overload', 'watch', ` +
+      `${sqlQuote('Sustained overload')}, ${sqlQuote('Seeded directly by contrast-gate.mjs for KEY-001 -- see its own comment.')});`,
+  );
+
+  // Condition 3: say so, in the gate's own output, every run.
+  log(
+    `KEY-001 §6: notification ${id} inserted directly via sqlite3 into ${dbPath} ` +
+      `(kind=burnout_overload, user=${userId}) -- no HTTP route in this product can ` +
+      'create a notifications row; this is that row, made repeatable.',
+  );
+  return id;
+}
+
 const KNOWN_GOOD_EXPR = `(() => {
   ${SHARED_JS}
   const h1 = document.querySelector('h1');
@@ -410,8 +585,14 @@ async function main() {
     const { WIDTHS, ADVERSARIAL_STRINGS, createFixtures, buildPages } = await import('./overflow-gate.mjs');
     const fixture = await createFixtures(ADVERSARIAL_STRINGS);
     log(`fixtures created: project=${fixture.projectId} issue=${fixture.issueId}`);
+    seedNotificationFixture(dbPath, ADVERSARIAL_STRINGS.email);
     const pages = buildPages(fixture);
     log(`coverage: ${Object.keys(pages).length} pages x ${WIDTHS.length} widths, exclusions=${JSON.stringify(EXCLUSIONS)}`);
+
+    const flows = buildFlows(fixture);
+    if (flows.length !== 3) {
+      throw new Error(`NFR-A11Y-001 names three flows; this gate built ${flows.length} -- the population drifted, not the requirement`);
+    }
 
     browser = await launch({ width: 1280, height: 900 });
     const [cookieName, cookieValue] = fixture.cookie.split('=');
@@ -465,11 +646,40 @@ async function main() {
       }
     }
 
+    // `KEY-001`: `NFR-A11Y-001`'s own three flows, buttons and links
+    // reached by a real `Tab`, at one viewport (this residue is about
+    // keyboard completeness, not responsive layout, which the sweep
+    // above already covers at five).
+    await browser.setViewport(1280, 900, false);
+    const flowControls = [];
+    const flowExaminedByFlow = {};
+    for (const flow of flows) {
+      flowExaminedByFlow[flow.name] = 0;
+      for (const [pageLabel, url] of Object.entries(flow.pages)) {
+        const controls = await walkFlowPage(browser, url, flow.name, pageLabel);
+        flowExaminedByFlow[flow.name] += controls.length;
+        flowControls.push(...controls);
+      }
+    }
+    const flowFailures = flowControls.filter(c => 'ratio' in c && c.ratio < 3);
+    const flowUnpaintable = flowControls.filter(c => c.unpaintable);
+    const flowNoRing = flowControls.filter(c => c.noRing);
+    const focusVisibleYes = flowControls.filter(c => c.matchesFocusVisible).length;
+    const notifFlowExamined = flowExaminedByFlow['mark a notification read'] ?? 0;
+
     log(`${cellCount} cells x text + border scans`);
     log(`text (1.4.3): ${textExamined} elements examined, ${textRawViolations} raw (pre-exclusion) violations, ${textFailures.length} unacknowledged failures, ${textUnpaintable.length} unpaintable`);
     const exemptFocusedViolations = exemptFocusedBorderSeen.filter(e => e.got < 3).length;
     log(`border/outline (1.4.11), repaired families: ${borderExamined} elements examined (focused ${exemptFocusedBorderSeen.length} times), ${borderRawViolations} raw violations (${exemptFocusedViolations} of which are EXEMPT_BOUNDARY_RULES focused-border sites, logged not failed), ${borderFailures.length} unacknowledged failures, ${borderUnpaintable.length} unpaintable; broader bordered-element population (count only, not asserted): ${broaderBorderedTotal}`);
     log(`known-good control (/today <h1>): ${knownGood && 'ratio' in knownGood ? `${knownGood.ratio}:1` : JSON.stringify(knownGood)}`);
+    log(`NFR-A11Y-001 keyboard flows: ${flowControls.length} buttons/links reached by a real Tab across ${flows.length} flows (${Object.entries(flowExaminedByFlow).map(([n, c]) => `${n}=${c}`).join('; ')}); :focus-visible matched ${focusVisibleYes}/${flowControls.length}; ${flowNoRing.length} rendered no ring at all (reported, not asserted on -- RFC 052 S2 leaves this unmeasured going in); ${flowUnpaintable.length} unpaintable (reported, not excluded); ${flowFailures.length} below 3:1`);
+    if (flowUnpaintable.length > 0) log(`  unpaintable: ${JSON.stringify(flowUnpaintable.slice(0, 5))}`);
+    if (flowNoRing.length > 0) log(`  no ring: ${JSON.stringify(flowNoRing.slice(0, 5))}`);
+    log(
+      notifFlowExamined > 0
+        ? `KEY-001 §6 condition 4: the seeded notification rendered ${notifFlowExamined} reachable control(s) on /inbox -- the seed validated itself; the empty-population plant (§2 item 3) was performed separately, not inferred from this`
+        : 'KEY-001 §6 condition 4: the seeded notification rendered ZERO reachable controls on /inbox -- this IS an empty population, observed for real, not simulated',
+    );
 
     const sanityFailures = [];
     const TEXT_FLOOR = 2000;
@@ -495,6 +705,13 @@ async function main() {
     if (borderExamined > 0 && (borderRawViolations === 0 || borderRawViolations === borderExamined)) {
       sanityFailures.push(`border/outline raw-violation rate is ${borderRawViolations}/${borderExamined} -- 0% or 100% is itself an error`);
     }
+    const emptyFlows = Object.entries(flowExaminedByFlow).filter(([, n]) => n === 0).map(([k]) => k);
+    if (emptyFlows.length > 0) {
+      sanityFailures.push(`these NFR-A11Y-001 flows contributed zero reachable buttons/links: ${emptyFlows.join(', ')} -- RFC 052 S3: an unreachable flow is the one outcome that changes what this release can claim, never a silent pass`);
+    }
+    if (flowUnpaintable.length > 0) {
+      sanityFailures.push(`${flowUnpaintable.length} focus-ring colour(s) on a keyboard-flow control could not be painted: ${JSON.stringify(flowUnpaintable.slice(0, 5))}`);
+    }
 
     if (sanityFailures.length > 0) {
       log(`${sanityFailures.length} SANITY FAILURE(S) -- §3.2, the part that is not optional:`);
@@ -509,11 +726,15 @@ async function main() {
       log(`${borderFailures.length} BORDER/OUTLINE (1.4.11) FAILURE(S):`);
       for (const f of borderFailures) log(`  ${f.page}@${f.width} <${f.tag} class="${f.cls}"> ${f.phase} needs ${f.need}:1, measured ${f.got}:1`);
     }
-    if (textFailures.length === 0 && borderFailures.length === 0 && sanityFailures.length === 0) {
+    if (flowFailures.length > 0) {
+      log(`${flowFailures.length} KEYBOARD-FLOW FOCUS-RING FAILURE(S):`);
+      for (const f of flowFailures) log(`  ${f.flow} / ${f.page} <${f.tag} class="${f.cls}"> needs 3:1, measured ${f.ratio}:1`);
+    }
+    if (textFailures.length === 0 && borderFailures.length === 0 && flowFailures.length === 0 && sanityFailures.length === 0) {
       log('0 failing cells, 0 sanity failures');
     }
 
-    exitCode = (textFailures.length === 0 && borderFailures.length === 0 && sanityFailures.length === 0) ? 0 : 1;
+    exitCode = (textFailures.length === 0 && borderFailures.length === 0 && flowFailures.length === 0 && sanityFailures.length === 0) ? 0 : 1;
   } catch (err) {
     log('ERROR:', err.stack || err.message);
     log('--- server output ---');

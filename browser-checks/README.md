@@ -368,6 +368,17 @@ kinds produce also carry **fixed copy and a count, not issue or project text**
 `§10.25` shape — user text in a row — is not what an inbox row holds today. A row's
 layout with a title, a body, a timestamp and a *mark all read* control is unswept.
 
+**This changed once, deliberately** (`KEY-001`, series `092`): `contrast-gate.mjs`
+seeds exactly one `burnout_overload` notification directly into its own ephemeral
+database — never through this fixture, never through an HTTP route — because
+`NFR-A11Y-001`'s "mark a notification read" flow needs a real `Mark read` control
+reachable by keyboard, and nothing above stopped being true: there is still no
+action any HTTP fixture can take that produces one. `QA-011` set the same
+precedent by hand, once; this made it permanent, under five conditions recorded
+at `rfcs/handoffs/092-prove-it-can-fail/KEY-001-the-ring-the-keyboard-reveals.md
+§6`. `overflow-gate.mjs`'s own fixture above is unchanged — it still will not
+insert rows.
+
 **Closing note** (`§10.32`): **this is the last branch added reactively.** Four
 fixture changes in one release (`GATE-001`…`GATE-003`, and `LAYOUT-011`'s), each
 finding the next, is the pattern that entry warns about. From here an unrendered

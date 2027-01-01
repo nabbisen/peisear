@@ -147,7 +147,7 @@ jobs:
   # this product has, at two widths. Port `4233`, its own scratch
   # server and database.
   browser-overflow-gate:
-    name: browser checks (overflow gate + undo mousedown trap + drag outcome + occlusion + disclosure marker + contrast)
+    name: browser checks (overflow gate + undo mousedown trap + drag outcome + occlusion + disclosure marker + contrast + keyboard focus ring)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
