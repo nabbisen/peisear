@@ -101,6 +101,47 @@
     outline-color: oklch(var(--bc) / 1);
 }
 
+/* KEY-004 (series 092, RFC 051 §9 E4 / RFC 052 §6 E1): daisyui.min.css's
+   eight filled `.btn` variants (`-primary`/`-secondary`/`-accent`/
+   `-neutral`/`-info`/`-success`/`-warning`/`-error`) each set
+   `outline-color` to their own fill hue on the bare class
+   (`.btn-primary{outline-color:oklch(var(--p)/1)}`, and so on) --
+   unconditional, the same shape the base `.btn` rule itself uses, with
+   `.btn:focus-visible{outline-style:solid;outline-width:2px;
+   outline-offset:2px}` (same sheet) the only part that is actually
+   conditional. `outline-offset` paints the ring *outside* the control, so
+   a filled button's own fill colour is what composites against the page
+   behind it -- never against the button -- and a ring the colour of the
+   thing it surrounds cannot be relied on to contrast with what is behind
+   it. `KEY-001` measured this directly, not inferred it: of 82
+   buttons/links reached by a real `Tab` across `NFR-A11Y-001`'s three
+   flows, the filled `btn-primary` submit in `components/notifications.rs`
+   was the one failure, at 1.81:1 against the card behind it, below WCAG
+   1.4.11's 3:1. **Only `btn-primary` was measured.** The other seven
+   filled variants were never reached by that sweep and share the same
+   structural defect by construction (the identical unconditional-fill-hue
+   shape, confirmed by reading `daisyui.min.css` itself, not assumed from
+   one variant) -- this rule repairs all eight because the mechanism is
+   one mechanism, not because all eight were independently measured.
+   `.btn-ghost`/`.btn-link`/`.btn.glass` are unaffected: daisyui already
+   rings them in `currentColor`, which is page-appropriate, matching the
+   base `.btn` rule `EDG-001`'s own comment already names. Same value as
+   `EDG-001`, above -- the same ring language, one focusable control at a
+   time, per `README.md §3.5`. Equal specificity to daisyui's own bare-
+   class rules (both a single class), so this wins on sheet order alone
+   (`layout.rs:68-69`: `daisyui.min.css` first, `app.css` second), the same
+   reasoning `EDG-001`'s own comment gives. */
+.btn-primary,
+.btn-secondary,
+.btn-accent,
+.btn-neutral,
+.btn-info,
+.btn-success,
+.btn-warning,
+.btn-error {
+    outline-color: oklch(var(--bc) / 1);
+}
+
 /* EDG-002 (series 066): daisyui.min.css's own `.input-bordered`/
    `.select-bordered`/`.textarea-bordered`/`.checkbox` all set
    `border-color` to `base-content/20` -- 1.52:1 on a card, ~1.51:1 on
