@@ -1,38 +1,49 @@
 # Series 092 — Prove it can fail
 
-**Series `092` is OPEN. One unit is outstanding right now:
-[`KEY-001`](./KEY-001-the-ring-the-keyboard-reveals.md) — resume it, and read
-its new [`§6`](./KEY-001-the-ring-the-keyboard-reveals.md) first, which rules
-on your blocking finding.** Round 2 is
-[`KEY-003`](./KEY-003-what-the-measurement-earns.md) and it **cannot start
-until `KEY-001` reports**, because what it writes depends on what `KEY-001`
-measures. Three units, two rounds.
+**Series `092` is OPEN, `main` is RED, and
+[`KEY-004`](./KEY-004-one-ring-language.md) is the unit to take first — it is
+what turns it green.** Then
+[`KEY-003`](./KEY-003-what-the-measurement-earns.md), which now reads **both**
+measurements. Four units, and `KEY-001` and `KEY-002` are done.
+
+**[`KEY-001`](./KEY-001-the-ring-the-keyboard-reveals.md) is ACCEPTED
+(`bbd4583`), and it is the best unit this series has produced.** All five of
+`§6`'s conditions were met at source, the three proofs were performed and
+reported with what was observed rather than that they were done, and **the
+gate caught a real defect on its first real run** — so condition 2's synthetic
+plant was not needed and the report says exactly that instead of claiming a
+plant it did not make. The empty-population plant *was* performed for real,
+reverted, and the original measurement reproduced identically. It also caught
+its **own watcher** declaring a false `SUCCESS` (testing `.conclusion==""`
+where `gh` reports `null`), fixed it, and re-verified the run directly — that
+is the discipline this project has paid for sixteen times over.
+
+**Two things it reported that the handoff did not ask for, both right**:
+`realTabPress` had to be **duplicated** rather than imported, because
+`drag-outcome-gate.mjs`'s `main()` runs unconditionally on import — recorded
+as a residual in [`KEY-004 §5`](./KEY-004-one-ring-language.md) and scheduled
+for the next series, not left in the diff; and `browser-checks/README.md` was
+updated so `GATE-004`'s *“the fixture will not insert rows”* note does not
+read as project-wide when it is now gate-specific.
+
+**And `KEY-001`'s measurement proved the architect wrong, which is what it was
+for.** This series was scoped on the claim that a button's ring colour *“is
+the user agent's and exists nowhere in the cascade”*. **That was false.**
+`daisyui.min.css` sets it on the plain `.btn` block — `oklch(var(--bc)/1)`,
+`EDG-001`'s own value — and **every filled variant overrides it with its own
+fill hue**, which is exactly why one control in 82 failed and 81 did not.
+Corrected in `RFC 051 §9` **E4**, `RFC 052 §6` **E1**, the index, and
+[`KEY-001 §1`](./KEY-001-the-ring-the-keyboard-reveals.md) itself — corrected
+there rather than deleted, because you worked from it.
 
 **[`KEY-002`](./KEY-002-a-count-borrowed-from-the-neighbour.md) is ACCEPTED
-(`33ac54c`). Nothing further is owed on it.** The architect re-verified its
-central claim independently: `requirements.md` still shows five occurrences of
-*four flows*, but **the two wrong assertions are gone and two of the five are
-now quotations inside your own correction note** — which is right, since a note
-saying the entry *read* that phrase must contain it. The three survivors are
-byte-identical, shifted `+13` lines; `external-design.md` is untouched at
-identical line numbers; and the governing status is correctly left alone for
-`KEY-003`. CI is green on that commit: **56/56 and 2/2**.
-
-**Two things in it went past what the handoff asked, and both were right.**
-Closing the normative sentence into a semicolon list and recording the
-open-versus-defining reading **in the requirement itself** was the shape asked
-for, but separating *why the population is closed* from *why the count was
-wrong* into two distinct notes was yours — they are genuinely two facts and
-each now has one home. And re-triaging the eight occurrences independently
-rather than trusting this handoff's line numbers is exactly what `KEY-002 §2`
-asked for and is rarely actually done.
-
-**`KEY-001`'s blocking finding is answered in that unit's `§6`: your option A,
-with five conditions.** The finding was verified at source and **the defect was
-in the handoff, not your work** — `§3` item 1's *"over HTTP"* clause assumed a
-fixture path that does not exist, which made `AC1`, `AC2` and `§2` item 3
-mutually unsatisfiable. That is the architect's error. `AC2` is **not**
-relaxed; the fixture makes it satisfiable as written.
+(`33ac54c`).** Its central claim was re-verified independently:
+`requirements.md` still shows five occurrences of *four flows*, but the two
+wrong assertions are gone and two of the five are now quotations inside your
+own correction note — right, since a note saying the entry *read* that phrase
+must contain it. Survivors byte-identical at `+13` lines,
+`external-design.md` untouched, governing status correctly left for
+`KEY-003`.
 
 ## The release
 
@@ -103,8 +114,8 @@ this one could do that.
 
 | Round | Units | Opens |
 |---|---|---|
-| 1 | `KEY-001` (resume, see its `§6`) · ~~`KEY-002`~~ **accepted `33ac54c`** | **now** |
-| 2 | `KEY-003` | when `KEY-001` has reported its measurement |
+| 1 | ~~`KEY-001`~~ **accepted `bbd4583`** · ~~`KEY-002`~~ **accepted `33ac54c`** | closed |
+| 2 | **`KEY-004` first — `main` is red** · then `KEY-003` | **now** |
 
 **The release candidate is not written yet** and is the architect's, not
 yours. The cut is **exit criterion 7** and the owner's alone.

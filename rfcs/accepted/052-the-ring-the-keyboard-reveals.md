@@ -131,3 +131,26 @@ flows `NFR-A11Y-001`'s own sentence names, as the owner accepted on
 series `092` open on a mechanism that exists. `RFC 051` remains the governing
 RFC for `0.89.0` and entry criterion 1 is already satisfied by it; this
 document changes the mechanism, not the release.
+
+## §6 — errata
+
+### E1 — 2027-01-01: `§2`'s cascade claim, corrected
+
+`§2` says an ordinary button's `:focus-visible` rule carries *"no
+`outline-color`"*. **True of that rule, and misleading about the cascade.**
+`daisyui.min.css` sets `outline-color` on the plain `.btn` block —
+`oklch(var(--bc)/1)`, the value `EDG-001` chose for inputs — and **every
+filled variant overrides it with its own fill hue**
+(`.btn-primary{outline-color:oklch(var(--p)/1)}`, and the same for
+`-secondary`, `-accent`, `-neutral`, `-info`, `-success`, `-warning`,
+`-error`); `.btn-ghost`, `.btn-link` and `.btn.glass` use `currentColor`.
+See `RFC 051 §9` E4 for the full table and the mechanism.
+
+**`S1`–`S4` are unaffected.** `S2`'s reason for using a real key event was
+never the colour — it was whether `:focus-visible` matches at all, and
+`KEY-001` measured that it does, **82/82**, under a real
+`Input.dispatchKeyEvent` `Tab` and **not** under `el.focus()`. `S3`'s
+unpaintable category stands and measured **0**. What changes is only why a
+rendered measurement was required: not because the colour is absent from the
+cascade, but because `var(--p)` cannot be resolved per theme or composited
+against a background by reading a stylesheet.

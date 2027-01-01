@@ -9,9 +9,18 @@
 `NFR-A11Y-001` is **P0** and names three flows that MUST be completable with
 the keyboard alone. Nothing has ever driven them with a keyboard, and the
 entry says so. Its stated residue is **focus-ring visibility**, which no
-static mechanism can reach: for an ordinary button the served stylesheets set
-`outline-style`, `-width` and `-offset` and **no `outline-color`**, so the
-painted colour is the user agent's and exists nowhere in the cascade.
+static mechanism can reach.
+
+**Corrected 2027-01-01, by this unit's own measurement.** This paragraph read
+*“for an ordinary button the served stylesheets set `outline-style`, `-width`
+and `-offset` and no `outline-color`, so the painted colour is the user agent's
+and exists nowhere in the cascade”*. **That was false.** `daisyui.min.css` sets
+`outline-color` on the plain `.btn` block — `oklch(var(--bc)/1)`, `EDG-001`'s
+own value — and **every filled variant overrides it with its own fill hue**,
+which `outline-offset` then paints *outside* the control, against the page. The
+sentence is corrected rather than deleted because you worked from it. The
+conclusion held for a different reason: `var(--p)` cannot be resolved per theme
+or composited against a background by reading a stylesheet. See `RFC 051 §9` E4.
 
 **This unit replaces an inference with a measurement.** It does not decide
 whether the product passes. It makes the question answerable.

@@ -1,6 +1,12 @@
 # KEY-003 — What the measurement earns
 
-**Round 2. Do not start this until `KEY-001` has reported.** What this unit
+**Round 2. Take [`KEY-004`](./KEY-004-one-ring-language.md) first and do not
+start this until it has landed.** `KEY-001` has reported — **82** controls, one
+failure at **1.81:1** — and `KEY-004` repairs that failure, so this unit now
+reads **both** measurements. Starting before the repair lands would record a
+status for a state the release does not ship. **Note also `RFC 051 §9` E4: the
+ring is the author stylesheet's, not the user agent's, so `§1`'s clause about
+pinning a user agent's ring has its condition unmet here.** What this unit
 writes is decided by what `KEY-001` measured, and writing it earlier means
 writing it twice. Governing:
 [`RFC 051`](../../accepted/051-measured-rather-than-inferred.md) `D4` and

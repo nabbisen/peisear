@@ -401,3 +401,53 @@ product names `:focus-visible`, and the obligation to prove the check can fail
 before it is trusted. **The removed text is in this repository's history at
 `39d0929`.** Nothing is lost; it is filed where a decision can be accepted or
 refused.
+
+### E4 — 2027-01-01: the ring colour is the author stylesheet's, not the user agent's
+
+**Found by `KEY-001`'s measurement, which is what this RFC was for.** `§1`'s
+bounded statement is true — `.btn:focus-visible{outline-style:solid;
+outline-width:2px;outline-offset:2px}` carries no colour — but **the
+inference drawn from it is false**, and it was published as *"the painted
+colour is the user agent's and exists nowhere in the cascade"*.
+
+**It is in the cascade, on the plain `.btn` block and on every filled
+variant.** Measured in `daisyui.min.css` by taking every rule block whose
+selector names `.btn` and whose body names `outline`:
+
+| Selector | `outline-color` |
+|---|---|
+| `.btn` | `oklch(var(--bc)/1)` — **the exact value `EDG-001` chose for inputs** |
+| `.btn-primary` · `-secondary` · `-accent` · `-neutral` · `-info` · `-success` · `-warning` · `-error` | **its own fill hue** — `oklch(var(--p)/1)` and so on |
+| `.btn-ghost` · `.btn-link` · `.btn.glass` | `currentColor` |
+| `.btn:focus-visible` | **none** — style, width and offset only |
+
+**So the defect has a mechanism, and it is a better finding than the one this
+RFC reasoned from.** The base `.btn` ring is already correct. **A filled
+variant overrides it with the button's own fill colour**, and
+`outline-offset: 2px` paints that ring *outside* the control, against the
+page. A ring drawn in the same hue as the thing it surrounds cannot be relied
+on to contrast with what is behind it. That is why, of **82** buttons and
+links `KEY-001` reached by a real `Tab`, **exactly one failed**: the filled
+`btn-primary` submit, at **1.81:1**. The other 81 were base, ghost, link or
+`<a>` controls whose ring resolves to `--bc` or to a page-appropriate
+`currentColor`.
+
+**Why the conclusion still stands.** A static mechanism could read
+`outline-color:oklch(var(--p)/1)` out of the sheet, but it cannot resolve
+`var(--p)` per theme, and it cannot composite the result against whatever
+sits behind the control. **The rendered measurement was still required** —
+for the right reason this time.
+
+**And `D4`'s repair constraint is not weakened, it is unmet.** That clause
+forbids replacing *"a user agent's own ring"* with a fixed colour on one
+measurement. **The ring is not the user agent's**, so the condition never
+obtains and the clause has nothing to say here. Correcting a fact that leaves
+a conditional clause intact while showing its condition unmet **changes
+nothing anyone must do**, which is why this is errata and not scope under
+`RFC 047`'s test — the distinction this document got wrong once already
+(see `§9` E3).
+
+**This is the fourth claim about this one area published without reading two
+layers down**, the failure recorded against `D5` in `§9` E3 repeating itself
+one property over. The grep behind it matched only rule blocks containing
+`:focus-visible`; the colour lives on the block that does not.
