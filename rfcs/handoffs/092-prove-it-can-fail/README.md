@@ -1,48 +1,59 @@
 # Series 092 — Prove it can fail
 
-**Series `092` is OPEN, `main` is RED, and
-[`KEY-004`](./KEY-004-one-ring-language.md) is the unit to take first — it is
-what turns it green.** Then
-[`KEY-003`](./KEY-003-what-the-measurement-earns.md), which now reads **both**
-measurements. Four units, and `KEY-001` and `KEY-002` are done.
+**Series `092` is OPEN and `main` is GREEN again. One unit is outstanding:
+[`KEY-003`](./KEY-003-what-the-measurement-earns.md) — take it now.** It reads
+**both** measurements, `KEY-001`'s and `KEY-004`'s, and it is the last unit in
+the series. Four units; three are accepted.
+
+**[`KEY-004`](./KEY-004-one-ring-language.md) is ACCEPTED (`8c9941c`).** CI
+re-verified directly: **56/56 and 2/2**. One file, `+41 −0`, one
+comma-grouped rule, and a comment that states the mechanism and says
+**“only `btn-primary` was measured”** in as many words — the
+measured-versus-inferred distinction written in rather than implied.
+
+**Criterion 3 was answered beyond what it asked, and that is the part worth
+naming.** Asked whether any ring got *worse*, the unit did not infer it from
+the exit code: it dumped all 82 controls' own measurements against the
+pre-repair stylesheet and against the repair, then **compared by identity —
+flow, page, tag, class, text — rather than by position**, and reported same 82
+identities, **zero** decreases, **zero** category changes, and the known
+failure moving **1.81:1 → 7.42:1**. Comparing by identity rather than index is
+the difference between a comparison and a coincidence, and it was not asked
+for.
+
+**Two corrections the architect made in the acceptance commit**, both in
+`app.css`, neither a defect in this unit's reasoning:
+
+- **`EDG-001`'s own comment has been wrong since series `066`.** It reads
+  *“the same sheet already knows better: … `.btn`/`a` ring in
+  `currentColor`”*. **`.btn` does not.** The base `.btn` rings in
+  `oklch(var(--bc)/1)` — `EDG-001`'s own value, so its conclusion held —
+  while only `.btn-ghost`/`.btn-link`/`.btn.glass` use `currentColor` and the
+  **eight filled variants ring in their own fill hue**. That false clause is
+  plausibly where the architect's own *“the painted colour is the user
+  agent's”* came from, and it is why this defect went unmeasured for 26
+  releases. Corrected in place with a dated note, because leaving it would
+  put two contradicting readings of one stylesheet 40 lines apart in one
+  file.
+- **The `README.md §3.5` citation, copied from `EDG-001`.** It **does**
+  resolve — series `066`'s README numbers `§3` as a list, and item 5 is the
+  judgement rule `EDG-001` leans on. The architect nearly reported it as
+  dangling by greping for a `3.5` *heading*, which is the wrong spelling and
+  the second time that mistake has nearly discredited a true citation. The
+  item supporting **this** sentence is `§3` item 1, *“No new colour”*; the
+  comment now cites `EDG-001`'s in-file intent instead, which says it plainly
+  without a path a reader of a stylesheet cannot follow.
 
 **[`KEY-001`](./KEY-001-the-ring-the-keyboard-reveals.md) is ACCEPTED
-(`bbd4583`), and it is the best unit this series has produced.** All five of
-`§6`'s conditions were met at source, the three proofs were performed and
-reported with what was observed rather than that they were done, and **the
-gate caught a real defect on its first real run** — so condition 2's synthetic
-plant was not needed and the report says exactly that instead of claiming a
-plant it did not make. The empty-population plant *was* performed for real,
-reverted, and the original measurement reproduced identically. It also caught
-its **own watcher** declaring a false `SUCCESS` (testing `.conclusion==""`
-where `gh` reports `null`), fixed it, and re-verified the run directly — that
-is the discipline this project has paid for sixteen times over.
-
-**Two things it reported that the handoff did not ask for, both right**:
-`realTabPress` had to be **duplicated** rather than imported, because
-`drag-outcome-gate.mjs`'s `main()` runs unconditionally on import — recorded
-as a residual in [`KEY-004 §5`](./KEY-004-one-ring-language.md) and scheduled
-for the next series, not left in the diff; and `browser-checks/README.md` was
-updated so `GATE-004`'s *“the fixture will not insert rows”* note does not
-read as project-wide when it is now gate-specific.
-
-**And `KEY-001`'s measurement proved the architect wrong, which is what it was
-for.** This series was scoped on the claim that a button's ring colour *“is
-the user agent's and exists nowhere in the cascade”*. **That was false.**
-`daisyui.min.css` sets it on the plain `.btn` block — `oklch(var(--bc)/1)`,
-`EDG-001`'s own value — and **every filled variant overrides it with its own
-fill hue**, which is exactly why one control in 82 failed and 81 did not.
-Corrected in `RFC 051 §9` **E4**, `RFC 052 §6` **E1**, the index, and
-[`KEY-001 §1`](./KEY-001-the-ring-the-keyboard-reveals.md) itself — corrected
-there rather than deleted, because you worked from it.
+(`bbd4583`)** — all five of its `§6` conditions met at source, the three
+proofs reported with what was *observed*, the gate catching a real defect on
+its first real run, and its own watcher's false `SUCCESS` caught and fixed.
+**Its measurement is what proved the architect's cascade claim false**; see
+`RFC 051 §9` **E4** and `RFC 052 §6` **E1**.
 
 **[`KEY-002`](./KEY-002-a-count-borrowed-from-the-neighbour.md) is ACCEPTED
-(`33ac54c`).** Its central claim was re-verified independently:
-`requirements.md` still shows five occurrences of *four flows*, but the two
-wrong assertions are gone and two of the five are now quotations inside your
-own correction note — right, since a note saying the entry *read* that phrase
-must contain it. Survivors byte-identical at `+13` lines,
-`external-design.md` untouched, governing status correctly left for
+(`33ac54c`)** — two wrong assertions removed, the six correct occurrences
+untouched, `external-design.md` byte-identical, the status correctly left for
 `KEY-003`.
 
 ## The release
@@ -115,7 +126,7 @@ this one could do that.
 | Round | Units | Opens |
 |---|---|---|
 | 1 | ~~`KEY-001`~~ **accepted `bbd4583`** · ~~`KEY-002`~~ **accepted `33ac54c`** | closed |
-| 2 | **`KEY-004` first — `main` is red** · then `KEY-003` | **now** |
+| 2 | ~~`KEY-004`~~ **accepted `8c9941c`** · **`KEY-003` outstanding** | **now** |
 
 **The release candidate is not written yet** and is the architect's, not
 yours. The cut is **exit criterion 7** and the owner's alone.

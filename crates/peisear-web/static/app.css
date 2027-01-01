@@ -75,8 +75,15 @@
    product's 67 text controls cannot see where they landed.
 
    The same sheet already knows better: `.checkbox:focus-visible`
-   rings in full `base-content` (17.21:1), and `.btn`/`a` ring in
-   `currentColor`. Measured both full base-content (17.21:1 on
+   rings in full `base-content` (17.21:1), and `a` rings in
+   `currentColor`. (Corrected 2027-01-02 by `KEY-004`/`RFC 051 §9` E4:
+   this clause also said **`.btn`** rings in `currentColor`. It does not.
+   The base `.btn` rings in `oklch(var(--bc)/1)` -- this rule's own value,
+   so the conclusion held -- while only `.btn-ghost`/`.btn-link`/
+   `.btn.glass` use `currentColor`, and the **eight filled variants ring
+   in their own fill hue**, which is a defect this comment's reading of
+   the sheet could not see and which went unmeasured until `KEY-001`.
+   See the `KEY-004` rule below.) Measured both full base-content (17.21:1 on
    base-100, 14.05:1 on page body) and `/70` (6.42:1 / 5.84:1, this
    project's own text floor) before choosing: both clear 3:1 with
    room, so nothing in contrast terms decides it. Chose full strength
@@ -127,10 +134,20 @@
    rings them in `currentColor`, which is page-appropriate, matching the
    base `.btn` rule `EDG-001`'s own comment already names. Same value as
    `EDG-001`, above -- the same ring language, one focusable control at a
-   time, per `README.md §3.5`. Equal specificity to daisyui's own bare-
-   class rules (both a single class), so this wins on sheet order alone
-   (`layout.rs:68-69`: `daisyui.min.css` first, `app.css` second), the same
-   reasoning `EDG-001`'s own comment gives. */
+   time, which is `EDG-001`'s own stated intent above: *"give every
+   focusable control in this product one ring language instead"*. (The
+   citation here first read `README.md §3.5`, copied from `EDG-001`'s
+   comment; that resolves -- series `066`'s README numbers `§3` as a list
+   and item 5 is the judgement rule -- but the item supporting *this*
+   sentence is `§3` item 1, *"No new colour. Every repair lands on a tier
+   the product already uses"*, and `EDG-001`'s in-file intent says it
+   plainly without a path a reader of this file cannot follow.) Equal specificity to daisyui's own bare-class rules
+   (both a single class), so this wins on sheet order alone
+   (`components/layout.rs:68`-`:69`: `daisyui.min.css` first, `app.css`
+   second), the same reasoning `EDG-001`'s own comment gives. A third sheet,
+   `tailwind.css`, loads after both (`:70`) and sets no `.btn`
+   `outline-color`, so it does not contest this -- and the 82-control,
+   zero-failure run measures that rather than arguing it. */
 .btn-primary,
 .btn-secondary,
 .btn-accent,
