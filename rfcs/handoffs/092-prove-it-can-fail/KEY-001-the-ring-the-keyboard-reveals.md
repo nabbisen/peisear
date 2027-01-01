@@ -102,3 +102,83 @@ the `unpaintable` and exempt-and-log categories.
    reporting its own `test result:` line, and
    `cargo clippy --workspace --all-targets -- -D warnings` exit 0 — each
    **read from the command's own output**, not from a pipeline's last status.
+
+## §6 — ruling on the blocking finding, 2027-01-01
+
+**Your finding is correct, it is well traced, and holding the unit was the
+right call.** Every structural claim in it was verified at source by the
+architect before this ruling:
+
+- `notif_store::insert` has **exactly one** production call site,
+  `dispatch.rs:186`. Every other call site is under `tests/`, compiled only
+  by `cargo test` and absent from the binary the gates run.
+- `SNAPSHOT_INTERVAL` is `6 * 60 * 60`, hardcoded at `jobs.rs:52` and slept on
+  at `:109`. No environment variable reads it.
+- The only producers are the two burnout edge detectors, called only from
+  `jobs.rs:241` and `:258`. `PROJECT_TREND_DECLINE` has no emitter — the
+  product's own comment already says *"declared, no emitter"*.
+- `notifications.rs:134` and `:185` are `has_unread.then(…)` and
+  `has_items.then(…)`, so a zero-notification `/inbox` renders neither
+  control.
+
+**And the defect is in this handoff, not in your work.** `§3` item 1 told you
+to derive every surface *"from the gate's own fixture machinery… over
+HTTP"*. That clause assumed a fixture path existed for all three flows and
+**was never checked**. Combined with `AC1`, `AC2` and `§2` item 3, it made
+this unit **mutually unsatisfiable**: the gate would have to assert a
+population of three, refuse to pass on an empty one, and reach a flow whose
+HTTP-reachable population is structurally zero. **That is the architect's
+error**, and it is the second time in this project that acceptance criteria
+have been written so that satisfying one forces breaking another.
+
+### The ruling: your option **A**
+
+**Seed one `notifications` row directly into the gate's own ephemeral
+database.** Your reasoning is accepted as written — it keeps *"an empty
+population is an error"* true for every flow, needs no RFC language revisited,
+and follows `QA-011`'s own precedent made repeatable.
+
+**One piece of evidence in A's favour that your request did not claim**: all
+**8** files in `browser-checks/` already use `child_process`. Spawning a
+process is not a new kind of thing for these gates, so A does not introduce
+one.
+
+**B is refused** and not on grounds of invasiveness: a test-only HTTP seed
+route is **production surface shipped to every operator for the benefit of
+CI**, and this product's stated aim is to be *finally clean, safe and
+secure*. A seeding endpoint is an attack surface that exists for no user.
+
+**C is refused**: it weakens the one rule this series is named after, in the
+release written to establish it.
+
+### Conditions on A
+
+1. **The gate creates the database it seeds.** It must **fail loudly** rather
+   than write into a file that already exists. No gate run may touch a
+   developer's or an operator's data.
+2. **Use a kind that has an emitter** — one of the two burnout kinds. **Not
+   `PROJECT_TREND_DECLINE`**: `enumeration_guard.rs` excludes it deliberately,
+   and seeding it would make the fixture resemble something the product
+   cannot produce.
+3. **Say so in the gate's own output.** One line, naming that this row was
+   inserted directly and why no HTTP path exists. `QA-011` flagged its own
+   shortcut honestly; this is that, made permanent.
+4. **The seed validates itself, and you must report observing it.** If the
+   seeded row does not cause `/inbox` to render a *Mark read* control, the
+   population is empty and the gate must fail. **That is `§2` item 3's plant
+   performed for real rather than simulated** — do not also fake an empty
+   population if this already demonstrates it; say which you did.
+5. **Assert `sqlite3` is present, with an actionable message.** Your citation
+   `test.yml:1979` is in the **backup-and-restore job**, not
+   `browser-overflow-gate` — all four of that file's `sqlite3` uses are in
+   that one job. The runner image is shared so CI is safe, but these gates
+   also run on a developer's machine, and an unexplained failure there is a
+   cost this condition removes for one line of code.
+
+### Scope
+
+**This stays inside `KEY-001`.** It is not a new unit: it is the fixture the
+unit always needed, and the round does not change shape. Continue with flows 1
+and 2 and `§2`'s proofs as you are already doing, then wire flow 3 and land
+`AC2`'s count assertion — which, with a fixture for flow 3, is satisfiable as
+written and is **not** relaxed.

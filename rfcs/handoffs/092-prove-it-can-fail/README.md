@@ -1,14 +1,38 @@
 # Series 092 — Prove it can fail
 
-**Series `092` is OPEN. Round 1 is two units, and both are yours now:
-[`KEY-001`](./KEY-001-the-ring-the-keyboard-reveals.md) and
-[`KEY-002`](./KEY-002-a-count-borrowed-from-the-neighbour.md).** Round 2 is
+**Series `092` is OPEN. One unit is outstanding right now:
+[`KEY-001`](./KEY-001-the-ring-the-keyboard-reveals.md) — resume it, and read
+its new [`§6`](./KEY-001-the-ring-the-keyboard-reveals.md) first, which rules
+on your blocking finding.** Round 2 is
 [`KEY-003`](./KEY-003-what-the-measurement-earns.md) and it **cannot start
 until `KEY-001` reports**, because what it writes depends on what `KEY-001`
 measures. Three units, two rounds.
 
-**Take `KEY-001` and `KEY-002` in either order. They touch different files and
-neither reads the other.**
+**[`KEY-002`](./KEY-002-a-count-borrowed-from-the-neighbour.md) is ACCEPTED
+(`33ac54c`). Nothing further is owed on it.** The architect re-verified its
+central claim independently: `requirements.md` still shows five occurrences of
+*four flows*, but **the two wrong assertions are gone and two of the five are
+now quotations inside your own correction note** — which is right, since a note
+saying the entry *read* that phrase must contain it. The three survivors are
+byte-identical, shifted `+13` lines; `external-design.md` is untouched at
+identical line numbers; and the governing status is correctly left alone for
+`KEY-003`. CI is green on that commit: **56/56 and 2/2**.
+
+**Two things in it went past what the handoff asked, and both were right.**
+Closing the normative sentence into a semicolon list and recording the
+open-versus-defining reading **in the requirement itself** was the shape asked
+for, but separating *why the population is closed* from *why the count was
+wrong* into two distinct notes was yours — they are genuinely two facts and
+each now has one home. And re-triaging the eight occurrences independently
+rather than trusting this handoff's line numbers is exactly what `KEY-002 §2`
+asked for and is rarely actually done.
+
+**`KEY-001`'s blocking finding is answered in that unit's `§6`: your option A,
+with five conditions.** The finding was verified at source and **the defect was
+in the handoff, not your work** — `§3` item 1's *"over HTTP"* clause assumed a
+fixture path that does not exist, which made `AC1`, `AC2` and `§2` item 3
+mutually unsatisfiable. That is the architect's error. `AC2` is **not**
+relaxed; the fixture makes it satisfiable as written.
 
 ## The release
 
@@ -79,7 +103,7 @@ this one could do that.
 
 | Round | Units | Opens |
 |---|---|---|
-| 1 | `KEY-001`, `KEY-002` | **now** |
+| 1 | `KEY-001` (resume, see its `§6`) · ~~`KEY-002`~~ **accepted `33ac54c`** | **now** |
 | 2 | `KEY-003` | when `KEY-001` has reported its measurement |
 
 **The release candidate is not written yet** and is the architect's, not
