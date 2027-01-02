@@ -472,6 +472,40 @@ function buildFlows(fixture) {
   ];
 }
 
+// `KEY-005`: the destructive confirmation interstitial `NFR-A11Y-001`'s
+// own three flows never visit -- none of `list -> detail -> back`, `edit
+// and cancel`, or `mark a notification read` is destructive. A **gate-only**
+// path: `RFC 052 S1` (no new file), and `RFC 052 §4`/`S4` (no new
+// obligation on the product, no change to the requirement's own
+// population) -- this is not a fourth member of `flows`, and is walked
+// and reported separately so nobody mistakes it for one.
+function buildDestructiveCheck(fixture) {
+  return {
+    name: 'delete confirmation (gate-only path, not an NFR-A11Y-001 flow)',
+    url: `${BASE}/projects/${fixture.projectId}/issues/${fixture.issueId}/delete`,
+  };
+}
+
+// `KEY-005 §2` item 1, performed *before* any `Tab` is pressed: the
+// interstitial's own heading (`MessageKey::ConfirmDeleteHeading`, "Delete
+// {entity}?") or its `Delete` button's own text, read off the real DOM --
+// a flow that silently failed to arrive would otherwise walk zero
+// controls and read exactly like an empty, passing population.
+function destructiveArrivalExpr() {
+  return `(() => {
+    const h1 = document.querySelector('h1');
+    const heading = h1 ? h1.textContent.trim() : null;
+    const headingOk = !!heading && /^Delete .*\\?$/.test(heading);
+    const hasDeleteButton = Array.from(document.querySelectorAll('button')).some(
+      b => b.textContent.trim() === 'Delete',
+    );
+    if (!headingOk && !hasDeleteButton) {
+      return { ok: false, reason: \`no heading matching /^Delete .*\\\\?$/ (got \${JSON.stringify(heading)}) and no <button> with text "Delete"\` };
+    }
+    return { ok: true, heading };
+  })()`;
+}
+
 // `KEY-001 §6`: `sqlite3` is required (the seed below shells out to it),
 // and the architect's own condition 5 is that a missing binary fails
 // with an actionable message rather than an opaque ENOENT -- this also
@@ -667,6 +701,51 @@ async function main() {
     const focusVisibleYes = flowControls.filter(c => c.matchesFocusVisible).length;
     const notifFlowExamined = flowExaminedByFlow['mark a notification read'] ?? 0;
 
+    // `KEY-005`: the destructive interstitial, walked and reported
+    // separately from `flows` -- see `buildDestructiveCheck`'s own
+    // comment for why this is not a fourth `NFR-A11Y-001` flow.
+    const destructive = buildDestructiveCheck(fixture);
+    await browser.goto(destructive.url);
+    await browser.waitForSelector('header.navbar', 5000);
+    const arrival = await browser.eval(destructiveArrivalExpr());
+    if (!arrival.ok) {
+      throw new Error(`KEY-005 proof 1 failed: the destructive confirmation interstitial did not arrive as expected at ${destructive.url} (${arrival.reason})`);
+    }
+    log(`KEY-005 proof 1: arrived at the delete confirmation -- heading ${JSON.stringify(arrival.heading)}`);
+    await browser.eval(`document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
+    const destructiveControls = [];
+    {
+      const expr = focusedControlExpr();
+      for (let i = 0; i < TAB_WALK_MAX_STEPS; i++) {
+        await realTabPress(browser);
+        const r = await browser.eval(expr);
+        if (r.wrapped) break;
+        if (r.skip) continue;
+        destructiveControls.push({ flow: destructive.name, page: 'delete_confirm', ...r });
+      }
+    }
+    const deleteControl = destructiveControls.find(c => {
+      const classes = c.cls.split(/\s+/);
+      return classes.includes('btn-error') && !classes.includes('btn-outline') && c.text === 'Delete';
+    });
+    if (!deleteControl) {
+      throw new Error(
+        `KEY-005 proof 2 failed: no control matching btn-error (not btn-outline) with text "Delete" was found ` +
+        `among the ${destructiveControls.length} control(s) this walk reached: ` +
+        `${JSON.stringify(destructiveControls.map(c => ({ tag: c.tag, cls: c.cls, text: c.text })))}`,
+      );
+    }
+    log(`KEY-005 proof 2: Delete button found by identity -- <${deleteControl.tag} class="${deleteControl.cls}"> text=${JSON.stringify(deleteControl.text)}`);
+    const destructiveFailures = destructiveControls.filter(c => 'ratio' in c && c.ratio < 3);
+    const destructiveUnpaintable = destructiveControls.filter(c => c.unpaintable);
+    const destructiveNoRing = destructiveControls.filter(c => c.noRing);
+    log(
+      `KEY-005 delete confirmation: ${destructiveControls.length} buttons/links reached by a real Tab (gate-only path); ` +
+      `Delete button <${deleteControl.tag} class="${deleteControl.cls}">: ` +
+      `${'ratio' in deleteControl ? `${deleteControl.ratio}:1` : JSON.stringify(deleteControl)}; ` +
+      `${destructiveNoRing.length} rendered no ring at all (reported, not asserted on); ${destructiveUnpaintable.length} unpaintable (reported, not excluded)`,
+    );
+
     log(`${cellCount} cells x text + border scans`);
     log(`text (1.4.3): ${textExamined} elements examined, ${textRawViolations} raw (pre-exclusion) violations, ${textFailures.length} unacknowledged failures, ${textUnpaintable.length} unpaintable`);
     const exemptFocusedViolations = exemptFocusedBorderSeen.filter(e => e.got < 3).length;
@@ -712,6 +791,9 @@ async function main() {
     if (flowUnpaintable.length > 0) {
       sanityFailures.push(`${flowUnpaintable.length} focus-ring colour(s) on a keyboard-flow control could not be painted: ${JSON.stringify(flowUnpaintable.slice(0, 5))}`);
     }
+    if (destructiveUnpaintable.length > 0) {
+      sanityFailures.push(`${destructiveUnpaintable.length} focus-ring colour(s) on the destructive (KEY-005) flow could not be painted: ${JSON.stringify(destructiveUnpaintable)}`);
+    }
 
     if (sanityFailures.length > 0) {
       log(`${sanityFailures.length} SANITY FAILURE(S) -- §3.2, the part that is not optional:`);
@@ -730,11 +812,15 @@ async function main() {
       log(`${flowFailures.length} KEYBOARD-FLOW FOCUS-RING FAILURE(S):`);
       for (const f of flowFailures) log(`  ${f.flow} / ${f.page} <${f.tag} class="${f.cls}"> needs 3:1, measured ${f.ratio}:1`);
     }
-    if (textFailures.length === 0 && borderFailures.length === 0 && flowFailures.length === 0 && sanityFailures.length === 0) {
+    if (destructiveFailures.length > 0) {
+      log(`${destructiveFailures.length} DESTRUCTIVE-FLOW (KEY-005) FOCUS-RING FAILURE(S):`);
+      for (const f of destructiveFailures) log(`  ${f.flow} / ${f.page} <${f.tag} class="${f.cls}"> needs 3:1, measured ${f.ratio}:1`);
+    }
+    if (textFailures.length === 0 && borderFailures.length === 0 && flowFailures.length === 0 && destructiveFailures.length === 0 && sanityFailures.length === 0) {
       log('0 failing cells, 0 sanity failures');
     }
 
-    exitCode = (textFailures.length === 0 && borderFailures.length === 0 && flowFailures.length === 0 && sanityFailures.length === 0) ? 0 : 1;
+    exitCode = (textFailures.length === 0 && borderFailures.length === 0 && flowFailures.length === 0 && destructiveFailures.length === 0 && sanityFailures.length === 0) ? 0 : 1;
   } catch (err) {
     log('ERROR:', err.stack || err.message);
     log('--- server output ---');
