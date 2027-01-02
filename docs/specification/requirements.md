@@ -3053,7 +3053,9 @@ could be read as defining or illustrative; closed as defining by the
 owner's decision of 2027-01-01 (`RFC 051` `D1`), since an open
 population on a P0 is a requirement no test could ever satisfy.
 *Source*: `SPEC §30.1`. *Status*: **Audited (`QA-011`, post-0.27.0) — no
-structural failure found**, with the qualification below. *Priority*: P0.
+structural failure found**, with the qualification below **(superseded below
+— the residue this note names is now measured, and the governing line is
+further down, `KEY-001`/`KEY-004`, series `092`)**. *Priority*: P0.
 *How it was audited, which matters as much as the result.* No browser was
 available, so **every row was assessed from real server-rendered markup, not
 driven with a keyboard.** That establishes necessary conditions — native
@@ -3081,6 +3083,30 @@ sentence and is a different population, overlapping only in
 notifications. The borrowing began at `QA-011`, whose own text reads
 *"The requirement names four flows"*, and nothing checked it until now
 (`RFC 051` `§9` `E1`/`E2`).
+*Measured and repaired (2027-01-02, `KEY-001`/`KEY-004`, series `092`,
+`§10.69`).* The open residue above — whether the focus ring is actually
+visible against each background — is now closed by a real, `Tab`-driven
+measurement rather than inferred from markup: `browser-checks/contrast-
+gate.mjs` reaches **82** buttons/links across all three flows (list → detail
+→ back = 57; edit and cancel = 12; mark a notification read = 13), focus
+delivered by a real `Input.dispatchKeyEvent` `Tab` press, never `el.focus()`,
+and asserts ≥3:1 (WCAG 1.4.11) against the ancestor chain excluding the
+element. `:focus-visible` matched **82/82**. One control failed on the
+gate's first real run — the email opt-in "Yes" button, `1.81:1` — and
+`KEY-004` repaired it in `app.css`, in one rule across all eight filled
+`.btn` variants, re-measured at **7.42:1**; the other 81 controls are
+unaffected, compared by identity rather than position. **`RFC 051 D4`'s own
+clause forbidding a repair that pins a user agent's ring to one colour on a
+single measurement does not apply**: `RFC 051 §9 E4` found this ring is the
+author stylesheet's (`daisyui.min.css`), not the user agent's, so that
+clause's own condition is unmet. **Nor does `RFC 052 S3`'s likeliest-outcome
+clause** — the ring was measurable from the cascade, not unmeasurable, which
+is why the status moves rather than staying put on the strength of an
+unmeasurable button. **No claim is made here for assistive technology**:
+every number above is a pixel contrast ratio and a CSS pseudo-class match,
+nothing about what a screen reader announces. *Status*: **Implemented** —
+`KEY-001` (`bbd4583`)/`KEY-004` (`8c9941c`), series `092`.
+*Priority*: P0.
 
 **NFR-A11Y-002 — Focus management**
 After a **change made within the current document** — a control replaced in
@@ -11685,6 +11711,36 @@ rendering write controls to an actor the server would refuse. Pinned by
 form and by JSON, from the board, the list and the detail page; the controls
 absent; a member and a personal owner still able to do each one.
 
+### 10.69 A gate that measured form-control focus rings never measured a button's or a link's — **closed**, `KEY-001`/`KEY-004`, series `092`, 0.89.0; opened 2027-01-01 by `KEY-001`, found extending `contrast-gate.mjs` to the three flows `NFR-A11Y-001` names
+
+**`browser-checks/contrast-gate.mjs` asserted ≥3:1 on a focused
+`.input-bordered, .select-bordered, .textarea-bordered, .checkbox` since
+`0.70.0`; no `<button>` or `<a>` was ever in that selector.** `NFR-A11Y-001`'s
+own audit note named the gap in its own words — *"that the focus ring is
+actually visible against each background at each control's size"* — as the
+one thing server-rendered markup could not establish. Extending the
+existing gate (no new file, `RFC 052 S1`) to walk all three named flows with
+a real `Input.dispatchKeyEvent` `Tab` press, never `el.focus()`, reached **82**
+buttons/links and found one below the floor on its first real run: the email
+opt-in "Yes" button on `/inbox`, `1.81:1` against WCAG 1.4.11's 3:1.
+
+**And the finding under the finding.** This series was scoped on the belief
+that a button's ring colour "is the user agent's and exists nowhere in the
+cascade" (`RFC 051`, before `§9 E4`). It is not: `daisyui.min.css` sets
+`outline-color` on the bare `.btn` rule in `oklch(var(--bc)/1)` —
+`EDG-001`'s own correct value — and every filled variant
+(`.btn-primary`/`-secondary`/`-accent`/`-neutral`/`-info`/`-success`/
+`-warning`/`-error`) overrides it with its own fill hue, painted outside the
+control by `outline-offset`; only `.btn-ghost`/`.btn-link`/`.btn.glass` use
+`currentColor`. `EDG-001`'s own comment had read this backwards since series
+`066` — *corrected in place there, not repeated here.*
+
+**Closed by `KEY-004`**, one rule in `app.css` across the eight filled
+variants, reasoned from the mechanism rather than independently measuring
+all eight — only `btn-primary` was measured, and the comment says so. Exit
+criterion: re-run at `7.42:1`, the other 81 controls unchanged by identity,
+not by position. `NFR-A11Y-001` moves to `Implemented`; see its own entry.
+
 ### 10.20 The project-detail toolbar does not fit a phone — **closed**, `LAYOUT-002`, 0.32.0
 
 **Promoted from this document's own older compact register**
@@ -11806,17 +11862,31 @@ all stand as written at 0.79.0.
 | **Functional total** | **106** | **103** | **1** | **1** | **1** | **0** |
 | Privacy | 8 | 8 | — | — | — | — |
 | Concurrency | 9 | 9 | — | — | — | — |
-| Accessibility | 12 | 9 | — | — | 1 | 2 (residual, unguarded) |
+| Accessibility | 12 | 10 | — | — | 1 | 1 (residual, unguarded) |
 | Language | 5 | 2 | 1 | — | 1 | 1 |
 | Security | 9 | 9 | — | — | — | — |
 | Performance | 4 | 4 | — | — | — | — |
 | Maintainability | 10 | 9 | 1 | — | — | — |
 | Release | 13 | 11 | 1 | — | — | 1 undefined |
 | Compatibility | 8 | 8 | — | — | — | — |
-| **Non-functional total** | **78** | **69** | **3** | **0** | **2** | **4** |
+| **Non-functional total** | **78** | **70** | **3** | **0** | **2** | **3** |
 
 Counts are indicative; the authoritative status is the per-requirement
 annotation in §4 and §5.
+
+**Re-derived at 0.89.0 (series `092`), one row and the total: Accessibility,
+on `NFR-A11Y-001` moving from `Audited` (counted as `Divergent`) to
+`Implemented`** (`KEY-001`/`KEY-004`; full account in this document's own
+`§10.69` and `NFR-A11Y-001`'s own entry). **No entry is added or removed**, so
+`spec_scan`'s population assertion stays at **184**. Re-summed from each
+entry's own governing `*Status*` line rather than incremented by the delta,
+per `DEC-028`'s standing instruction: the row is `12 | 10 | — | — | 1 | 1
+(residual, unguarded)` — `NFR-A11Y-005` alone remains the Divergent one, its
+own `Measured and repaired` unchanged by this unit. The non-functional
+total re-sums across its nine rows to `70` Implemented, `3` Divergent — the
+column sums being `8+9+10+2+9+4+9+11+8 = 70` Implemented and
+`0+0+1+1+0+0+0+1+0 = 3` Divergent, the other seven rows' own cells
+unchanged, re-read rather than assumed.
 
 **Re-derived at 0.88.0 (series `091`), one row and the total: Issue
 conversation, on `FR-COM-003`/`-004` being added** (`QST-005`, the
