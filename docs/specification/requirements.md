@@ -3050,7 +3050,7 @@ final audit (`SPEC §30`).
 The following MUST be completable with the keyboard alone: list to
 detail to back; edit and cancel; marking a notification read. **These
 three are the population** — the requirement's original wording read
-*"every primary flow — [the three] —"*, an em-dash apposition that
+*"every primary flow — \[the three\] —"*, an em-dash apposition that
 could be read as defining or illustrative; closed as defining by the
 owner's decision of 2027-01-01 (`RFC 051` `D1`), since an open
 population on a P0 is a requirement no test could ever satisfy.

@@ -54,7 +54,11 @@ the commit *subject* is what distinguishes a candidate.
 
 ## The release
 
-`0.89.0`. Governing RFCs:
+`0.89.0`. **The candidate is written and is with the owner at exit criterion
+7**: [`REL-0.89.0`](./REL-0.89.0-release-candidate.md). It is a
+recommendation, not a cut, and nothing in it tags, publishes or releases.
+
+Governing RFCs:
 [`RFC 051` — Measured rather than inferred](../../accepted/051-measured-rather-than-inferred.md),
 accepted 2027-01-01, and
 [`RFC 052` — The ring the keyboard reveals](../../accepted/052-the-ring-the-keyboard-reveals.md),
