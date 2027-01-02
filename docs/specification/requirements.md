@@ -11743,6 +11743,22 @@ all eight — only `btn-primary` was measured, and the comment says so. Exit
 criterion: re-run at `7.42:1`, the other 81 controls unchanged by identity,
 not by position. `NFR-A11Y-001` moves to `Implemented`; see its own entry.
 
+**What the gate still does not reach, named here rather than left to be
+rediscovered.** This product renders **two** of the eight filled styles:
+`btn-primary`, in 44 places, and the **solid `btn-error`** on the *Delete*
+button at `components/confirmation.rs:84` — the interstitial the four
+destructive flows gained at `0.25.0`. **None of `NFR-A11Y-001`'s three flows
+is destructive**, so the gate never visits that button; its ring was repaired
+by the mechanism, not measured. The mechanism's reasoning carries — after
+`KEY-004` a ring's colour no longer depends on the fill, and `EDG-001`
+measured that colour at `17.21:1` and `14.05:1` against this product's two
+page backgrounds — **but an argument is not that button's measurement**, and
+the remaining six variants are repaired for a population of zero. The gate's
+population is now *the controls three non-destructive flows reach*, which is
+narrower than *every focusable control*, and **nothing asserts that
+difference**. Scheduled as the first unit of the next series; not claimed by
+`0.89.0`.
+
 ### 10.20 The project-detail toolbar does not fit a phone — **closed**, `LAYOUT-002`, 0.32.0
 
 **Promoted from this document's own older compact register**

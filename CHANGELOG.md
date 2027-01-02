@@ -11,21 +11,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.89.0] — 2027-01-02 — the P0 nobody has pressed Tab on
 
-**If you move through this product with a keyboard, one button was invisible
-when you reached it.** The filled buttons — the ones that carry a page's main
-action — drew their focus ring in their own fill colour, so the ring sat on
-the button at a contrast of **1.81:1** where **3:1** is the floor. You could
-tab onto it and not be able to tell you had. That is fixed: every filled
-button now rings in the same full-strength colour every other focusable
-control in this product already used, measured at **7.42:1**.
+**If you move through this product with a keyboard, a button was invisible
+when you reached it.** Filled buttons drew their focus ring in their own fill
+colour, so the ring sat on the button instead of standing out from it. On the
+one that was measured — the email opt-in *Yes* — that ring came to
+**1.81:1**, where **3:1** is the floor. You could tab onto it and not be able
+to tell you had. It now rings at **7.42:1**, in the full-strength colour every
+other focusable control in this product already used.
 
-**One rule, eight variants, and only one of them was measured.** The repair
-covers all eight filled button styles because the cause is structural — each
-one overrode the ring with its own hue — not because all eight were
-independently checked. The stylesheet's own comment says so in those words,
-so nobody later reads the repair as eight measurements.
+**One rule, eight variants, one measurement — and the numbers above belong to
+that one measurement.** The repair covers all eight filled button styles
+because the cause is structural, each one overriding the ring with its own
+hue, not because eight were checked. `1.81:1` and `7.42:1` are
+`btn-primary`'s, on its own background. What carries to the others is the
+*colour*: after this change a focus ring no longer depends on the button's
+fill at all, and that colour was measured at **17.21:1** and **14.05:1**
+against this product's two page backgrounds when the same repair was made to
+form controls at `0.70.0`.
 
-**The reason it lasted 26 releases is that the check could not see it.** This
+**One live button was repaired without being measured, and it is the delete
+confirmation.** This product renders exactly two of the eight filled styles:
+`btn-primary`, in 44 places, and the solid `btn-error` on the *Delete* button
+of the confirmation step. The new keyboard check walks three flows — opening
+an issue and coming back, editing a field and cancelling, marking a
+notification read — and **none of them is a destructive flow**, so it never
+reaches that button. Its ring is repaired by the same rule and by the
+reasoning above; it is **not** covered by the check, and measuring it is the
+first thing scheduled after this release rather than something this release
+claims to have done.
+
+**The reason it lasted 19 releases is that the check could not see it.** This
 product has had a rendered contrast gate since `0.70.0`, and it measured
 focus rings by **asking a control to focus itself** and reading the four
 form-control selectors it was written for. Neither half reaches a button:

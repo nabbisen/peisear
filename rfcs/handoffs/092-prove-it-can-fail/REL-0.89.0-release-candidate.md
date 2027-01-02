@@ -23,13 +23,16 @@ all three flows, finds a real defect, repairs it, and leaves behind a gate
 that presses a real `Tab`.
 
 **What a user gets is a button they can see when they reach it.** The filled
-buttons — the ones carrying a page's main action — drew their focus ring in
-their own fill colour, leaving the ring at **1.81:1** against a **3:1** floor.
-You could tab onto the page's primary action and not be able to tell you had.
-It now rings at **7.42:1**, in the same full-strength colour every other
-focusable control in this product already used.
+buttons drew their focus ring in their own fill colour, so the ring sat on the
+button instead of standing out from it. On the one control that was measured
+— the email opt-in *Yes* — that came to **1.81:1** against a **3:1** floor.
+You could tab onto it and not be able to tell you had. It now rings at
+**7.42:1**, in the full-strength colour every other focusable control in this
+product already used. **Both figures are `btn-primary`'s, on its own
+background**, and the release says so rather than attributing them to eight
+variants.
 
-**The reason it lasted 26 releases is the more useful half.** A rendered
+**The reason it lasted 19 releases is the more useful half.** A rendered
 contrast gate has existed since `0.70.0`. It measured focus rings by asking a
 control to focus itself and reading four form-control selectors — and
 **neither half can reach a button**: `el.focus()` does not set
@@ -121,9 +124,15 @@ the watcher's own output line, `NO JOB FAILED`, after its tally; three
 watchers earlier in this series were stopped without a completion record, and
 in each case the runs were re-queried by job rather than assumed.
 
-**The tag belongs on `ef02484`, not on the candidate commit `7617210`** —
-the same shape `0.88.0` used, where the candidate was `aa9ffbb` and the tag
-went on `11e615d` after the criterion-2 walk had repaired what it found.
+**The tag does not belong on `ef02484`.** When the owner approved criterion 7
+he asked for the release to be verified against his fundamental philosophy,
+and that check found the overclaim recorded in §8 below: this document and
+`CHANGELOG.md` both attributed one control's measured ratios to eight
+variants, and neither named the delete button the gate cannot reach. Both are
+corrected, so **the tag goes on the commit carrying those corrections**, not
+on the one the recommendation was first written against — the same shape
+`0.88.0` used, where the candidate was `aa9ffbb` and the tag went on
+`11e615d` after its own walk had repaired what it found.
 
 ---
 
@@ -211,6 +220,22 @@ after the repair the book builds with **zero**.
   `proposed/`** while being cited as the rule, including by this series. It
   governed the withdrawal of `RFC 051`'s `E3` and has no standing of its own.
 - **`RFC 034 §2.4` contradicts itself in one sentence** and is unchanged.
+- **The delete confirmation button was repaired without being measured, and
+  the new check does not reach it.** This product renders exactly **two** of
+  the eight filled styles: `btn-primary`, in **44** places, and the **solid
+  `btn-error`** on the *Delete* button at `components/confirmation.rs:84` —
+  the interstitial the four destructive flows gained at `0.25.0`. `KEY-001`'s
+  three flows are list→detail→back, edit-and-cancel and mark-notification-read;
+  **none is destructive**, so the gate never visits that button, and `KEY-004`
+  repaired its ring on the strength of the mechanism alone. The reasoning is
+  sound — after the repair a ring's colour no longer depends on the fill, and
+  `EDG-001` measured that colour at **17.21:1** and **14.05:1** against this
+  product's two page backgrounds — but **that is an argument, not this
+  button's measurement**, and the six variants the product never renders are
+  repaired for a population of zero. **This is the same shape as the defect
+  this series exists to fix**: a gate green over everything it walks, blind to
+  the control that matters most. **Measuring it is the first unit of the next
+  series**, and this release claims nothing about it.
 - **`drag-outcome-gate.mjs` has no `import.meta.url` guard**, so `main()` runs
   on import and `realTabPress` had to be duplicated rather than shared.
   Recorded in `KEY-004 §5`, deliberately unassigned, and the architect's to

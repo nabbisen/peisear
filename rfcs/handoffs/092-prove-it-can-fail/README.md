@@ -27,6 +27,19 @@ on the real tree — the runner's verdict, not arithmetic. `external-design.md`
 is untouched, deliberately and correctly: it has never described how a focus
 ring looks, and its own `0.68.0` row says so for `EDG-001`'s identical repair.
 
+**One thing this series leaves undone, and it is the first unit of the next
+one.** The product renders **two** of the eight filled button styles:
+`btn-primary`, in 44 places, and the **solid `btn-error`** on the *Delete*
+button at `components/confirmation.rs:84`. **None of the three flows is
+destructive**, so the gate never reaches that button — `KEY-004` repaired its
+ring from the mechanism, and the mechanism's reasoning carries, but an
+argument is not a measurement. **The gate's population is now *what three
+non-destructive flows reach*, not *every focusable control*, and nothing
+asserts the difference.** That is the same shape as the defect this series
+existed to fix, which is why it is written down here and in `§10.69` rather
+than left for someone to find. The architect caught it while verifying the
+release against the owner's philosophy, **after** recommending the cut.
+
 **What this series did, in one line**: a **P0** that had never been exercised
 with a keyboard now has a rendered gate over all three of its flows, a real
 defect found and repaired, and a borrowed count corrected — and the gate
