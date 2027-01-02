@@ -1,31 +1,41 @@
 # Series 092 — Prove it can fail
 
-**Series `092` is CLOSED. All four units have landed and are accepted —
-[`KEY-003`](./KEY-003-what-the-measurement-earns.md) was the last. There is
-nothing in this series to take.** Four units, three rounds. Do not wait on a
-relay: the next instruction arrives with the next series, which is not open
-yet, because `0.89.0`'s candidate is not written and the cut is the owner's to
-approve.
+**Series `092` is REOPENED, and `0.89.0`'s cut is HELD.** Two units are
+outstanding. Take them in this order:
 
-**`main` is green.** `33caa0c` is **56/56 and 2/2**, re-checked by job.
+1. **[`KEY-005`](./KEY-005-the-button-the-gate-cannot-reach.md)** — measure
+   the focus ring on the **Delete** confirmation button, which this series'
+   own gate never reaches.
+2. **[`KEY-006`](./KEY-006-a-rule-for-a-population-of-zero.md)** — narrow
+   `KEY-004`'s rule to the filled variants this product actually renders, and
+   lock that population with a test.
 
-**[`KEY-003`](./KEY-003-what-the-measurement-earns.md) is ACCEPTED, and its
-criterion 3 is WITHDRAWN as unsatisfiable — see that unit's `§5`.** Asking for
-a *Covers release* of `0.89.0` would have broken the same unit's criterion 5,
-because `spec_scan` rule 4 requires that field to equal the workspace version
-**exactly** and `Cargo.toml` reads `0.88.0`. **That is the third time in this
-series that the architect's acceptance criteria, not the work, were the
-defect.** Filing it instead of resolving it by its own judgement was right,
-and so was declining the third option unasked.
+**`KEY-005` first.** `KEY-006` narrows the rule `KEY-005` measures, and
+narrowing before measuring would leave the measurement describing a
+stylesheet that no longer exists.
 
-`NFR-A11Y-001` is now **`Implemented`** — its governing `*Status*` line, the
-last in the entry, cites `KEY-001` (`bbd4583`) and `KEY-004` (`8c9941c`), with
-the superseded `Audited` line marked in place per `§0.6`. `§10.69` records the
-finding. Appendix A was **re-summed from every row's own governing status,
-not incremented by the delta**, and `rule_a_is_green_on_the_real_tree` passes
-on the real tree — the runner's verdict, not arithmetic. `external-design.md`
-is untouched, deliberately and correctly: it has never described how a focus
-ring looks, and its own `0.68.0` row says so for `EDG-001`'s identical repair.
+**Why the series reopened, stated plainly.** `0.89.0` reached exit criterion
+7, the owner approved it, and asked for it to be verified against his
+fundamental philosophy. **It did not pass.** The release's own gate cannot
+reach the most destructive control in the product — the solid `btn-error`
+*Delete* button at `components/confirmation.rs:84` — because none of
+`NFR-A11Y-001`'s three flows is destructive; and `KEY-004`'s rule repairs
+**eight** variants of which this product renders **two**, so six are repaired
+for a population of zero, taken from DaisyUI's sheet rather than from the
+product's usage. **That is the population inference `RFC 049` forbids,
+committed in the series that cites `RFC 049`, and it was the architect who
+specified it.** The owner's instruction was *"Fix them carefully"*, so they
+are being fixed before the release rather than scheduled after it.
+
+**This needs no new RFC**, checked rather than assumed: `RFC 052 S4` fixes
+**the requirement's** flow population, and `§4` adds *"no new obligation on
+the product"* — neither governs which pages a **gate** may visit to measure a
+ring. `RFC 052 S1` (no new gate file) and `S2` (a real key event) already
+govern the work.
+
+**Rounds 1–3 are closed and all four of their units are accepted**
+(`KEY-001` `bbd4583`, `KEY-002` `33ac54c`, `KEY-004` `8c9941c`, `KEY-003`
+`33caa0c`). Nothing in them is reopened; read them for context, not for work.
 
 **One thing this series leaves undone, and it is the first unit of the next
 one.** The product renders **two** of the eight filled button styles:
@@ -141,6 +151,7 @@ this one could do that.
 | 1 | ~~`KEY-001`~~ **accepted `bbd4583`** · ~~`KEY-002`~~ **accepted `33ac54c`** | closed |
 | 2 | ~~`KEY-004`~~ **accepted `8c9941c`** | closed |
 | 3 | ~~`KEY-003`~~ **accepted, criterion 3 withdrawn** | closed |
+| 4 | **`KEY-005` first, then `KEY-006`** | **now** |
 
 **The release candidate is not written yet** and is the architect's, not
 yours. The cut is **exit criterion 7** and the owner's alone.
