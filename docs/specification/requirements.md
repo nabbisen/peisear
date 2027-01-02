@@ -1,43 +1,45 @@
 # peisear — Software Requirements Specification
 
 **Document status**: Baseline
-**Covers release**: `0.88.0` (**a question that is still open.** One leg,
-`RFC 050`, series `091` — seven units in three rounds. **Two requirements are
-new and both arrive `Implemented`**: `FR-COM-003` (a comment may carry a
-question state) and `FR-COM-004` (closing a question is explicit, and names
-how), under `§4.17`. `FR-COM-003`'s own text records that the number was
-**reserved rather than assigned** at `0.79.0`, where a different requirement
-held it and was withdrawn before acceptance — `§0.5` spends an identifier at
-acceptance, so the number stayed free and a reader meeting it here must not
-take it for that withdrawn one.
+**Covers release**: `0.89.0` (**the P0 nobody has pressed Tab on.** One leg,
+`RFC 051` with `RFC 052` superseding its `D5`, series `092` — four units in
+three rounds. **No requirement is new, none is removed, and the population
+stays at 184**, asserted by `spec_scan`'s own
+`requirement_entries_is_184_on_the_real_tree` rather than by reading this
+document.
 
-**`§11` is amended and Appendix A is re-derived.** The deferred *kinds* entry
-narrows to *kinds other than `question`*, every other kind untouched.
-*Issue conversation* goes `2 → 4`, the functional total `104 → 106` and the
-population `182 → 184` — **re-summed from each entry's own governing
-`*Status*` line rather than incremented by the delta**, per `DEC-028`, with
-the arithmetic shown in the appendix; `spec_scan`'s population test is renamed
-with the count and re-asserted on the real tree, the same rule every prior
-addition followed.
+**`NFR-A11Y-001` moves `Audited (QA-011, post-0.27.0)` → `Implemented`**, and
+it is the first time anything exercised it with a keyboard. Its prior status
+line is marked superseded in place, per `§0.6`'s rule that the last `*Status*`
+line governs and earlier ones are annotated rather than deleted. Appendix A's
+*Accessibility* row moves **9 → 10** implemented and **2 → 1** divergent
+(`NFR-A11Y-005` alone remains), the non-functional totals **69 → 70** and
+**4 → 3** — **re-summed from each entry's own governing `*Status*` line rather
+than incremented by the delta**, per `DEC-028`, with the arithmetic shown in
+the appendix.
 
-**`§10.1`'s `DEC-030` sentence is corrected**: it called the shipped health
-set *"the five-indicator set"* and `Dependency tightness` *"a sixth
-indicator"*, where there are six and it would be the seventh. The decision is
-unchanged and `FR-HLT-001` is untouched — only the arithmetic was wrong, and
-dated at source it was wrong the day it was written rather than having gone
-stale. **This document's Appendix C row and `external-design.md`'s land in the
-same release**, which is the behaviour `APX-001` and `RFC 029 §7`'s rule 5
-exist to require.
+**A count this entry had borrowed from its neighbour is corrected.** It
+described itself as covering *four flows*; that four is **`NFR-A11Y-006`'s**,
+a different set overlapping this one in exactly one member, and it had sat
+here since `QA-011`. The real number is **three**. The other **six**
+occurrences of *four flows* across both specifications were triaged
+individually and are **correct as written** — four name `NFR-A11Y-006` or
+quote it, and two in `external-design.md` are a different sense entirely, the
+four destructive flows that gained an interstitial at `0.25.0`. They **must
+not** be changed to match.
 
-**And `§0.3` now records two facts about this document's own derivation.**
-That fidelity of the 0.19.1 consolidation to its unopenable ancestors is **not
-auditable from this repository** — comparing this document against `history/`
-checks drift since consolidation and never the consolidation itself, both
-sides inheriting any transcription error equally — and that the readable part
-of the provenance was measured against this register and **the comparison was
-not empty**, with the areas named. **Neither is a scope decision, and the
-paragraph says so**: `§11` holds what was accepted in principle and
-deliberately not scheduled, and none of these is there.)
+**`§10.69` is new** and records the mechanism, not only the outcome: a
+rendered contrast gate has existed since `0.70.0` and could not reach a
+button, because `el.focus()` does not set `:focus-visible` and the four
+form-control selectors never named one. Measured at both ends —
+`:focus-visible` matched **82/82** under a real `Tab` and **0/82** under the
+old method — so the gap is demonstrated rather than asserted.
+
+**This document's Appendix C row lands in this release and
+`external-design.md`'s says that nothing it describes changed**, which is the
+honest form of `APX-001` and `RFC 029 §7`'s rule 5 rather than an exemption
+from it: a focus ring's colour is not an external-design fact, and that
+document's own `0.68.0` row already said so for the identical repair.)
 
 **The subject of this release is that `0.75.0` found four documents
 asserting something false about themselves, and no check read any of them.**
@@ -12199,6 +12201,7 @@ let `FR-DM-002` be violated for four releases without anyone checking.
 | V3 (`V3`) | Reconciliation with implemented state through 0.19.0 |
 | 0.19.1 baseline | Consolidation into English normative requirements; identifiers assigned; §10 compliance gaps recorded |
 | 0.20.0 | Compliance pass. Nine recorded statuses corrected — five of them P0 or P1 requirements annotated as satisfied while the code did the opposite. `NFR-PRIV-002` scoped (`DEC-019`); `NFR-CMP-001` extended with the toolchain/MSRV distinction (`DEC-044`/`DEC-045`); `NFR-LANG-005` rescheduled to 0.21.0 (`DEC-022`). §10 gains a state table and six new entries, five of which close in this release. Test inventory 65 → 82 active, 0 disabled. `RSK-001` closed |
+| 0.89.0 | **The P0 nobody has pressed Tab on.** One leg, `RFC 051` with `RFC 052` superseding its `D5`, series `092`, four units in three rounds (`KEY-001`–`KEY-004`). **No requirement is new, none is removed, and the population stays at 184.** `NFR-A11Y-001` moves `Audited (QA-011, post-0.27.0)` → **`Implemented`** — the first time anything exercised it with a keyboard — its prior status line marked superseded in place per `§0.6`. Appendix A's *Accessibility* row **9 → 10** implemented and **2 → 1** divergent, the non-functional totals **69 → 70** and **4 → 3**, re-summed from each entry's own governing `*Status*` line per `DEC-028`. The entry's *four flows* was **`NFR-A11Y-006`'s count, borrowed since `QA-011`**; the real number is **three**, and the six other occurrences across both specifications were triaged individually and are correct as written. **`§10.69` is new**: a rendered contrast gate has existed since `0.70.0` and could not reach a button, because `el.focus()` does not set `:focus-visible` and its four form-control selectors never named one — measured at both ends, `:focus-visible` matching **82/82** under a real `Tab` and **0/82** under the old method. The repair is one stylesheet rule over the eight filled `.btn` variants, **`1.81:1` → `7.42:1`**, with only `btn-primary` measured and the comment saying so. |
 | 0.88.0 | **A question that is still open.** One leg, `RFC 050`, series `091`, seven units in three rounds (`QST-001`–`QST-006`, `APX-001`). **`§4.17` gains two entries**: `FR-COM-003` (a comment may carry a question state) and `FR-COM-004` (closing a question is explicit, and names how), both `Implemented` — `QST-002` through `QST-004` shipped and are tested before either was transcribed. `FR-COM-003`'s own text records that the number was reserved, not assigned, at 0.79.0: a different, withdrawn requirement held it there and no identifier was ever spent on it. **`§11` is amended**: *kinds* narrows to *kinds other than `question`* — `question` now has the closing condition that made it pass `RFC 034 §2.4`'s own test, and every other kind stays deferred, untouched, alongside mentions, threading, digests, inbound e-mail and search coverage. **Appendix A**: *Issue conversation* `2 → 4`, functional total re-sums `104 → 106`, population `182 → 184` — re-summed from each entry's own governing status, not incremented. `spec_scan`'s population test is renamed with the count, the same rule every prior addition followed. **`§10.1`'s `DEC-030` sentence is corrected**: it read *"the five-indicator set… a sixth indicator"*, both wrong — the paragraph above it already named six implemented indicators and the code (`ALL_INDICATORS`) has exactly those six, so `Dependency tightness` is the **seventh**, not the sixth. **Not a record that was true when written**: the sentence was drafted 2026-10-13, three weeks after this section's own six-indicator prose, and five months after the sixth indicator (`WipCompliance`) entered the code. Found by `QST-004`, which needed `FR-HLT-001`'s real indicator set for its own proof and measured it rather than trusting this sentence; `DEC-030`'s decision — ship without `Dependency tightness` — is unchanged, only its arithmetic was wrong, and `FR-HLT-001` itself is untouched, correct as written. **`§10.1` was in no unit until this one**: the series README records the addition in writing, since a criterion that quietly acquires a new subject stops describing what the unit must do. **This row and `external-design.md`'s own `0.88.0` row land together**, the behaviour `APX-001`'s rule (`RFC 029 §7`) exists to require |
 | 0.87.0 | **The other direction.** One leg, `RFC 049`, series `090` — **eleven units in three rounds**. **No requirement is new, none is removed, none changes status, and Appendix A's population guard stays at 182**, confirmed by `spec_scan`'s own 182-entry test passing in CI run `52628223325`; this document showed an **empty diff** between the `0.86.0` tag and that release's own *Covers release* field. The release corrected **45 statements across `docs/`** that were false about the product, the binary unchanged — the fourth consecutive release with nothing user-visible. **What it changed about this document is its weight, not its text**: `docs_scan` gains rules 11 and 12, which run tree to document and catch what the first ten cannot see, and rules 10 and 11 read this register's `Implemented` statuses to decide which backends a page must name — `NFR-CMP-003` **by id**, its entry never having taken the shape the others did. A status word drifting here now silently changes what a documentation gate enforces, so `§10.42`'s relic (nothing reads this document for its own consistency) has a consequence it did not have when it closed. **This row was added 2026-12-30, after the cut, and is the defect it records.** `0.87.0` amended the *Covers release* field and not this table, breaking that field's own stated invariant — *“that is Appendix C's job, and every release named in it has its own row there”*. **`RFC 029` `§3.2` declined exactly the check that would have caught it**, on a measurement taken across `0.71.0`–`0.75.0` and generalised to *“not once … in 69 releases”*: **`0.30.0` and `0.31.0` have no row either** — each is mentioned only inside other releases' rows — so the harm had already occurred twice before that RFC was written, and a third time here. Found while scoping `0.88.0`, and written rather than quietly filled in |
 | 0.86.0 | **The pin comes off.** One leg, `RFC 048`, series `089`, **six units**, two of which deliberately never landed — `SED-001`'s step 2 cancelled on its own measurement and `ISO-001` branch-only by design. **No requirement is new, removed, or changed in status, and Appendix A's population guard stays at 182.** One entry corrected: `NFR-REL-004`'s gate evidence said a contributor running `cargo test` without `--test-threads=1` does not reproduce the gate, which **inverted** when `PIN-002` removed that flag from all 47 CI command lines and both in `CONTRIBUTING.md`; corrected by a dated appended note, not rewritten. `RFC 045` is **Superseded by `RFC 048`**, `RFC 046` was **withdrawn at its own philosophy check**, and `RFC 047` remains **proposed and undecided**. |

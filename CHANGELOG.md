@@ -9,6 +9,71 @@ and found is in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.89.0] — 2027-01-02 — the P0 nobody has pressed Tab on
+
+**If you move through this product with a keyboard, one button was invisible
+when you reached it.** The filled buttons — the ones that carry a page's main
+action — drew their focus ring in their own fill colour, so the ring sat on
+the button at a contrast of **1.81:1** where **3:1** is the floor. You could
+tab onto it and not be able to tell you had. That is fixed: every filled
+button now rings in the same full-strength colour every other focusable
+control in this product already used, measured at **7.42:1**.
+
+**One rule, eight variants, and only one of them was measured.** The repair
+covers all eight filled button styles because the cause is structural — each
+one overrode the ring with its own hue — not because all eight were
+independently checked. The stylesheet's own comment says so in those words,
+so nobody later reads the repair as eight measurements.
+
+**The reason it lasted 26 releases is that the check could not see it.** This
+product has had a rendered contrast gate since `0.70.0`, and it measured
+focus rings by **asking a control to focus itself** and reading the four
+form-control selectors it was written for. Neither half reaches a button:
+`el.focus()` does not set `:focus-visible`, which is what a browser uses to
+decide whether to paint a keyboard ring at all, and a button was never in the
+selector list. The gate now **presses a real `Tab`** and measures whatever
+the keyboard actually lands on — **82 buttons and links across three flows**
+(opening an issue from the list and coming back, editing a field and
+cancelling, marking a notification read). `:focus-visible` matched **82 of
+82** under a real `Tab` and **none of 82** under the old method, which is the
+measurement that explains the gap rather than merely asserting it.
+
+**The accessibility requirement that covers keyboard operation is now
+implemented rather than audited.** It had said since `0.27.0` that every
+primary flow must be completable from the keyboard, and nothing had ever
+exercised it with one.
+
+**A count this requirement had borrowed from its neighbour is corrected.** It
+described itself as covering *four flows*, a number that belonged to a
+different requirement with a different set of flows overlapping it in exactly
+one member. It has three, and the six other places in the specifications that
+say *four flows* correctly — about that neighbour, or about the four
+destructive flows that gained a confirmation step at `0.25.0` — were checked
+and left alone.
+
+**Two statements this project had published about its own stylesheet were
+wrong, and both are corrected in place rather than quietly replaced.** The
+`0.70.0` repair's comment claimed buttons already rang in `currentColor`;
+they do not, and the eight filled variants were exactly the case it could not
+see. The governing design note for this release claimed the painted ring came
+from the browser and existed nowhere in the stylesheet; it comes from the
+vendored sheet, which is why the repair is a stylesheet rule and not a
+workaround.
+
+**No requirement is added or removed** — the register stays at **184**
+entries. Appendix A's accessibility row moves to **10 implemented** and **1
+divergent**, and the non-functional totals to **70** and **3**, re-summed from
+every entry's own status line rather than adjusted by the difference.
+`§10.69` records the gap itself, so a reader of this document's findings
+register meets it where such things live.
+
+**What this release deliberately is not.** No new colour and no new theme
+value — the ring reuses a strength the product already drew on a checkbox.
+No screen, route or wording changes, which is why the external design
+specification is untouched. No new gate file: the check that already exists
+grew the population it should always have had. And no audit of screen-reader
+announcement, which this requirement has never covered and still does not.
+
 ## [0.88.0] — 2026-12-31 — a question that is still open
 
 **This is the first release in five with something you can see.** A comment on

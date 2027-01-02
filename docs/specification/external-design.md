@@ -2,43 +2,25 @@
 
 **Document type**: External design (basic design)
 **Document status**: Baseline
-**Covers release**: `0.88.0` (**the first release in five that changes
-something this document describes.** One leg — `RFC 050`, series `091`, seven
-units — and what changed is one screen section and two routes. **`§4.2` gains
-`POST …/comments/{comment_id}/answer` and `…/withdraw`**, each carrying the
-same write-access check as the comment routes above them and **no author
-check** (`D2`: whoever may modify the issue may close any question on it).
-**`SCR-11`'s *Conversation* section**, written at `0.79.0`, gains the *Ask
-this as a question* checkbox, the three-state badge — **Question**,
-**Answered**, **Withdrawn**, never *closed* — and the `Answer`/`Withdraw`
-actions, each shown only while the question is still `asked`. `§10.2` already
-carried the vocabulary entry. **No new screen and no new HTTP status row**:
-the `404` on a non-question comment is the same unnamed-resource shape `§9`'s
-existing rows already cover.
+**Covers release**: `0.89.0` (**nothing this document describes changed.**
+One leg — `RFC 051`, with `RFC 052` superseding its `D5` — series `092`, four
+units in three rounds, and **no screen, route, status row, element or word of
+copy is added, removed or amended**. This field and the Appendix C row below
+are this document's only change.
 
-**The honest part is when this was written.** The routes and the whole
-question surface shipped and were accepted **without this document being
-amended for them** — `§4.2` had no rows and `SCR-11` still showed the
-`0.79.0` shape — and the gap was found by the series' last unit while writing
-the Appendix C row below, because that row could not honestly say nothing
-changed.
+**What the release did change is the colour of a focus ring**, which this
+document has never described and deliberately does not begin describing here.
+Its own `0.70.0` row says exactly this for `EDG-001`'s identical repair: how
+a control's edge is painted is a stylesheet fact, measured in pixels by a
+rendered gate, and a specification restating it would hold a second copy of a
+number nobody would re-measure.
 
-**And `SCR-05` said three shipped controls were planned.** *Mark all read*,
-the silence-resume banner and the email opt-in prompt each read **Planned
-(RFC 003)** in the Elements table, with two `← planned` annotations repeating
-it, while all three ship and each is pinned by a named acceptance test.
-`REQ-001` corrected the identical claim in `requirements.md` at **0.40.0** and
-left this one standing — **the same claim repaired in one half of the source
-of truth and not the other, for 48 releases.** Corrected here with the old
-wording kept in a dated note beside the table. It was found by comparing the
-two documents' status words mechanically, not by reading: **nothing checks
-that agreement today**, and nothing checks that a label quoted in a diagram is
-the label the product ships either, which is how `SCR-11`'s checkbox was
-misquoted in this same release. Both checks are scheduled, not done. **And
-`SCR-04`'s layout box was torn** — three lines one column wide of the other
-twenty — found by sweeping every bordered block in both documents rather than
-only the one being edited, and repaired with the columns re-measured
-afterwards.)
+**The release's own unit checked this rather than assuming it**, which is the
+part worth recording. It asked whether the repair touched a screen, a route
+or a word a user reads, found that it did not, and wrote that finding down
+instead of writing a row asserting a change. `§10.36` instance 8(a) is the
+opposite failure — a version moving while the body describing it stood still
+— and this field is rewritten rather than renumbered for that reason.)
 
 **What did change is that this document is read by something.** Until
 `0.76.0` **nothing in `crates/` referenced it at all** — measured
@@ -2814,6 +2796,7 @@ entries about what is executed by nothing.
 | Version | Change |
 |---|---|
 | GUI v0.1 | Original GUI external specification, based on `0.16.0` |
+| 0.89.0 | **Nothing this document describes changed.** One leg, `RFC 051` with `RFC 052` superseding its `D5`, series `092`, four units in three rounds — no screen, route, status row, element or word of copy added, removed or amended. The release repaired the colour of a focus ring on the eight filled `.btn` variants, **`1.81:1` → `7.42:1`**; how a control's edge is painted is a stylesheet fact measured in pixels by a rendered gate, and this document's own `0.70.0` row said the same for `EDG-001`'s identical repair. The series' own unit **checked this rather than assuming it** and recorded the finding instead of asserting a change. |
 | 0.88.0 | **One screen section amended, two routes added.** One leg, `RFC 050`, series `091`, seven units in three rounds. `SCR-11`'s *Conversation* section (0.79.0) gains the question checkbox, the three-state badge, and the `Answer`/`Withdraw` actions `QST-002`/`QST-003` shipped; `§10.2` already carried the vocabulary entry (`QST-003`, added at its own cut). **`§4.2` gains two routes**: `POST …/comments/{comment_id}/answer` and `…/withdraw`, same write-access check as the comment routes above them, no author check (`RFC 050 D2`). **No new screen, no new HTTP status row** — `answer`/`withdraw`'s `404` on a non-question comment is the same unnamed-resource shape `§9`'s existing rows already cover, not a new case. **Found while writing this row, not by either shipping unit's own report**: `QST-002` and `QST-003` landed and were accepted without this document's route table or `SCR-11`'s layout being amended for them — the gap this unit, landing last to record what the others did, exists to close |
 | 0.87.0 | **Nothing this document describes changed.** One leg, `RFC 049`, series `090`, eleven units in three rounds — no route, screen, form field, API response, HTTP status or user-visible string changed, **the fourth consecutive release with nothing user-visible**, and this one documentation-only: this document's own text was untouched, the release commit moving the *Covers release* field alone. **What the release turned on is a page contradicting this document and this document being right.** Its `GET /health` entry at `:618` specifies an endpoint `docs/operations/observability.md` had been telling operators does not exist — long enough that four CI workflows request it across 32 call sites while the page invited readers to file an issue asking for it. **This row was added 2026-12-30, after the cut, and is the defect it records**: the release moved the field and not this table. `RFC 029` `§3.2` declined the check that would have caught it on the measurement that *“both documents have that row at every single tag”* across `0.71.0`–`0.75.0`; measured across every tag from `0.21.0`, **this document is missing `0.22.0`, `0.23.0`, `0.30.0`, `0.31.0` and `0.87.0`** — five, against `requirements.md`'s three. `§3.2` is amended and the check adopted (`RFC 029 §7`, `APX-001`). The four older rows are left unwritten rather than reconstructed from outside by someone who did not run those releases |
 | 0.86.0 | **Nothing this document describes changed.** One leg, `RFC 048`, series `089`, six units — no route, screen, form field, API response, HTTP status or user-visible string changed, **the third consecutive release with nothing user-visible**. Recorded with one precision rather than the usual shorthand: the work is test fixtures and CI configuration, but **not** all of it is `#[cfg(test)]` code — `TestDatabase` in `pool.rs` is deliberately ungated so `peisear-web`'s integration binaries can compile the crate in non-test mode, so that type and its `Drop` ship in the library. Nothing a user can reach touches either. |
