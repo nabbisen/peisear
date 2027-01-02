@@ -8,9 +8,14 @@ accepted 2027-01-01, which **supersedes `RFC 051`'s `D5`** and corrects its
 `§2`. **Row**: authorized 2027-01-01 — *the row, not the cut*. **Prepared**:
 2027-01-02 by the architect.
 
-**This document is the architect's recommendation at exit criterion 7. The
-cut is the owner's and has not been approved.** Nothing here tags, publishes,
-creates a release, or runs any of `DEC-056`'s four legs.
+**Status, 2027-01-02: the owner approved criterion 7 and the architect is
+HOLDING the cut.** Approving, he asked for the release to be verified against
+his fundamental philosophy. **It did not pass** — see `§8`. Told *"Fix them
+carefully"*, the architect reopened series `092` with
+[`KEY-005`](./KEY-005-the-button-the-gate-cannot-reach.md) and
+[`KEY-006`](./KEY-006-a-rule-for-a-population-of-zero.md), and **this release
+does not cut until both land**. Nothing here has tagged, published, created a
+release, or run any of `DEC-056`'s four legs.
 
 ---
 
@@ -61,7 +66,7 @@ never covered and still does not.
 | 4 | `CHANGELOG.md` records the *why* | **Met** — §5 |
 | 5 | Affected documentation updated in the same release | **Met** — §5 |
 | 6 | Tarball built and extraction verified | **Met** — §6 |
-| 7 | Release recommendation issued; **owner approves** | **This document. Not approved.** |
+| 7 | Release recommendation issued; **owner approves** | **Approved 2027-01-02. Cut HELD by the architect** — §8 |
 | 8 | *What ships next* reconciled | **Outstanding by design** — reconciled at the tag |
 
 ---
@@ -234,8 +239,15 @@ after the repair the book builds with **zero**.
   button's measurement**, and the six variants the product never renders are
   repaired for a population of zero. **This is the same shape as the defect
   this series exists to fix**: a gate green over everything it walks, blind to
-  the control that matters most. **Measuring it is the first unit of the next
-  series**, and this release claims nothing about it.
+  the control that matters most. **Measuring it is
+  [`KEY-005`](./KEY-005-the-button-the-gate-cannot-reach.md) and the six dead
+  selectors are
+  [`KEY-006`](./KEY-006-a-rule-for-a-population-of-zero.md) — the cut is held
+  until both land.** The owner's answer to this finding was *"Fix them
+  carefully"*, not *schedule them*. **Neither needs a new RFC**: `RFC 052 S4`
+  fixes the *requirement's* flow population and `§4` adds no product
+  obligation, so neither governs which pages a gate may visit to measure a
+  ring; `S1` (no new gate file) and `S2` (a real key event) already govern it.
 - **`drag-outcome-gate.mjs` has no `import.meta.url` guard**, so `main()` runs
   on import and `realTabPress` had to be duplicated rather than shared.
   Recorded in `KEY-004 §5`, deliberately unassigned, and the architect's to
