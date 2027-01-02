@@ -113,6 +113,18 @@ start of the run, not inferred from CI.
 **One defect was found by running the docs gate and would have shipped
 otherwise — see §7.**
 
+**CI, read at job level** on `ef02484` — the commit this recommendation
+stands on — and not from a run-level status or a watcher's exit code: run
+`53282165689` **56 of 56 success**, 0 skipped, 0 cancelled, 0 non-success, 0
+pending; Docs run `53282165687` **2 of 2 success**. The verdict was taken from
+the watcher's own output line, `NO JOB FAILED`, after its tally; three
+watchers earlier in this series were stopped without a completion record, and
+in each case the runs were re-queried by job rather than assumed.
+
+**The tag belongs on `ef02484`, not on the candidate commit `7617210`** —
+the same shape `0.88.0` used, where the candidate was `aa9ffbb` and the tag
+went on `11e615d` after the criterion-2 walk had repaired what it found.
+
 ---
 
 ## §5 — criteria 3, 4 and 5
