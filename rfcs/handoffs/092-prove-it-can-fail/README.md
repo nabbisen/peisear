@@ -1,60 +1,56 @@
 # Series 092 — Prove it can fail
 
-**Series `092` is OPEN and `main` is GREEN again. One unit is outstanding:
-[`KEY-003`](./KEY-003-what-the-measurement-earns.md) — take it now.** It reads
-**both** measurements, `KEY-001`'s and `KEY-004`'s, and it is the last unit in
-the series. Four units; three are accepted.
+**Series `092` is CLOSED. All four units have landed and are accepted —
+[`KEY-003`](./KEY-003-what-the-measurement-earns.md) was the last. There is
+nothing in this series to take.** Four units, three rounds. Do not wait on a
+relay: the next instruction arrives with the next series, which is not open
+yet, because `0.89.0`'s candidate is not written and the cut is the owner's to
+approve.
 
-**[`KEY-004`](./KEY-004-one-ring-language.md) is ACCEPTED (`8c9941c`).** CI
-re-verified directly: **56/56 and 2/2**. One file, `+41 −0`, one
-comma-grouped rule, and a comment that states the mechanism and says
-**“only `btn-primary` was measured”** in as many words — the
-measured-versus-inferred distinction written in rather than implied.
+**`main` is green.** `33caa0c` is **56/56 and 2/2**, re-checked by job.
 
-**Criterion 3 was answered beyond what it asked, and that is the part worth
-naming.** Asked whether any ring got *worse*, the unit did not infer it from
-the exit code: it dumped all 82 controls' own measurements against the
-pre-repair stylesheet and against the repair, then **compared by identity —
-flow, page, tag, class, text — rather than by position**, and reported same 82
-identities, **zero** decreases, **zero** category changes, and the known
-failure moving **1.81:1 → 7.42:1**. Comparing by identity rather than index is
-the difference between a comparison and a coincidence, and it was not asked
-for.
+**[`KEY-003`](./KEY-003-what-the-measurement-earns.md) is ACCEPTED, and its
+criterion 3 is WITHDRAWN as unsatisfiable — see that unit's `§5`.** Asking for
+a *Covers release* of `0.89.0` would have broken the same unit's criterion 5,
+because `spec_scan` rule 4 requires that field to equal the workspace version
+**exactly** and `Cargo.toml` reads `0.88.0`. **That is the third time in this
+series that the architect's acceptance criteria, not the work, were the
+defect.** Filing it instead of resolving it by its own judgement was right,
+and so was declining the third option unasked.
 
-**Two corrections the architect made in the acceptance commit**, both in
-`app.css`, neither a defect in this unit's reasoning:
+`NFR-A11Y-001` is now **`Implemented`** — its governing `*Status*` line, the
+last in the entry, cites `KEY-001` (`bbd4583`) and `KEY-004` (`8c9941c`), with
+the superseded `Audited` line marked in place per `§0.6`. `§10.69` records the
+finding. Appendix A was **re-summed from every row's own governing status,
+not incremented by the delta**, and `rule_a_is_green_on_the_real_tree` passes
+on the real tree — the runner's verdict, not arithmetic. `external-design.md`
+is untouched, deliberately and correctly: it has never described how a focus
+ring looks, and its own `0.68.0` row says so for `EDG-001`'s identical repair.
 
-- **`EDG-001`'s own comment has been wrong since series `066`.** It reads
-  *“the same sheet already knows better: … `.btn`/`a` ring in
-  `currentColor`”*. **`.btn` does not.** The base `.btn` rings in
-  `oklch(var(--bc)/1)` — `EDG-001`'s own value, so its conclusion held —
-  while only `.btn-ghost`/`.btn-link`/`.btn.glass` use `currentColor` and the
-  **eight filled variants ring in their own fill hue**. That false clause is
-  plausibly where the architect's own *“the painted colour is the user
-  agent's”* came from, and it is why this defect went unmeasured for 26
-  releases. Corrected in place with a dated note, because leaving it would
-  put two contradicting readings of one stylesheet 40 lines apart in one
-  file.
-- **The `README.md §3.5` citation, copied from `EDG-001`.** It **does**
-  resolve — series `066`'s README numbers `§3` as a list, and item 5 is the
-  judgement rule `EDG-001` leans on. The architect nearly reported it as
-  dangling by greping for a `3.5` *heading*, which is the wrong spelling and
-  the second time that mistake has nearly discredited a true citation. The
-  item supporting **this** sentence is `§3` item 1, *“No new colour”*; the
-  comment now cites `EDG-001`'s in-file intent instead, which says it plainly
-  without a path a reader of a stylesheet cannot follow.
+**What this series did, in one line**: a **P0** that had never been exercised
+with a keyboard now has a rendered gate over all three of its flows, a real
+defect found and repaired, and a borrowed count corrected — and the gate
+caught the architect's own false claim about the cascade on its first run.
 
+**[`KEY-004`](./KEY-004-one-ring-language.md) is ACCEPTED (`8c9941c`)** — one
+rule, all eight filled variants, and a before/after comparison done **by
+identity rather than by position**, which was not asked for.
 **[`KEY-001`](./KEY-001-the-ring-the-keyboard-reveals.md) is ACCEPTED
-(`bbd4583`)** — all five of its `§6` conditions met at source, the three
-proofs reported with what was *observed*, the gate catching a real defect on
-its first real run, and its own watcher's false `SUCCESS` caught and fixed.
-**Its measurement is what proved the architect's cascade claim false**; see
-`RFC 051 §9` **E4** and `RFC 052 §6` **E1**.
-
+(`bbd4583`)** — 82 controls, `:focus-visible` matched 82/82, one real failure
+at `1.81:1`, three proofs reported with what was *observed*.
 **[`KEY-002`](./KEY-002-a-count-borrowed-from-the-neighbour.md) is ACCEPTED
 (`33ac54c`)** — two wrong assertions removed, the six correct occurrences
-untouched, `external-design.md` byte-identical, the status correctly left for
-`KEY-003`.
+untouched.
+
+**Corrections the architect made across this series' acceptances**, all
+recorded rather than left in a diff: `EDG-001`'s comment had claimed since
+series `066` that *"`.btn` … ring[s] in `currentColor`"*, which is false and
+is plausibly where the architect's own cascade error came from; `KEY-004`'s
+copied `README.md §3.5` citation was repointed (it **does** resolve — `§3` is a
+list and item 5 is the judgement rule — but the supporting item is item 1);
+and `KEY-003`'s argument from **git authorship** proves nothing here, since
+every commit in this repository is authored `nabbisen`, its own included —
+the commit *subject* is what distinguishes a candidate.
 
 ## The release
 
@@ -126,7 +122,8 @@ this one could do that.
 | Round | Units | Opens |
 |---|---|---|
 | 1 | ~~`KEY-001`~~ **accepted `bbd4583`** · ~~`KEY-002`~~ **accepted `33ac54c`** | closed |
-| 2 | ~~`KEY-004`~~ **accepted `8c9941c`** · **`KEY-003` outstanding** | **now** |
+| 2 | ~~`KEY-004`~~ **accepted `8c9941c`** | closed |
+| 3 | ~~`KEY-003`~~ **accepted, criterion 3 withdrawn** | closed |
 
 **The release candidate is not written yet** and is the architect's, not
 yours. The cut is **exit criterion 7** and the owner's alone.

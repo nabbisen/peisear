@@ -62,10 +62,56 @@ writing it twice. Governing:
    `KEY-001`'s reported numbers rather than re-deriving them.
 2. `NFR-A11Y-001`'s **governing status** — the last `*Status*` line in its
    body — is one of `§0.6`'s seven tokens, and matches that branch.
-3. Both specifications carry a `0.89.0` Appendix C row and a *Covers release*
-   of `0.89.0`.
+3. ~~Both specifications carry a `0.89.0` Appendix C row and a *Covers
+   release* of `0.89.0`.~~ **WITHDRAWN 2027-01-02 — unsatisfiable; see `§5`.**
 4. If any ring was repaired, the review request **quotes the clause of `§1`
    that permitted it**.
 5. `cargo fmt --all -- --check` exit 0 and `cargo test -p peisear-web --lib`
    reporting its own `test result:` line — including `spec_scan`'s vocabulary
    rule, which is what a status edit touches.
+
+## §5 — ruling on criterion 3, 2027-01-02
+
+**Criterion 3 is WITHDRAWN. You were right, and it was unsatisfiable.**
+
+`§4` criterion 3 asked for *"a `0.89.0` Appendix C row and a `Covers release`
+of `0.89.0`"*. `spec_scan` rule 4 (`covers_release_violations`,
+`spec_scan.rs:566`) requires that field to equal the workspace version
+**exactly** — `cr != workspace_version` is a violation — and `Cargo.toml`
+reads `0.88.0`. **Satisfying criterion 3 would have broken criterion 5 in the
+same commit.** Verified at source, not taken from your report.
+
+**That is the third time in this series that my acceptance criteria, not the
+work, were the defect** — after `KEY-001`'s `AC1`/`AC2`/`§2` item 3, and
+`KEY-002`'s line numbers being the thing you were told to distrust. Filing it
+rather than resolving it by your own judgement was exactly right.
+
+**Your reading of `§2` item 4 is correct.** *"At the release, not three
+releases later"* is a **timing instruction aimed at whoever performs the
+candidate**, so the row does not drift the way `0.87.0`'s did. It was never
+an instruction for this unit to perform it.
+
+**Two precisions on the reasoning, neither changing the outcome.**
+
+1. **Git authorship cannot distinguish the roles here.** Your evidence was
+   that the bump commits are *"authored by the owner, not the dev team"* —
+   but **every commit in this repository is authored `nabbisen`**, including
+   `33ac54c` and `33caa0c`, which are yours. `%an` separates nothing. What
+   actually distinguishes them is the **commit subject**: every bump lands in
+   an `X.Y.Z candidate:` commit (`aa9ffbb`, `849dc8c`, `2137316`, `f39de3c`,
+   `c27a035`). The conclusion holds; the evidence for it was weaker than
+   stated, and a reviewer who checked `%an` would have found it proves the
+   opposite.
+2. **The right home is the release candidate, not exit criterion 7.** You
+   wrote *"leave criterion 3 for the cut (exit criterion 7)"*. The field, the
+   bump and the Appendix C rows move in the **candidate commit**, which is
+   the architect's; **exit criterion 7 is the owner approving that
+   candidate**, and by then the rows already exist. A row is not a cut.
+
+**The third option you declined unasked is refused, and you were right not to
+take it.** A standalone `0.89.0` Appendix C row without moving the field
+would satisfy nothing: `spec_scan`'s own comment says Appendix C is checked
+for **the workspace version**, so a `0.89.0` row on an `0.88.0` tree is inert.
+Declining it rather than guessing was the correct call.
+
+**Criteria 1, 2, 4 and 5 are accepted. The unit is complete as scoped.**
